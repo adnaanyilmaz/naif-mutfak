@@ -75,9 +75,9 @@
       ],
       "vars": {
         "ENVIRONMENT": "preview",
-        // Set to the URL printed by the first `npm run deploy:preview`.
-        "SITE_URL": "https://naif-mutfak-preview.workers.dev",
-        "MEDIA_PUBLIC_URL": "https://naif-mutfak-preview.workers.dev/media",
+        // URL printed by `npm run deploy:preview`.
+        "SITE_URL": "https://naif-mutfak-preview.naifmutfak.workers.dev",
+        "MEDIA_PUBLIC_URL": "https://naif-mutfak-preview.naifmutfak.workers.dev/media",
         "PAYMENT_PROVIDER": "lemonsqueezy",
         "R2_MEDIA_BUCKET": "naif-mutfak-media",
         "R2_EBOOKS_BUCKET": "naif-mutfak-ebooks",
