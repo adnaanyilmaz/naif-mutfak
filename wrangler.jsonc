@@ -47,9 +47,10 @@
   },
   "observability": { "enabled": true },
   "env": {
-    // Temporary test site on workers.dev until a domain is bought: `npm run deploy:preview`.
-    // The whole Worker MUST be behind Cloudflare Access (Workers & Pages → naif-mutfak-preview → Access → All traffic);
-    // the Worker still verifies the Access JWT itself (CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD secrets).
+    // Public site on workers.dev until a domain is bought: `npm run deploy:preview`.
+    // `/admin` and `/api/admin` MUST be behind a path-based Access self-hosted app on this hostname
+    // (Zero Trust → Access → Applications); the Worker still verifies the Access JWT itself
+    // (CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD secrets) and fails closed without them.
     // No Image Transformations here: media is served by the Worker's /media route, uploads go through /api/admin/uploads/dev.
     "preview": {
       "name": "naif-mutfak-preview",
