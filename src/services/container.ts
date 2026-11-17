@@ -202,6 +202,7 @@ export function deleteProductDeps(): DeleteProductDeps {
 export function uploadDeps(): UploadDeps {
   const db = getDb();
   const env = getUploadEnv();
+  // Without S3 credentials the dev signer points at /api/admin/uploads/dev, which 404s in production.
   const signer =
     env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY
       ? createR2Signer({
@@ -224,10 +225,10 @@ export function uploadDeps(): UploadDeps {
   };
 }
 
-/** Local PUT fallback is allowed only in development without S3 credentials. */
+/** Worker-proxied PUT fallback (admin-guarded) for development and the workers.dev preview without S3 credentials. */
 export function devUploadsEnabled(): boolean {
   const env = getUploadEnv();
-  return env.ENVIRONMENT === 'development' && !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY);
+  return env.ENVIRONMENT !== 'production' && !(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY);
 }
 
 export function analyticsDeps(): AnalyticsDeps {

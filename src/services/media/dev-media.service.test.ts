@@ -23,7 +23,12 @@ describe('readDevMedia', () => {
     expect(requested).toEqual([KEY, KEY]);
   });
 
-  it('refuses outside development and for non-media keys', async () => {
+  it('serves the workers.dev preview with long-lived caching and never caches locally', async () => {
+    expect((await readDevMedia(deps('preview').d, KEY))?.cacheControl).toBe('public, max-age=31536000, immutable');
+    expect((await readDevMedia(deps('development').d, KEY))?.cacheControl).toBe('no-store');
+  });
+
+  it('refuses in production and for non-media keys', async () => {
     expect(await readDevMedia(deps('production').d, KEY)).toBeNull();
     const { d, requested } = deps('development');
     expect(await readDevMedia(d, 'ebooks/p/v/x.pdf')).toBeNull();
