@@ -16,8 +16,9 @@
     {
       "binding": "DB",
       "database_name": "naif-mutfak-db",
-      // Replace with the id from `wrangler d1 create naif-mutfak-db` before the first remote deploy.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7677390e-4e31-4399-b577-a2f763f7942e",
+      // Local dev (`--local`, next dev, tests) keeps its existing SQLite file, which is keyed by this id.
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
