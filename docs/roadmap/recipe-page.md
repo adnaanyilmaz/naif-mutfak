@@ -21,7 +21,7 @@
 - Benzer tarifleri elle seçme (boşsa otomatik).
 - Admin: yazı düzenleyicide yeni alanlar.
 
-## Faz 3 — Etiketler ve besin değerleri (migration)
+## Faz 3 — Etiketler ve besin değerleri (migration 0006; tamamlandı, 2026-12-03)
 - Diyet ve alerjen etiketleri (sabit liste, yazıda işaretlenir).
 - Porsiyon başı besin değerleri (isteğe bağlı, elle girilir) ve JSON-LD `nutrition`.
 - Admin: yazı düzenleyicide alanlar; Tarif sayfası ayarlarında aç/kapat.

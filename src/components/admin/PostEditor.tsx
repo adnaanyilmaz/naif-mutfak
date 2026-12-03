@@ -1,5 +1,6 @@
 'use client';
 
+import { ALLERGENS, DIET_TAGS, NUTRIENTS } from '@/services/recipe/diet';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -60,6 +61,9 @@ const DOT_COLOR: Record<Completeness, string> = { complete: 'bg-olive', partial:
 
 export function PostEditor(props: PostEditorProps) {
   const t = useTranslations('Admin');
+  const td = useTranslations('Diet');
+  const ta = useTranslations('Allergen');
+  const tn = useTranslations('Nutrient');
   const tc = useTranslations('Categories');
   const [form, setForm] = useState<PostForm>(props.initialForm);
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(props.initialForm));
@@ -463,6 +467,49 @@ export function PostEditor(props: PostEditorProps) {
                       next[slot] = v;
                       setShared('relatedPostIds', next.map((x) => x ?? ''));
                     }}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="mt-6">
+              <legend className="text-[0.875rem] font-semibold">{t('editor.diet')}</legend>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {DIET_TAGS.map((d) => (
+                  <CheckboxField
+                    key={d}
+                    label={td(d)}
+                    checked={form.shared.dietTags.includes(d)}
+                    onChange={(on) => setShared('dietTags', on ? [...form.shared.dietTags, d] : form.shared.dietTags.filter((x) => x !== d))}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="mt-4">
+              <legend className="text-[0.875rem] font-semibold">{t('editor.allergens')}</legend>
+              <p className="mt-1 text-[0.8125rem] text-muted">{t('editor.allergensHint')}</p>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {ALLERGENS.map((a) => (
+                  <CheckboxField
+                    key={a}
+                    label={ta(a)}
+                    checked={form.shared.allergens.includes(a)}
+                    onChange={(on) => setShared('allergens', on ? [...form.shared.allergens, a] : form.shared.allergens.filter((x) => x !== a))}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="mt-4">
+              <legend className="text-[0.875rem] font-semibold">{t('editor.nutrition')}</legend>
+              <p className="mt-1 text-[0.8125rem] text-muted">{t('editor.nutritionHint')}</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {NUTRIENTS.map((n) => (
+                  <TextField
+                    key={n}
+                    label={tn(n)}
+                    value={form.shared.nutrition[n]}
+                    inputMode="decimal"
+                    onChange={(v) => setShared('nutrition', { ...form.shared.nutrition, [n]: v })}
+                    error={generalIssues.some((i) => i.path === `post.nutrition.${n}`) ? t('editor.nutritionInvalid') : null}
                   />
                 ))}
               </div>

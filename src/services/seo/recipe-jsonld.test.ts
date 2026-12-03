@@ -185,3 +185,23 @@ describe('recipe video structured data', () => {
     expect(buildRecipeJsonLd({ ...base, publishedAt: null, videoId: 'abcdefghijk' }).video).toBeUndefined();
   });
 });
+
+describe('diet and nutrition structured data', () => {
+  const base = {
+    title: 'Ekmek', description: null, locale: 'tr' as const, canonicalUrl: 'https://naif.test/tr/blog/ekmek', imageUrls: [], publishedAt: null,
+    updatedAt: null, authorName: 'Naif Mutfak', prepMinutes: null, cookMinutes: null, restMinutes: null, baseServings: null,
+    yieldLabel: null, categoryLabel: null, cuisine: null, keywords: null, ingredients: [], instructions: [], imageUrl: (k: string) => k,
+  };
+
+  it('adds suitableForDiet and NutritionInformation per serving', () => {
+    const out = buildRecipeJsonLd({ ...base, dietTags: ['vegan'], nutrition: { calories: 250 } });
+    expect(out.suitableForDiet).toEqual(['https://schema.org/VeganDiet']);
+    expect(out.nutrition).toEqual({ '@type': 'NutritionInformation', servingSize: '1', calories: '250 calories' });
+  });
+
+  it('omits both when empty', () => {
+    const out = buildRecipeJsonLd({ ...base, dietTags: ['dairy_free'], nutrition: null });
+    expect(out.suitableForDiet).toBeUndefined();
+    expect(out.nutrition).toBeUndefined();
+  });
+});

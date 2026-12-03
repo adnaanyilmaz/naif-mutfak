@@ -1,5 +1,6 @@
 import { formatIngredient, ingredientLineText } from '@/services/recipe/scale';
 import type { Ingredients, Instructions, Locale } from '@/validators/content';
+import { schemaDiets, schemaNutrition, type DietTag, type Nutrition } from '@/services/recipe/diet';
 import { toIsoDuration } from './jsonld';
 
 export interface RecipeJsonLdInput {
@@ -27,6 +28,9 @@ export interface RecipeJsonLdInput {
   rating?: { value: number; count: number } | undefined;
   /** YouTube id of the recipe video. */
   videoId?: string | null;
+  dietTags?: readonly DietTag[];
+  /** Per serving. */
+  nutrition?: Nutrition | null;
 }
 
 interface HowToStep {
@@ -61,6 +65,8 @@ export interface RecipeJsonLd {
   keywords?: string;
   recipeIngredient: string[];
   recipeInstructions: HowToStep[] | HowToSection[];
+  suitableForDiet?: string[];
+  nutrition?: Record<string, string>;
   video?: {
     '@type': 'VideoObject';
     name: string;
@@ -117,6 +123,10 @@ export function buildRecipeJsonLd(input: RecipeJsonLdInput): RecipeJsonLd {
   if (input.categoryLabel) out.recipeCategory = input.categoryLabel;
   if (input.cuisine) out.recipeCuisine = input.cuisine;
   if (input.keywords && input.keywords.length > 0) out.keywords = input.keywords.join(', ');
+  const diets = schemaDiets(input.dietTags ?? []);
+  if (diets.length > 0) out.suitableForDiet = diets;
+  const nutrition = schemaNutrition(input.nutrition ?? null);
+  if (nutrition) out.nutrition = { '@type': 'NutritionInformation', servingSize: '1', ...nutrition };
   // Google requires an upload date; the recipe's publish date is the closest value we store.
   if (input.videoId && input.publishedAt) {
     out.video = {

@@ -40,6 +40,9 @@ function postRecord(over: Partial<AdminPostRecord> = {}): AdminPostRecord {
     youtubeVideoId: null,
     videoMode: 'button',
     relatedPostIds: [],
+    dietTags: [],
+    allergens: [],
+    nutrition: null,
     publishedAt: null,
     updatedAt: new Date(T0 * 1000),
     translations: [],
@@ -86,6 +89,9 @@ const postInput = (over: Partial<SavePostInput> = {}): SavePostInput => ({
     youtubeVideoId: null,
     videoMode: 'button',
     relatedPostIds: [],
+    dietTags: [],
+    allergens: [],
+    nutrition: null,
   },
   translations: [
     {

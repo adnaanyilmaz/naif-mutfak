@@ -90,6 +90,9 @@ describe('toRecipe', () => {
     storageNote: null,
     servingNote: null,
     relatedPostIds: null,
+    dietTags: null,
+    allergens: null,
+    nutrition: null,
     ingredients: [{ items: [{ id: 'i1', quantity: 500, unit: 'g', name: 'Un', scalable: true }] }],
     instructions: [
       {

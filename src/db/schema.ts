@@ -1,3 +1,4 @@
+import type { Allergen, DietTag, Nutrition } from '@/services/recipe/diet';
 // Relative imports only: drizzle-kit loads this file outside the Next.js resolver.
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
@@ -37,6 +38,10 @@ export const posts = sqliteTable(
     publishedAt: integer('published_at', { mode: 'timestamp' }),
     /** Hand-picked related posts; empty = chosen automatically. */
     relatedPostIdsJson: text('related_post_ids_json', { mode: 'json' }).$type<string[]>(),
+    dietTagsJson: text('diet_tags_json', { mode: 'json' }).$type<DietTag[]>(),
+    allergensJson: text('allergens_json', { mode: 'json' }).$type<Allergen[]>(),
+    /** Per serving; null = not given. */
+    nutritionJson: text('nutrition_json', { mode: 'json' }).$type<Nutrition>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

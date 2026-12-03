@@ -82,6 +82,9 @@ const record: AdminPostRecord = {
   youtubeVideoId: null,
   videoMode: 'button',
   relatedPostIds: [],
+  dietTags: [],
+  allergens: [],
+  nutrition: null,
   publishedAt: null,
   updatedAt: new Date('2026-11-12T10:00:00Z'),
   translations: [

@@ -8,6 +8,7 @@ import type { Ingredients, Instructions, Locale } from '@/validators/content';
 import { categoriesWithPosts, findCategory, type CategoryKey } from './category';
 import { ebookSlugs, parseMarkdown, type ParsedMarkdown } from './markdown';
 import { readingMinutes } from './reading-time';
+import { ALLERGENS, DIET_TAGS, NUTRIENTS, type Allergen, type DietTag, type Nutrition } from '@/services/recipe/diet';
 
 export interface ContentDeps extends CatalogDeps {
   posts: PostsRepo;
@@ -50,6 +51,9 @@ export interface RecipeView {
   tips: string[];
   storageNote: string | null;
   servingNote: string | null;
+  dietTags: DietTag[];
+  allergens: Allergen[];
+  nutrition: Nutrition | null;
 }
 
 export interface ArticleView {
@@ -182,6 +186,16 @@ function stepImageUrls(instructions: Instructions, mediaBaseUrl: string): Record
   return out;
 }
 
+function cleanNutrition(n: Nutrition | null): Nutrition | null {
+  if (!n) return null;
+  const out: Nutrition = {};
+  for (const k of NUTRIENTS) {
+    const v = n[k];
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null {
   if (!p.isRecipe || !p.ingredients || !p.instructions || !p.baseServings) return null;
   const videoId = validVideoId(p.youtubeVideoId);
@@ -204,6 +218,10 @@ export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null
     tips: p.tips ?? [],
     storageNote: p.storageNote,
     servingNote: p.servingNote,
+    // Stored JSON is re-checked: unknown values from older rows are dropped, never rendered.
+    dietTags: DIET_TAGS.filter((d) => p.dietTags?.includes(d)),
+    allergens: ALLERGENS.filter((a) => p.allergens?.includes(a)),
+    nutrition: cleanNutrition(p.nutrition),
   };
 }
 
@@ -250,6 +268,8 @@ export async function getArticle(
             ingredients: recipe.ingredients,
             instructions: recipe.instructions,
             videoId: recipe.video?.youtubeId ?? null,
+            dietTags: recipe.dietTags,
+            nutrition: recipe.nutrition,
             imageUrl: (key) => mediaUrl(deps.mediaBaseUrl, key, STEP_IMAGE_WIDTH),
           }),
         );

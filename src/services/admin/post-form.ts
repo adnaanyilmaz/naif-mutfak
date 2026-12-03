@@ -3,6 +3,7 @@ import type { AdminPostRecord, AdminTranslation } from '@/repositories/admin-pos
 import { DEFAULT_CATEGORY, findCategory } from '@/services/content/category';
 import { slugify } from '@/services/content/slug';
 import { parseYouTubeId, youTubeWatchUrl } from '@/services/media/youtube';
+import { NUTRIENTS, type Nutrition } from '@/services/recipe/diet';
 import type { Ingredients, Instructions, Locale } from '@/validators/content';
 import type {
   IngredientGroupForm,
@@ -34,6 +35,20 @@ const toLines = (s: string) =>
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+
+function nutritionToForm(n: Nutrition | null): SharedForm['nutrition'] {
+  return Object.fromEntries(NUTRIENTS.map((k) => [k, str(n?.[k])])) as SharedForm['nutrition'];
+}
+
+/** Filled fields only (NaN passes through so Zod rejects it with a path); all blank → null. */
+function nutritionFromForm(f: SharedForm['nutrition']): Nutrition | null {
+  const out: Nutrition = {};
+  for (const k of NUTRIENTS) {
+    const v = parseNumber(f[k]);
+    if (v !== null) out[k] = v;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
 
 export function newId(): string {
   return crypto.randomUUID().slice(0, 8);
@@ -142,6 +157,9 @@ export function toPostForm(post: AdminPostRecord): PostForm {
       youtubeUrl: post.youtubeVideoId ? youTubeWatchUrl(post.youtubeVideoId) : '',
       videoMode: post.videoMode,
       relatedPostIds: post.relatedPostIds,
+      dietTags: post.dietTags,
+      allergens: post.allergens,
+      nutrition: nutritionToForm(post.nutrition),
     },
     translations: { tr: find('tr'), en: find('en'), ar: find('ar') },
   };
@@ -162,6 +180,9 @@ export function sharedFromForm(s: SharedForm): PostSharedInput {
     youtubeVideoId: s.youtubeUrl.trim() === '' ? null : (parseYouTubeId(s.youtubeUrl) ?? s.youtubeUrl.trim()),
     videoMode: s.videoMode,
     relatedPostIds: [...new Set(s.relatedPostIds.filter(Boolean))],
+    dietTags: [...new Set(s.dietTags)],
+    allergens: [...new Set(s.allergens)],
+    nutrition: nutritionFromForm(s.nutrition),
   };
 }
 

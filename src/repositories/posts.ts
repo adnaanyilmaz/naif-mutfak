@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { posts, postTranslations } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
+import type { Allergen, DietTag, Nutrition } from '@/services/recipe/diet';
 import type { Ingredients, Instructions, Locale, VideoMode } from '@/validators/content';
 
 export interface PostSummary {
@@ -35,6 +36,9 @@ export interface PostDetail extends PostSummary {
   storageNote: string | null;
   servingNote: string | null;
   relatedPostIds: string[] | null;
+  dietTags: DietTag[] | null;
+  allergens: Allergen[] | null;
+  nutrition: Nutrition | null;
   baseServings: number | null;
   featuredProductId: string | null;
   videoMode: VideoMode;
@@ -115,6 +119,9 @@ export function createPostsRepo(db: Db): PostsRepo {
           storageNote: postTranslations.storageNote,
           servingNote: postTranslations.servingNote,
           relatedPostIds: posts.relatedPostIdsJson,
+          dietTags: posts.dietTagsJson,
+          allergens: posts.allergensJson,
+          nutrition: posts.nutritionJson,
           baseServings: posts.baseServings,
           featuredProductId: posts.featuredProductId,
           videoMode: posts.videoMode,

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CATEGORY_KEYS } from '@/services/content/category';
 import { SLUG_MAX, SLUG_PATTERN } from '@/services/content/slug';
 import { YOUTUBE_ID_PATTERN } from '@/services/media/youtube';
+import { ALLERGENS, DIET_TAGS, NUTRIENTS } from '@/services/recipe/diet';
 import { ingredientsSchema, instructionsSchema, localeSchema, LOCALES, VIDEO_MODES } from '@/validators/content';
 
 export const slugSchema = z.string().min(1).max(SLUG_MAX).regex(SLUG_PATTERN);
@@ -19,6 +20,9 @@ const lineList = z.array(z.string().trim().min(1).max(300)).max(20).default([]);
 
 export const MAX_RELATED = 3;
 
+const nutrientValue = z.number().min(0).max(5000);
+export const nutritionSchema = z.partialRecord(z.enum(NUTRIENTS), nutrientValue);
+
 export const POST_STATUSES = ['draft', 'published', 'archived'] as const;
 export const DIFFICULTIES = ['easy', 'medium', 'advanced'] as const;
 
@@ -35,6 +39,9 @@ export const postSharedInputSchema = z.object({
   youtubeVideoId: z.string().regex(YOUTUBE_ID_PATTERN).nullable(),
   videoMode: z.enum(VIDEO_MODES),
   relatedPostIds: z.array(z.guid()).max(MAX_RELATED).default([]),
+  dietTags: z.array(z.enum(DIET_TAGS)).max(DIET_TAGS.length).default([]),
+  allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length).default([]),
+  nutrition: nutritionSchema.nullable().default(null),
 });
 
 export const postTranslationInputSchema = z.object({

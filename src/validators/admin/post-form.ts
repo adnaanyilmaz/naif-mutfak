@@ -2,7 +2,10 @@
 import { z } from 'zod';
 import { CATEGORY_KEYS } from '@/services/content/category';
 import { localeSchema, VIDEO_MODES } from '@/validators/content';
+import { ALLERGENS, DIET_TAGS, NUTRIENTS } from '@/services/recipe/diet';
 import { DIFFICULTIES, POST_STATUSES } from './post';
+
+const emptyNutrition = Object.fromEntries(NUTRIENTS.map((n) => [n, ''])) as Record<(typeof NUTRIENTS)[number], string>;
 
 export const ingredientRowSchema = z.object({
   id: z.string(),
@@ -70,6 +73,9 @@ export const sharedFormSchema = z.object({
   youtubeUrl: z.string().default(''),
   videoMode: z.enum(VIDEO_MODES).default('button'),
   relatedPostIds: z.array(z.string()).default([]),
+  dietTags: z.array(z.enum(DIET_TAGS)).default([]),
+  allergens: z.array(z.enum(ALLERGENS)).default([]),
+  nutrition: z.object(Object.fromEntries(NUTRIENTS.map((n) => [n, z.string().default('')])) as Record<(typeof NUTRIENTS)[number], z.ZodDefault<z.ZodString>>).default(emptyNutrition),
 });
 
 export const postFormSchema = z.object({

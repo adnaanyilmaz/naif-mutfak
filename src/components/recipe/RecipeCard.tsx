@@ -1,4 +1,8 @@
-import { getTranslations } from 'next-intl/server';
+import { hasLocale } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { LOCALE_META } from '@/i18n/config';
+import { routing } from '@/i18n/routing';
+import { NUTRIENTS } from '@/services/recipe/diet';
 import type { RecipeView } from '@/services/content/posts.service';
 import { splitDuration } from '@/services/recipe/duration';
 import { CookModeButton } from './CookModeButton';
@@ -11,8 +15,22 @@ const DIFFICULTY_KEY = {
   advanced: 'difficultyAdvanced',
 } as const;
 
-export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe: RecipeView; showTimers: boolean; showCookMode: boolean }) {
-  const t = await getTranslations('Recipe');
+export async function RecipeCard({
+  recipe,
+  showTimers,
+  showCookMode,
+  showDiet,
+  showNutrition,
+}: {
+  recipe: RecipeView;
+  showTimers: boolean;
+  showCookMode: boolean;
+  showDiet: boolean;
+  showNutrition: boolean;
+}) {
+  const [t, td, ta, tn] = await Promise.all([getTranslations('Recipe'), getTranslations('Diet'), getTranslations('Allergen'), getTranslations('Nutrient')]);
+  const locale = await getLocale();
+  const nf = new Intl.NumberFormat(LOCALE_META[hasLocale(routing.locales, locale) ? locale : routing.defaultLocale].intlTag, { maximumFractionDigits: 1 });
 
   const duration = (minutes: number) => {
     const { h, m } = splitDuration(minutes);
@@ -64,6 +82,26 @@ export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe:
         ))}
       </dl>
 
+      {showDiet && (recipe.dietTags.length > 0 || recipe.allergens.length > 0) && (
+        <div className="mt-6 space-y-3">
+          {recipe.dietTags.length > 0 && (
+            <ul aria-label={t('dietLabel')} className="flex flex-wrap gap-2">
+              {recipe.dietTags.map((d) => (
+                <li key={d} className="inline-flex min-h-8 items-center gap-1.5 rounded-pill bg-olive-tint px-3 text-[0.8125rem] font-semibold text-olive">
+                  <span aria-hidden>✓</span>
+                  {td(d)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {recipe.allergens.length > 0 && (
+            <p className="text-ui">
+              <strong className="font-semibold">{t('contains')}</strong> {recipe.allergens.map((a) => ta(a)).join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+
       {recipe.equipment.length > 0 && (
         <div className="recipe-group mt-8">
           <h3 className="font-display text-h3 font-extrabold">{t('equipment')}</h3>
@@ -95,6 +133,25 @@ export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe:
               <li key={i}>{tip}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {showNutrition && recipe.nutrition && (
+        <div className="recipe-group mt-8">
+          <h3 className="font-display text-h3 font-extrabold">{t('nutrition')}</h3>
+          <p className="mt-1 text-[0.8125rem] text-muted">{t('nutritionNote')}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {NUTRIENTS.flatMap((n) => {
+              const v = recipe.nutrition?.[n];
+              if (v === undefined) return [];
+              return [
+                <div key={n} className="rounded-2xl bg-linen px-4 py-3 print:bg-transparent print:px-0">
+                  <dt className="text-[0.75rem] font-medium text-muted">{tn(n)}</dt>
+                  <dd className="mt-0.5 text-ui font-bold tabular-nums">{t(n === 'calories' ? 'kcal' : 'grams', { value: nf.format(v) })}</dd>
+                </div>,
+              ];
+            })}
+          </dl>
         </div>
       )}
 

@@ -80,7 +80,44 @@
     "author": "Naif Mutfak",
     "readingTime": "{minutes, number, digits} dk okuma"
   },
+  "Diet": {
+    "vegetarian": "Vejetaryen",
+    "vegan": "Vegan",
+    "gluten_free": "Glutensiz",
+    "dairy_free": "Sütsüz",
+    "egg_free": "Yumurtasız"
+  },
+  "Allergen": {
+    "gluten": "Gluten",
+    "milk": "Süt",
+    "egg": "Yumurta",
+    "tree_nuts": "Sert kabuklu yemişler",
+    "peanuts": "Yer fıstığı",
+    "sesame": "Susam",
+    "soy": "Soya",
+    "fish": "Balık",
+    "shellfish": "Kabuklu deniz ürünleri",
+    "mustard": "Hardal",
+    "celery": "Kereviz",
+    "sulphites": "Sülfit"
+  },
+  "Nutrient": {
+    "calories": "Enerji (kcal)",
+    "fat": "Yağ (g)",
+    "saturatedFat": "Doymuş yağ (g)",
+    "carbs": "Karbonhidrat (g)",
+    "sugar": "Şeker (g)",
+    "fiber": "Lif (g)",
+    "protein": "Protein (g)",
+    "salt": "Tuz (g)"
+  },
   "Recipe": {
+    "dietLabel": "Beslenme",
+    "contains": "İçerir:",
+    "nutrition": "Besin değerleri (1 porsiyon)",
+    "nutritionNote": "Yaklaşık değerlerdir.",
+    "kcal": "{value} kcal",
+    "grams": "{value} g",
     "tips": "Püf noktaları",
     "equipment": "Gerekenler",
     "storage": "Saklama",
@@ -162,6 +199,14 @@
       "sections": "Bölümler",
       "hint": "İşareti kaldırılan bölüm hiçbir tarifte görünmez.",
       "items": {
+        "diet": {
+          "label": "Beslenme ve alerjen etiketleri",
+          "hint": "Vegan, glutensiz gibi etiketler ve \"İçerir\" satırı."
+        },
+        "nutrition": {
+          "label": "Besin değerleri",
+          "hint": "Girilen tariflerde porsiyon başı tablo."
+        },
         "timers": {
           "label": "Adım zamanlayıcısı",
           "hint": "Yazı düzenleyicide süre girilen adımlarda görünür."
@@ -290,6 +335,12 @@
       "localeLegend": "Yeşil: o dilde yayında · gri: taslak"
     },
     "editor": {
+      "diet": "Beslenme etiketleri",
+      "allergens": "Alerjenler",
+      "allergensHint": "Tarifte bulunan alerjenleri işaretleyin; sitede \"İçerir\" satırında görünür.",
+      "nutrition": "Besin değerleri (1 porsiyon)",
+      "nutritionHint": "İsteğe bağlı. Boş bırakılan değer gösterilmez. Ondalık için virgül kullanabilirsiniz.",
+      "nutritionInvalid": "0 ile 5000 arasında bir sayı girin.",
       "yieldUnit": "Porsiyon birimi",
       "yieldUnitHint": "Boşsa \"porsiyon\". Örn. dilim, somun, adet.",
       "tips": "Püf noktaları",

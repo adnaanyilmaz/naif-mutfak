@@ -3,6 +3,7 @@ import type { BatchItem } from 'drizzle-orm/batch';
 import { posts, postTranslations } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import { translationReportSchema, type TranslationReport } from '@/validators/admin/translation';
+import type { Allergen, DietTag, Nutrition } from '@/services/recipe/diet';
 import type { Ingredients, Instructions, Locale, VideoMode } from '@/validators/content';
 import { auditInsert, type AuditEntry } from './audit';
 import { isGuardViolation, isUniqueViolation } from './db-errors';
@@ -33,6 +34,9 @@ export interface AdminPostShared {
   youtubeVideoId: string | null;
   videoMode: VideoMode;
   relatedPostIds: string[];
+  dietTags: DietTag[];
+  allergens: Allergen[];
+  nutrition: Nutrition | null;
 }
 
 export interface AdminTranslation {
@@ -122,6 +126,9 @@ const sharedColumns = {
   youtubeVideoId: posts.youtubeVideoId,
   videoMode: posts.videoMode,
   relatedPostIds: posts.relatedPostIdsJson,
+  dietTags: posts.dietTagsJson,
+  allergens: posts.allergensJson,
+  nutrition: posts.nutritionJson,
 };
 
 function contentValues(t: AdminTranslation) {
@@ -186,6 +193,8 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
       return {
         ...post,
         relatedPostIds: post.relatedPostIds ?? [],
+        dietTags: post.dietTags ?? [],
+        allergens: post.allergens ?? [],
         aiMeta,
         translations: rows.map((t) => ({
           locale: t.locale,
@@ -224,7 +233,7 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
     },
 
     async save(w) {
-      const { relatedPostIds, ...shared } = w.post;
+      const { relatedPostIds, dietTags, allergens, nutrition, ...shared } = w.post;
       const stmts: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] = [
         guardUpdatedAt(db, 'posts', w.postId, w.expectedUpdatedAt),
         db
@@ -232,6 +241,9 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
           .set({
             ...shared,
             relatedPostIdsJson: relatedPostIds,
+            dietTagsJson: dietTags,
+            allergensJson: allergens,
+            nutritionJson: nutrition,
             updatedAt: w.nextUpdatedAt,
             ...(w.publishAt ? { publishedAt: sql`COALESCE(${posts.publishedAt}, ${Math.floor(w.publishAt.getTime() / 1000)})` } : {}),
           })

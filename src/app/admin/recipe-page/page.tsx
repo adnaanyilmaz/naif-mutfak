@@ -9,9 +9,10 @@ import { saveRecipePageAction } from './actions';
 
 export default async function AdminRecipePageSettings({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   await requireAdmin();
-  const [settings, t, { saved }] = await Promise.all([
+  const [settings, t, items, { saved }] = await Promise.all([
     getRecipePageSettings(recipePageDeps()),
     getTranslations({ locale: ADMIN_LOCALE, namespace: 'Admin' }),
+    getTranslations({ locale: ADMIN_LOCALE, namespace: 'Admin.recipePage.items' }),
     searchParams,
   ]);
 
@@ -25,8 +26,8 @@ export default async function AdminRecipePageSettings({ searchParams }: { search
             <label key={k} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl px-2 py-2 hover:bg-linen">
               <input type="checkbox" name={k} defaultChecked={settings[k]} className="mt-1 size-5 shrink-0 accent-terracotta" />
               <span>
-                <span className="block font-semibold">{t(`recipePage.items.${k}.label`)}</span>
-                <span className="block text-[0.8125rem] text-muted">{t(`recipePage.items.${k}.hint`)}</span>
+                <span className="block font-semibold">{items(`${k}.label`)}</span>
+                <span className="block text-[0.8125rem] text-muted">{items(`${k}.hint`)}</span>
               </span>
             </label>
           ))}

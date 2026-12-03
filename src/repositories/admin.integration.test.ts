@@ -23,7 +23,7 @@ let repo: AdminPostsRepo;
 beforeAll(async () => {
   proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false, remoteBindings: false });
   db = proxy.env.DB;
-  for (const file of ['0000_init.sql', '0002_ai_translation_meta.sql', '0003_recipe_video.sql', '0005_recipe_extras.sql']) {
+  for (const file of ['0000_init.sql', '0002_ai_translation_meta.sql', '0003_recipe_video.sql', '0005_recipe_extras.sql', '0006_recipe_diet.sql']) {
     const sql = readFileSync(new URL(`../../migrations/${file}`, import.meta.url), 'utf8');
     await db.batch(sql.split('--> statement-breakpoint').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)));
   }
@@ -61,6 +61,9 @@ const write = (expected: Date, next: Date, slug: string, title: string): SavePos
     youtubeVideoId: null,
     videoMode: 'button',
     relatedPostIds: [],
+    dietTags: [],
+    allergens: [],
+    nutrition: null,
   },
   translations: [
     {

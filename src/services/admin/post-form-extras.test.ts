@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SharedForm } from '@/validators/admin/post-form';
 import { emptyTranslation, sharedFromForm, translationFromForm } from './post-form';
 
 describe('recipe extras in the editor form', () => {
@@ -9,10 +10,12 @@ describe('recipe extras in the editor form', () => {
   });
 
   it('removes empty and repeated related picks', () => {
-    const shared = {
+    const shared: SharedForm = {
       status: 'draft', category: 'ekmekler', isRecipe: true, prepMinutes: '', cookMinutes: '', restMinutes: '', baseServings: '',
-      difficulty: '', featuredProductId: '', youtubeUrl: '', videoMode: 'button',
-    } as const;
-    expect(sharedFromForm({ ...shared, relatedPostIds: ['a', '', 'a', 'b'] }).relatedPostIds).toEqual(['a', 'b']);
+      difficulty: '', featuredProductId: '', youtubeUrl: '', videoMode: 'button', dietTags: [], allergens: [],
+      nutrition: { calories: '', fat: '', saturatedFat: '', carbs: '', sugar: '', fiber: '', protein: '', salt: '' },
+      relatedPostIds: ['a', '', 'a', 'b'],
+    };
+    expect(sharedFromForm(shared).relatedPostIds).toEqual(['a', 'b']);
   });
 });
