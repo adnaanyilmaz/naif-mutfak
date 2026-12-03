@@ -27,6 +27,7 @@ const GROUPS = [
     items: [
       { href: '/admin/payments', key: 'payments', Icon: CardIcon, exact: false },
       { href: '/admin/social', key: 'social', Icon: ShareIcon, exact: false },
+      { href: '/admin/recipe-page', key: 'recipePage', Icon: PostsIcon, exact: false },
     ],
   },
 ] as const;

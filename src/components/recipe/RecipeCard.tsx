@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { RecipeView } from '@/services/content/posts.service';
 import { splitDuration } from '@/services/recipe/duration';
+import { CookModeButton } from './CookModeButton';
 import { PrintButton } from './PrintButton';
 import { RecipeCardInteractive } from './RecipeCardInteractive';
 
@@ -10,7 +11,7 @@ const DIFFICULTY_KEY = {
   advanced: 'difficultyAdvanced',
 } as const;
 
-export async function RecipeCard({ recipe }: { recipe: RecipeView }) {
+export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe: RecipeView; showTimers: boolean; showCookMode: boolean }) {
   const t = await getTranslations('Recipe');
 
   const duration = (minutes: number) => {
@@ -32,7 +33,7 @@ export async function RecipeCard({ recipe }: { recipe: RecipeView }) {
       aria-labelledby="recipe-title"
       className="recipe-card mx-auto mt-16 w-full max-w-[min(100%,48rem)] scroll-mt-28 rounded-[2rem] border border-hairline bg-paper p-5 shadow-card sm:p-8 md:p-10 print:mt-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[0.8125rem] font-semibold text-terracotta-deep">{t('eyebrow')}</p>
           <h2 id="recipe-title" className="mt-1 font-display text-h2 font-extrabold">
@@ -49,6 +50,7 @@ export async function RecipeCard({ recipe }: { recipe: RecipeView }) {
               {t('watchVideo')}
             </a>
           )}
+          {showCookMode && <CookModeButton label={t('cookMode')} />}
           <PrintButton label={t('print')} />
         </div>
       </div>
@@ -68,6 +70,7 @@ export async function RecipeCard({ recipe }: { recipe: RecipeView }) {
         ingredients={recipe.ingredients}
         instructions={recipe.instructions}
         stepImageUrls={recipe.stepImageUrls}
+        showTimers={showTimers}
       />
     </section>
   );

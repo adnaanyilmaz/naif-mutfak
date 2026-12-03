@@ -69,12 +69,24 @@
     "icecekler": ""
   },
   "Article": {
+    "breadcrumb": "Breadcrumb",
+    "share": "Share",
+    "copyLink": "Copy link",
+    "linkCopied": "Copied",
+    "related": "Related recipes",
+    "updatedOn": "Updated {date}",
     "jumpToRecipe": "Jump to recipe",
     "publishedOn": "Published {date}",
     "author": "Naif Mutfak",
     "readingTime": "{minutes, number, digits} min read"
   },
   "Recipe": {
+    "cookMode": "Cook mode",
+    "timerStart": "Start {time} timer",
+    "timerPause": "Pause · {time}",
+    "timerResume": "Resume · {time}",
+    "timerReset": "Reset",
+    "timerDone": "Time is up!",
     "eyebrow": "Recipe",
     "print": "Print",
     "prep": "Prep",
@@ -138,6 +150,38 @@
     "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
   },
   "Admin": {
+    "recipePage": {
+      "title": "Recipe page",
+      "subtitle": "Choose which sections recipe pages show.",
+      "sections": "Sections",
+      "hint": "An unchecked section is hidden on every recipe.",
+      "items": {
+        "timers": {
+          "label": "Step timers",
+          "hint": "Shown on steps with a duration set in the editor."
+        },
+        "cookMode": {
+          "label": "Cook mode",
+          "hint": "Keeps the screen on when the visitor enables it. Hidden in unsupported browsers."
+        },
+        "share": {
+          "label": "Share buttons",
+          "hint": "WhatsApp, Pinterest and copy link."
+        },
+        "related": {
+          "label": "Related recipes",
+          "hint": "3 from the same category, topped up with the newest."
+        },
+        "newsletter": {
+          "label": "Newsletter form",
+          "hint": "Email signup under the recipe."
+        },
+        "updatedDate": {
+          "label": "Updated date",
+          "hint": "Shown for posts updated on a later day than published."
+        }
+      }
+    },
     "store": {
       "title": "E-book sales on the site",
       "open": "Active",
@@ -151,6 +195,7 @@
       "title": "Naif Mutfak · Admin"
     },
     "nav": {
+      "recipePage": "Recipe page",
       "label": "Admin menu",
       "posts": "Recipes",
       "products": "E-books",

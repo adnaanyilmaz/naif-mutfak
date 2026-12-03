@@ -69,12 +69,24 @@
     "icecekler": ""
   },
   "Article": {
+    "breadcrumb": "مسار التنقل",
+    "share": "مشاركة",
+    "copyLink": "نسخ الرابط",
+    "linkCopied": "تم النسخ",
+    "related": "وصفات مشابهة",
+    "updatedOn": "حُدِّثت في {date}",
     "jumpToRecipe": "انتقل إلى الوصفة",
     "publishedOn": "نُشرت في {date}",
     "author": "Naif Mutfak",
     "readingTime": "مدة القراءة: {minutes, number, digits} د"
   },
   "Recipe": {
+    "cookMode": "وضع الطهي",
+    "timerStart": "ابدأ مؤقّت {time}",
+    "timerPause": "إيقاف مؤقت · {time}",
+    "timerResume": "متابعة · {time}",
+    "timerReset": "إعادة ضبط",
+    "timerDone": "انتهى الوقت!",
     "eyebrow": "وصفة",
     "print": "طباعة",
     "prep": "التحضير",
@@ -138,6 +150,38 @@
     "deliveryNote": "بعد الدفع يُرسَل ملف PDF إلى بريدك الإلكتروني. رابط التنزيل صالح لمدة {hours, number, digits} ساعة."
   },
   "Admin": {
+    "recipePage": {
+      "title": "صفحة الوصفة",
+      "subtitle": "اختر الأقسام التي تظهر في صفحات الوصفات.",
+      "sections": "الأقسام",
+      "hint": "القسم غير المحدد يختفي من جميع الوصفات.",
+      "items": {
+        "timers": {
+          "label": "مؤقّت الخطوات",
+          "hint": "يظهر في الخطوات التي حُدّدت لها مدة في المحرر."
+        },
+        "cookMode": {
+          "label": "وضع الطهي",
+          "hint": "يُبقي الشاشة مضاءة عند تفعيله."
+        },
+        "share": {
+          "label": "أزرار المشاركة",
+          "hint": "واتساب وبنترست ونسخ الرابط."
+        },
+        "related": {
+          "label": "وصفات مشابهة",
+          "hint": "ثلاث وصفات من التصنيف نفسه."
+        },
+        "newsletter": {
+          "label": "نموذج النشرة البريدية",
+          "hint": "اشتراك بالبريد أسفل الوصفة."
+        },
+        "updatedDate": {
+          "label": "تاريخ التحديث",
+          "hint": "يظهر للمقالات المحدَّثة بعد يوم النشر."
+        }
+      }
+    },
     "store": {
       "title": "بيع الكتب الإلكترونية في الموقع",
       "open": "مفعّل",
@@ -151,6 +195,7 @@
       "title": "Naif Mutfak · الإدارة"
     },
     "nav": {
+      "recipePage": "صفحة الوصفة",
       "label": "قائمة الإدارة",
       "posts": "الوصفات",
       "products": "الكتب الإلكترونية",

@@ -69,12 +69,24 @@
     "icecekler": "İçecekler"
   },
   "Article": {
+    "breadcrumb": "Gezinti yolu",
+    "share": "Paylaş",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Kopyalandı",
+    "related": "Benzer tarifler",
+    "updatedOn": "Güncellendi: {date}",
     "jumpToRecipe": "Tarife geç",
     "publishedOn": "{date} tarihinde yayımlandı",
     "author": "Naif Mutfak",
     "readingTime": "{minutes, number, digits} dk okuma"
   },
   "Recipe": {
+    "cookMode": "Pişirme modu",
+    "timerStart": "{time} zamanlayıcıyı başlat",
+    "timerPause": "Duraklat · {time}",
+    "timerResume": "Devam et · {time}",
+    "timerReset": "Sıfırla",
+    "timerDone": "Süre doldu!",
     "eyebrow": "Tarif",
     "print": "Yazdır",
     "prep": "Hazırlık",
@@ -138,6 +150,38 @@
     "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
+    "recipePage": {
+      "title": "Tarif sayfası",
+      "subtitle": "Tarif sayfalarında hangi bölümlerin görüneceğini seçin.",
+      "sections": "Bölümler",
+      "hint": "İşareti kaldırılan bölüm hiçbir tarifte görünmez.",
+      "items": {
+        "timers": {
+          "label": "Adım zamanlayıcısı",
+          "hint": "Yazı düzenleyicide süre girilen adımlarda görünür."
+        },
+        "cookMode": {
+          "label": "Pişirme modu",
+          "hint": "Ziyaretçi açarsa ekran kapanmaz. Desteklemeyen tarayıcıda düğme gizlenir."
+        },
+        "share": {
+          "label": "Paylaş düğmeleri",
+          "hint": "WhatsApp, Pinterest ve bağlantı kopyalama."
+        },
+        "related": {
+          "label": "Benzer tarifler",
+          "hint": "Aynı kategoriden 3 tarif; yetmezse en yenilerle tamamlanır."
+        },
+        "newsletter": {
+          "label": "Bülten formu",
+          "hint": "Tarifin altında e-posta kaydı."
+        },
+        "updatedDate": {
+          "label": "Güncellenme tarihi",
+          "hint": "Yayından sonraki bir günde güncellenen yazılarda görünür."
+        }
+      }
+    },
     "store": {
       "title": "Sitede e-kitap satışı",
       "open": "Aktif",
@@ -151,6 +195,7 @@
       "title": "Naif Mutfak · Yönetim"
     },
     "nav": {
+      "recipePage": "Tarif sayfası",
       "label": "Yönetim menüsü",
       "posts": "Tarifler",
       "products": "E-kitaplar",

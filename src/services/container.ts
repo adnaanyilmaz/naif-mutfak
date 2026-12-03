@@ -28,6 +28,7 @@ import type { UploadDeps } from './admin/upload.service';
 import type { DevMediaDeps } from './media/dev-media.service';
 import type { ContentDeps } from './content/posts.service';
 import type { SubscribeDeps } from './newsletter/subscribe.service';
+import type { RecipePageDeps } from './settings/recipe-page.service';
 import type { SocialDeps } from './settings/social.service';
 import { isEbookStoreOpen, type StoreSettingsDeps } from './settings/store.service';
 import type { CheckoutDeps } from './payments/checkout.service';
@@ -47,6 +48,10 @@ export function storeSettingsDeps(): StoreSettingsDeps {
 }
 
 const ebooksEnabled = () => isEbookStoreOpen(storeSettingsDeps());
+
+export function recipePageDeps(): RecipePageDeps {
+  return { settings: createSiteSettingsRepo(getDb()) };
+}
 
 export function contentDeps(): ContentDeps {
   const db = getDb();

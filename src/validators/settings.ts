@@ -21,3 +21,20 @@ export type SocialLinksInput = z.infer<typeof socialLinksInputSchema>;
 
 /** Stored shape of `site_settings` key `store`. */
 export const storeSettingsSchema = z.object({ ebooksEnabled: z.boolean() });
+
+/** Optional recipe page sections the admin can hide (`site_settings` key `recipe_page`). */
+export const RECIPE_PAGE_SECTIONS = ['timers', 'cookMode', 'share', 'related', 'newsletter', 'updatedDate'] as const;
+
+const shown = z.boolean().default(true);
+export const recipePageSettingsSchema = z.object({
+  timers: shown,
+  cookMode: shown,
+  share: shown,
+  related: shown,
+  newsletter: shown,
+  updatedDate: shown,
+});
+
+export type RecipePageSettings = z.infer<typeof recipePageSettingsSchema>;
+
+export const DEFAULT_RECIPE_PAGE_SETTINGS: RecipePageSettings = recipePageSettingsSchema.parse({});

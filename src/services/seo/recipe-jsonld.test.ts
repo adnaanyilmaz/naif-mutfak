@@ -161,3 +161,27 @@ describe('toIsoDuration', () => {
     expect(toIsoDuration(min)).toBe(iso);
   });
 });
+
+describe('recipe video structured data', () => {
+  const base = {
+    title: 'Ekmek', description: null, locale: 'tr' as const, canonicalUrl: 'https://naif.test/tr/blog/ekmek', imageUrls: [],
+    updatedAt: null, authorName: 'Naif Mutfak', prepMinutes: null, cookMinutes: null, restMinutes: null, baseServings: null,
+    yieldLabel: null, categoryLabel: null, cuisine: null, keywords: null, ingredients: [], instructions: [], imageUrl: (k: string) => k,
+  };
+
+  it('adds a VideoObject when the recipe has a video and a publish date', () => {
+    const out = buildRecipeJsonLd({ ...base, publishedAt: new Date('2026-10-18T00:00:00Z'), videoId: 'abcdefghijk' });
+    expect(out.video).toMatchObject({
+      '@type': 'VideoObject',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
+      thumbnailUrl: ['https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg'],
+      uploadDate: '2026-10-18T00:00:00.000Z',
+      description: 'Ekmek',
+    });
+  });
+
+  it('omits it without a video or without a date', () => {
+    expect(buildRecipeJsonLd({ ...base, publishedAt: new Date(), videoId: null }).video).toBeUndefined();
+    expect(buildRecipeJsonLd({ ...base, publishedAt: null, videoId: 'abcdefghijk' }).video).toBeUndefined();
+  });
+});

@@ -25,6 +25,8 @@ export interface RecipeJsonLdInput {
   /** Resolves an instruction step image key to an absolute URL. */
   imageUrl: (key: string) => string;
   rating?: { value: number; count: number } | undefined;
+  /** YouTube id of the recipe video. */
+  videoId?: string | null;
 }
 
 interface HowToStep {
@@ -59,6 +61,14 @@ export interface RecipeJsonLd {
   keywords?: string;
   recipeIngredient: string[];
   recipeInstructions: HowToStep[] | HowToSection[];
+  video?: {
+    '@type': 'VideoObject';
+    name: string;
+    description: string;
+    thumbnailUrl: string[];
+    uploadDate: string;
+    embedUrl: string;
+  };
   aggregateRating?: { '@type': 'AggregateRating'; ratingValue: number; ratingCount: number };
 }
 
@@ -107,6 +117,17 @@ export function buildRecipeJsonLd(input: RecipeJsonLdInput): RecipeJsonLd {
   if (input.categoryLabel) out.recipeCategory = input.categoryLabel;
   if (input.cuisine) out.recipeCuisine = input.cuisine;
   if (input.keywords && input.keywords.length > 0) out.keywords = input.keywords.join(', ');
+  // Google requires an upload date; the recipe's publish date is the closest value we store.
+  if (input.videoId && input.publishedAt) {
+    out.video = {
+      '@type': 'VideoObject',
+      name: input.title,
+      description: input.description ?? input.title,
+      thumbnailUrl: [`https://i.ytimg.com/vi/${input.videoId}/hqdefault.jpg`],
+      uploadDate: input.publishedAt.toISOString(),
+      embedUrl: `https://www.youtube-nocookie.com/embed/${input.videoId}`,
+    };
+  }
   if (input.rating && input.rating.count > 0) {
     out.aggregateRating = { '@type': 'AggregateRating', ratingValue: input.rating.value, ratingCount: input.rating.count };
   }

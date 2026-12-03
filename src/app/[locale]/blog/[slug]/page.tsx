@@ -4,6 +4,9 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { MarkdownBody } from '@/components/blog/MarkdownBody';
+import { ShareBar } from '@/components/blog/ShareBar';
+import { StoryCard } from '@/components/blog/StoryCard';
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm';
 import { RecipeMeta } from '@/components/blog/RecipeMeta';
 import { EditorialImage } from '@/components/media/EditorialImage';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
@@ -13,9 +16,13 @@ import { LOCALE_META, type Locale } from '@/i18n/config';
 import { getCategoryLabeler } from '@/i18n/category-label';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
-import { contentDeps } from '@/services/container';
+import { contentDeps, recipePageDeps } from '@/services/container';
 import { findCategory } from '@/services/content/category';
-import { blogPath, getArticle } from '@/services/content/posts.service';
+import { blogPath, categoryPath, getArticle, listRelatedPosts } from '@/services/content/posts.service';
+import { buildShareLinks } from '@/services/content/share';
+import { buildBreadcrumbJsonLd } from '@/services/seo/breadcrumb-jsonld';
+import { serializeJsonLd } from '@/services/seo/jsonld';
+import { getRecipePageSettings } from '@/services/settings/recipe-page.service';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,30 +76,55 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const article = await loadArticle(locale, slug);
   if (!article) notFound();
 
-  const [t, r, c, format] = await Promise.all([
+  const [t, r, c, format, header, news, show] = await Promise.all([
     getTranslations({ locale, namespace: 'Article' }),
     getTranslations({ locale, namespace: 'Recipe' }),
     getCategoryLabeler(locale),
     getFormatter({ locale }),
+    getTranslations({ locale, namespace: 'Header' }),
+    getTranslations({ locale, namespace: 'Newsletter' }),
+    getRecipePageSettings(recipePageDeps()),
   ]);
   const { post, recipe } = article;
   const category = findCategory(post.category);
   const categoryLabel = c(post.category);
+  const related = show.related ? await listRelatedPosts(contentDeps(), locale, post) : [];
+  const share = buildShareLinks({ url: article.canonicalUrl, title: post.title, imageUrl: post.imageUrl });
+  const origin = new URL(article.canonicalUrl).origin;
+  const crumbs = [
+    { name: header('recipes'), path: '/blog', url: `${origin}/${locale}/blog` },
+    ...(category && categoryLabel ? [{ name: categoryLabel, path: `/blog/kategori/${category}`, url: `${origin}${categoryPath(locale, category)}` }] : []),
+  ];
+  const breadcrumbJsonLd = serializeJsonLd(buildBreadcrumbJsonLd([...crumbs, { name: post.title, url: article.canonicalUrl }]));
+  const formatDate = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long', numberingSystem: LOCALE_META[locale].numberingSystem });
+  const updated = show.updatedDate && post.publishedAt && post.updatedAt.slice(0, 10) > post.publishedAt.slice(0, 10) ? post.updatedAt : null;
 
   return (
     <article className="pb-16 md:pb-24">
       {article.jsonLd && <JsonLd json={article.jsonLd} />}
+      <JsonLd json={breadcrumbJsonLd} />
 
       {/* DESIGN.md › Blog Article Layout: category link, title, dek, byline · date · reading time, then actions. */}
       <header className="mx-auto max-w-content px-4 pt-10 sm:px-6 md:pt-16 print:hidden">
-        {category && categoryLabel && (
-          <Link
-            href={`/blog/kategori/${category}`}
-            className="inline-flex min-h-9 items-center rounded-pill bg-terracotta-tint px-3 text-[0.8125rem] font-semibold text-terracotta-deep transition-colors duration-200 hover:bg-linen"
-          >
-            {categoryLabel}
-          </Link>
-        )}
+        <nav aria-label={t('breadcrumb')}>
+          <ol className="flex flex-wrap items-center gap-2 text-[0.8125rem] font-semibold">
+            {crumbs.map((crumb, i) => (
+              <li key={crumb.path} className="flex items-center gap-2">
+                {i > 0 && (
+                  <span aria-hidden className="inline-block text-muted rtl:-scale-x-100">
+                    ›
+                  </span>
+                )}
+                <Link
+                  href={crumb.path}
+                  className="inline-flex min-h-11 items-center rounded-pill bg-terracotta-tint px-3 text-terracotta-deep transition-colors duration-200 hover:bg-linen"
+                >
+                  {crumb.name}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <h1 className="mt-5 font-display text-h1 font-extrabold">{post.title}</h1>
         {post.dek && <p className="mt-5 text-dek text-stone">{post.dek}</p>}
         <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] font-medium text-muted">
@@ -100,9 +132,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           {post.publishedAt && (
             <>
               <span aria-hidden>·</span>
-              <time dateTime={post.publishedAt}>
-                {format.dateTime(new Date(post.publishedAt), { dateStyle: 'long', numberingSystem: LOCALE_META[locale].numberingSystem })}
-              </time>
+              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+            </>
+          )}
+          {updated && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{t('updatedOn', { date: formatDate(updated) })}</span>
             </>
           )}
           <span aria-hidden>·</span>
@@ -165,8 +201,39 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
       {recipe && (
         <div className="px-4 sm:px-6 print:px-0">
-          <RecipeCard recipe={recipe} />
+          <RecipeCard recipe={recipe} showTimers={show.timers} showCookMode={show.cookMode} />
         </div>
+      )}
+
+      {show.share && (
+        <div className="mx-auto mt-10 max-w-content px-4 sm:px-6 print:hidden">
+          <ShareBar url={article.canonicalUrl} whatsapp={share.whatsapp} pinterest={share.pinterest} />
+        </div>
+      )}
+
+      {show.newsletter && (
+        <section aria-labelledby="recipe-newsletter" className="mx-auto mt-12 max-w-content px-4 sm:px-6 print:hidden">
+          <div className="rounded-[2rem] bg-terracotta-tint p-6 sm:p-8">
+            <h2 id="recipe-newsletter" className="font-display text-h3 font-extrabold">
+              {news('title')}
+            </h2>
+            <p className="mt-2 mb-5 text-stone">{news('dek')}</p>
+            <NewsletterForm source="recipe_card" />
+          </div>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section aria-labelledby="related-title" className="mx-auto mt-16 max-w-page px-4 sm:px-6 print:hidden">
+          <h2 id="related-title" className="font-display text-h2 font-extrabold">
+            {t('related')}
+          </h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            {related.map((p) => (
+              <StoryCard key={p.id} post={p} />
+            ))}
+          </div>
+        </section>
       )}
     </article>
   );

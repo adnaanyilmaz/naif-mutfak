@@ -2,7 +2,7 @@
 
 İlke: Yöneticinin karar vereceği her şey `/admin` üzerinden yönetilir. Bir alan boşsa veya bir bölüm kapalıysa sitede hiç görünmez. Her faz ayrı commit'lerle biter; migration gereken fazlar önce yerelde denenir.
 
-## Faz 1 — Veritabanı değişikliği olmadan
+## Faz 1 — Veritabanı değişikliği olmadan (tamamlandı, 2026-12-03)
 | Özellik | Admin'den yönetim |
 |---|---|
 | Adım zamanlayıcısı | Süre: yazı düzenleyici. Aç/kapat: Tarif sayfası ayarları |

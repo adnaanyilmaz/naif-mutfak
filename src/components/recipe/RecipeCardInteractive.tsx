@@ -13,6 +13,7 @@ import {
 } from '@/services/recipe/scale';
 import { stepAnchor } from '@/services/seo/recipe-jsonld';
 import type { Ingredients, Instructions } from '@/validators/content';
+import { StepTimer } from './StepTimer';
 import { useRecipeProgress } from './use-recipe-progress';
 
 interface RecipeCardInteractiveProps {
@@ -21,12 +22,13 @@ interface RecipeCardInteractiveProps {
   ingredients: Ingredients;
   instructions: Instructions;
   stepImageUrls: Record<string, string>;
+  showTimers: boolean;
 }
 
 const chip =
   'min-h-11 min-w-11 rounded-pill px-3 text-ui font-semibold tabular-nums transition-colors duration-200 ease-editorial';
 
-export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls }: RecipeCardInteractiveProps) {
+export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls, showTimers }: RecipeCardInteractiveProps) {
   const t = useTranslations('Recipe');
   const locale = useLocale();
   const [servings, setServings] = useState(baseServings);
@@ -163,6 +165,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
                       </span>
                       <span className={`pt-1 text-[1.0625rem] leading-relaxed ${isDone ? 'line-through print:no-underline' : ''}`}>{step.text}</span>
                     </button>
+                    {showTimers && step.timerSeconds && <StepTimer seconds={step.timerSeconds} />}
                     {imageUrl && (
                       // eslint-disable-next-line @next/next/no-img-element -- URLs are pre-sized by Cloudflare Image Transformations.
                       <img

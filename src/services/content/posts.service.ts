@@ -5,7 +5,7 @@ import { YOUTUBE_ID_PATTERN } from '@/services/media/youtube';
 import { serializeJsonLd } from '@/services/seo/jsonld';
 import { buildRecipeJsonLd } from '@/services/seo/recipe-jsonld';
 import type { Ingredients, Instructions, Locale } from '@/validators/content';
-import { categoriesWithPosts, type CategoryKey } from './category';
+import { categoriesWithPosts, findCategory, type CategoryKey } from './category';
 import { ebookSlugs, parseMarkdown, type ParsedMarkdown } from './markdown';
 import { readingMinutes } from './reading-time';
 
@@ -140,6 +140,24 @@ export async function listCategoryTiles(deps: Pick<ContentDeps, 'posts' | 'media
   );
 }
 
+export const RELATED_LIMIT = 3;
+
+/** Same category first, topped up with the newest other posts. */
+export async function listRelatedPosts(
+  deps: Pick<ContentDeps, 'posts' | 'mediaBaseUrl'>,
+  locale: Locale,
+  current: { id: string; category: string },
+  limit = RELATED_LIMIT,
+): Promise<PostCardView[]> {
+  const category = findCategory(current.category);
+  const same = category ? await listPosts(deps, locale, { category, limit: limit + 1 }) : [];
+  const picked = same.filter((p) => p.id !== current.id).slice(0, limit);
+  if (picked.length >= limit) return picked;
+  const seen = new Set([current.id, ...picked.map((p) => p.id)]);
+  const newest = await listPosts(deps, locale, { limit: limit * 2 + 1 });
+  return [...picked, ...newest.filter((p) => !seen.has(p.id))].slice(0, limit);
+}
+
 export const STEP_IMAGE_WIDTH = 1080;
 
 function stepImageUrls(instructions: Instructions, mediaBaseUrl: string): Record<string, string> {
@@ -214,6 +232,7 @@ export async function getArticle(
             keywords: post.keywords,
             ingredients: recipe.ingredients,
             instructions: recipe.instructions,
+            videoId: recipe.video?.youtubeId ?? null,
             imageUrl: (key) => mediaUrl(deps.mediaBaseUrl, key, STEP_IMAGE_WIDTH),
           }),
         );
