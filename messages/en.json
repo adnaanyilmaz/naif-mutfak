@@ -164,6 +164,11 @@
     "label": "Recipe by"
   },
   "Recipe": {
+    "cookModeOn": "On",
+    "cookModeOff": "Off",
+    "cookModeHint": "Turn it on to stop your screen from going dark while you cook.",
+    "cookModeActive": "Your screen will stay on. Turn it off when you are done.",
+    "cookModeFailed": "Could not keep the screen on on this device (battery saver may be on).",
     "dietLabel": "Diet",
     "contains": "Contains:",
     "nutrition": "Nutrition (per serving)",

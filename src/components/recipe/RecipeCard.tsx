@@ -68,10 +68,11 @@ export async function RecipeCard({
               {t('watchVideo')}
             </a>
           )}
-          {showCookMode && <CookModeButton label={t('cookMode')} />}
           <PrintButton label={t('print')} />
         </div>
       </div>
+
+      {showCookMode && <CookModeButton />}
 
       <dl className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
         {meta.map((m) => (

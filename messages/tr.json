@@ -164,6 +164,11 @@
     "label": "Tarifin yazarı"
   },
   "Recipe": {
+    "cookModeOn": "Açık",
+    "cookModeOff": "Kapalı",
+    "cookModeHint": "Açarsanız tarifi uygularken telefonunuzun ekranı kararmaz.",
+    "cookModeActive": "Ekranınız açık kalacak. Bitirince kapatabilirsiniz.",
+    "cookModeFailed": "Bu cihazda ekran açık tutulamadı (ör. pil tasarrufu açık olabilir).",
     "dietLabel": "Beslenme",
     "contains": "İçerir:",
     "nutrition": "Besin değerleri (1 porsiyon)",
