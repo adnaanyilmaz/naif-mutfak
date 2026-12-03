@@ -9,7 +9,8 @@ export type HashableTranslation = Omit<AdminTranslation, 'locale' | 'slug' | 'is
 const t = (v: string | null | undefined) => (v ?? '').trim();
 
 export async function contentHash(tr: HashableTranslation): Promise<string> {
-  const projection = [
+  const extras = [t(tr.yieldUnit), tr.equipment.map(t), tr.tips.map(t), t(tr.storageNote), t(tr.servingNote)];
+  const projection: unknown[] = [
     t(tr.title),
     t(tr.dek),
     t(tr.bodyMd),
@@ -21,6 +22,8 @@ export async function contentHash(tr: HashableTranslation): Promise<string> {
     (tr.ingredients ?? []).map((g) => [t(g.title), g.items.map((i) => [i.id, t(i.name), t(i.unit), t(i.note)])]),
     (tr.instructions ?? []).map((s) => [t(s.title), s.steps.map((st) => [st.id, t(st.text)])]),
   ];
+  // Appended only when used, so hashes stored before these fields existed stay valid.
+  if (extras.some((x) => x.length > 0)) projection.push(extras);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(projection)));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

@@ -29,6 +29,12 @@ function optionalNumber(s: string): number | undefined {
   return n === null ? undefined : n;
 }
 
+const toLines = (s: string) =>
+  s
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
 export function newId(): string {
   return crypto.randomUUID().slice(0, 8);
 }
@@ -53,6 +59,11 @@ export function emptyTranslation(locale: Locale): TranslationForm {
     seoDescription: '',
     keywords: '',
     cuisine: '',
+    yieldUnit: '',
+    equipment: '',
+    tips: '',
+    storageNote: '',
+    servingNote: '',
     isPublished: false,
     ingredients: [],
     instructions: [],
@@ -101,6 +112,11 @@ export function translationToForm(t: AdminTranslation): TranslationForm {
     seoDescription: t.seoDescription ?? '',
     keywords: t.keywords.join(', '),
     cuisine: t.cuisine ?? '',
+    yieldUnit: t.yieldUnit ?? '',
+    equipment: t.equipment.join('\n'),
+    tips: t.tips.join('\n'),
+    storageNote: t.storageNote ?? '',
+    servingNote: t.servingNote ?? '',
     isPublished: t.isPublished,
     ingredients: ingredientsToForm(t.ingredients),
     instructions: instructionsToForm(t.instructions),
@@ -125,6 +141,7 @@ export function toPostForm(post: AdminPostRecord): PostForm {
       featuredProductId: post.featuredProductId ?? '',
       youtubeUrl: post.youtubeVideoId ? youTubeWatchUrl(post.youtubeVideoId) : '',
       videoMode: post.videoMode,
+      relatedPostIds: post.relatedPostIds,
     },
     translations: { tr: find('tr'), en: find('en'), ar: find('ar') },
   };
@@ -144,6 +161,7 @@ export function sharedFromForm(s: SharedForm): PostSharedInput {
     // An unrecognised link is passed through so Zod rejects it with a path instead of silently dropping it.
     youtubeVideoId: s.youtubeUrl.trim() === '' ? null : (parseYouTubeId(s.youtubeUrl) ?? s.youtubeUrl.trim()),
     videoMode: s.videoMode,
+    relatedPostIds: [...new Set(s.relatedPostIds.filter(Boolean))],
   };
 }
 
@@ -201,6 +219,11 @@ export function translationFromForm(t: TranslationForm, isRecipe: boolean): Post
       .map((k) => k.trim())
       .filter(Boolean),
     cuisine: t.cuisine,
+    yieldUnit: t.yieldUnit,
+    equipment: isRecipe ? toLines(t.equipment) : [],
+    tips: isRecipe ? toLines(t.tips) : [],
+    storageNote: t.storageNote,
+    servingNote: t.servingNote,
     isPublished: t.isPublished,
   };
 }

@@ -49,6 +49,11 @@ export const modelPayloadSchema = z.object({
   seoDescription: text,
   cuisine: text,
   keywords: z.array(z.string()),
+  yieldUnit: text.default(null),
+  equipment: z.array(z.string()).default([]),
+  tips: z.array(z.string()).default([]),
+  storageNote: text.default(null),
+  servingNote: text.default(null),
   /** Ingredient group titles, by group index. */
   groupTitles: z.array(text),
   ingredients: z.array(z.object({ id: z.string(), name: z.string(), unit: text, note: text })),

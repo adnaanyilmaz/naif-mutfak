@@ -15,6 +15,9 @@ const LIMIT = {
   cuisine: 80,
   keyword: 60,
   keywords: 20,
+  yieldUnit: 40,
+  line: 300,
+  longNote: 1000,
   name: 200,
   unit: 24,
   note: 200,
@@ -33,6 +36,11 @@ export function toPayload(source: AdminTranslation): ModelPayload {
     seoDescription: source.seoDescription,
     cuisine: source.cuisine,
     keywords: source.keywords,
+    yieldUnit: source.yieldUnit,
+    equipment: source.equipment,
+    tips: source.tips,
+    storageNote: source.storageNote,
+    servingNote: source.servingNote,
     groupTitles: groups.map((g) => g.title ?? null),
     ingredients: groups.flatMap((g) => g.items.map((i) => ({ id: i.id, name: i.name, unit: i.unit ?? null, note: i.note ?? null }))),
     sectionTitles: sections.map((s) => s.title ?? null),
@@ -107,6 +115,9 @@ export function mergePayload(source: AdminTranslation, model: ModelPayload): { c
     .filter((k): k is string => k !== null)
     .slice(0, LIMIT.keywords);
 
+  const lines = (sourceLines: string[], translated: string[], field: string) =>
+    sourceLines.map((line, i) => keep(line, translated[i], LIMIT.line, `${field}.${i}`) ?? line);
+
   return {
     content: {
       title: text(model.title, LIMIT.title, 'title') ?? source.title,
@@ -116,6 +127,11 @@ export function mergePayload(source: AdminTranslation, model: ModelPayload): { c
       seoDescription: text(model.seoDescription, LIMIT.seoDescription, 'seoDescription'),
       cuisine: text(model.cuisine, LIMIT.cuisine, 'cuisine'),
       keywords,
+      yieldUnit: keep(source.yieldUnit ?? undefined, model.yieldUnit, LIMIT.yieldUnit, 'yieldUnit'),
+      equipment: lines(source.equipment, model.equipment, 'equipment'),
+      tips: lines(source.tips, model.tips, 'tips'),
+      storageNote: keep(source.storageNote ?? undefined, model.storageNote, LIMIT.longNote, 'storageNote'),
+      servingNote: keep(source.servingNote ?? undefined, model.servingNote, LIMIT.longNote, 'servingNote'),
       ingredients,
       instructions,
     },

@@ -35,6 +35,8 @@ export const posts = sqliteTable(
     /** `button`: opens on click (with sound). `auto`: opens on page load (muted, per browser autoplay rules). */
     videoMode: text('video_mode', { enum: VIDEO_MODES }).notNull().default('button'),
     publishedAt: integer('published_at', { mode: 'timestamp' }),
+    /** Hand-picked related posts; empty = chosen automatically. */
+    relatedPostIdsJson: text('related_post_ids_json', { mode: 'json' }).$type<string[]>(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -63,6 +65,12 @@ export const postTranslations = sqliteTable(
     instructionsJson: text('instructions_json', { mode: 'json' }).$type<Instructions>(),
     keywordsJson: text('keywords_json', { mode: 'json' }).$type<string[]>(),
     cuisine: text('cuisine'),
+    /** What `base_servings` counts, e.g. "dilim"; null = servings. */
+    yieldUnit: text('yield_unit'),
+    equipmentJson: text('equipment_json', { mode: 'json' }).$type<string[]>(),
+    tipsJson: text('tips_json', { mode: 'json' }).$type<string[]>(),
+    storageNote: text('storage_note'),
+    servingNote: text('serving_note'),
     isPublished: integer('is_published', { mode: 'boolean' }).notNull().default(false),
     /** AI auto-translation metadata (admin.md §2): hashes drive "hand-edited" / "out of date". */
     aiSourceHash: text('ai_source_hash'),

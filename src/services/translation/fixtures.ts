@@ -31,6 +31,11 @@ export const trSource: AdminTranslation = {
   ],
   keywords: ['ekmek', 'ekşi maya'],
   cuisine: 'Türk',
+  yieldUnit: null,
+  equipment: [],
+  tips: [],
+  storageNote: null,
+  servingNote: null,
   isPublished: true,
 };
 
@@ -43,6 +48,11 @@ export function enPayload(over: Partial<ModelPayload> = {}): ModelPayload {
     seoDescription: 'Sourdough bread at home.',
     cuisine: 'Turkish',
     keywords: ['bread', 'sourdough'],
+    yieldUnit: null,
+    equipment: [],
+    tips: [],
+    storageNote: null,
+    servingNote: null,
     groupTitles: ['Dough'],
     ingredients: [
       { id: 'flour', name: 'flour', unit: 'g', note: null },

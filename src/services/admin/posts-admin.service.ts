@@ -95,15 +95,15 @@ function dedupe(issues: AdminIssue[]): AdminIssue[] {
 
 /** Minimal audit diff: names of changed shared fields and touched locales (never bodies). */
 const SHARED_KEYS = [
-  'status', 'category', 'isRecipe', 'prepMinutes', 'cookMinutes', 'restMinutes', 'baseServings', 'difficulty', 'featuredProductId', 'youtubeVideoId', 'videoMode',
+  'status', 'category', 'isRecipe', 'prepMinutes', 'cookMinutes', 'restMinutes', 'baseServings', 'difficulty', 'featuredProductId', 'youtubeVideoId', 'videoMode', 'relatedPostIds',
 ] as const satisfies readonly (keyof SavePostInput['post'])[];
 
 const TRANSLATION_KEYS = [
-  'slug', 'title', 'dek', 'bodyMd', 'heroImageAlt', 'seoTitle', 'seoDescription', 'ingredients', 'instructions', 'keywords', 'cuisine', 'isPublished',
+  'slug', 'title', 'dek', 'bodyMd', 'heroImageAlt', 'seoTitle', 'seoDescription', 'ingredients', 'instructions', 'keywords', 'cuisine', 'yieldUnit', 'equipment', 'tips', 'storageNote', 'servingNote', 'isPublished',
 ] as const satisfies readonly (keyof AdminTranslation)[];
 
 function changedFields(existing: AdminPostRecord, input: SavePostInput): Record<string, unknown> {
-  const shared = SHARED_KEYS.filter((k) => existing[k] !== input.post[k]);
+  const shared = SHARED_KEYS.filter((k) => JSON.stringify(existing[k]) !== JSON.stringify(input.post[k]));
   const locales = input.translations.map((t) => {
     const before = existing.translations.find((e) => e.locale === t.locale);
     if (!before) return { locale: t.locale, created: true };

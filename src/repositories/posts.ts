@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, inArray } from 'drizzle-orm';
 import { posts, postTranslations } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import type { Ingredients, Instructions, Locale, VideoMode } from '@/validators/content';
@@ -29,6 +29,12 @@ export interface PostDetail extends PostSummary {
   instructions: Instructions | null;
   keywords: string[] | null;
   cuisine: string | null;
+  yieldUnit: string | null;
+  equipment: string[] | null;
+  tips: string[] | null;
+  storageNote: string | null;
+  servingNote: string | null;
+  relatedPostIds: string[] | null;
   baseServings: number | null;
   featuredProductId: string | null;
   videoMode: VideoMode;
@@ -46,6 +52,8 @@ export interface PostsRepo {
   countPublishedByCategory(locale: Locale): Promise<Array<{ category: string; count: number }>>;
   findPublishedBySlug(locale: Locale, slug: string): Promise<PostDetail | null>;
   listPublishedAlternates(postId: string): Promise<PostAlternate[]>;
+  /** Published posts among `ids` in this locale (any order). */
+  listPublishedByIds(locale: Locale, ids: readonly string[]): Promise<PostSummary[]>;
 }
 
 const summaryColumns = {
@@ -101,6 +109,12 @@ export function createPostsRepo(db: Db): PostsRepo {
           instructions: postTranslations.instructionsJson,
           keywords: postTranslations.keywordsJson,
           cuisine: postTranslations.cuisine,
+          yieldUnit: postTranslations.yieldUnit,
+          equipment: postTranslations.equipmentJson,
+          tips: postTranslations.tipsJson,
+          storageNote: postTranslations.storageNote,
+          servingNote: postTranslations.servingNote,
+          relatedPostIds: posts.relatedPostIdsJson,
           baseServings: posts.baseServings,
           featuredProductId: posts.featuredProductId,
           videoMode: posts.videoMode,
@@ -111,6 +125,15 @@ export function createPostsRepo(db: Db): PostsRepo {
         .where(and(isPublic, eq(postTranslations.locale, locale), eq(postTranslations.slug, slug)))
         .limit(1);
       return rows[0] ?? null;
+    },
+
+    async listPublishedByIds(locale, ids) {
+      if (ids.length === 0) return [];
+      return db
+        .select(summaryColumns)
+        .from(postTranslations)
+        .innerJoin(posts, eq(posts.id, postTranslations.postId))
+        .where(and(isPublic, eq(postTranslations.locale, locale), inArray(posts.id, [...ids])));
     },
 
     async listPublishedAlternates(postId) {

@@ -81,6 +81,12 @@
     "readingTime": "{minutes, number, digits} min read"
   },
   "Recipe": {
+    "tips": "Tips",
+    "equipment": "Equipment",
+    "storage": "Storage",
+    "serving": "Serving suggestion",
+    "yieldUnit": "{count, number, digits} {unit}",
+    "servingsOf": "Yield ({unit})",
     "cookMode": "Cook mode",
     "timerStart": "Start {time} timer",
     "timerPause": "Pause · {time}",
@@ -284,6 +290,17 @@
       "localeLegend": "Green: published in that language · grey: draft"
     },
     "editor": {
+      "yieldUnit": "Yield unit",
+      "yieldUnitHint": "Empty = \"servings\". E.g. slices, loaf, pieces.",
+      "tips": "Tips",
+      "equipment": "Equipment",
+      "linesHint": "One item per line.",
+      "storageNote": "Storage",
+      "servingNote": "Serving suggestion",
+      "related": "Related recipes",
+      "relatedHint": "Left empty, they are picked from the same category. Unpublished posts are not shown.",
+      "relatedSlot": "Recipe {n}",
+      "relatedAuto": "Automatic",
       "heading": "Edit recipe",
       "shared": "Shared fields",
       "status": "Status",

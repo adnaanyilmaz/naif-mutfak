@@ -103,7 +103,16 @@ export function TranslationPane(props: TranslationPaneProps) {
             {...fieldProps}
           />
           {err('instructions') ? <p className="text-eyebrow text-danger">{err('instructions')}</p> : null}
-          <TextField label={t('cuisine')} value={value.cuisine} {...fieldProps} onChange={(v) => set('cuisine', v)} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField label={t('cuisine')} value={value.cuisine} {...fieldProps} onChange={(v) => set('cuisine', v)} />
+            <TextField label={t('yieldUnit')} hint={t('yieldUnitHint')} value={value.yieldUnit} maxLength={40} {...fieldProps} onChange={(v) => set('yieldUnit', v)} />
+          </div>
+          <TextField label={t('tips')} hint={t('linesHint')} value={value.tips} multiline {...fieldProps} onChange={(v) => set('tips', v)} error={err('tips')} />
+          <TextField label={t('equipment')} hint={t('linesHint')} value={value.equipment} multiline {...fieldProps} onChange={(v) => set('equipment', v)} error={err('equipment')} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField label={t('storageNote')} value={value.storageNote} maxLength={1000} multiline {...fieldProps} onChange={(v) => set('storageNote', v)} />
+            <TextField label={t('servingNote')} value={value.servingNote} maxLength={1000} multiline {...fieldProps} onChange={(v) => set('servingNote', v)} />
+          </div>
         </>
       ) : null}
 

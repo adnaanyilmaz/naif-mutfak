@@ -26,6 +26,7 @@ function fakeRepo(counts: Array<{ category: string; count: number }> = []): Post
     countPublishedByCategory: vi.fn(async () => counts),
     findPublishedBySlug: vi.fn(async () => null),
     listPublishedAlternates: vi.fn(async () => []),
+    listPublishedByIds: vi.fn(async () => []),
   };
 }
 
@@ -83,6 +84,12 @@ describe('toRecipe', () => {
     bodyMd: '',
     seoTitle: null,
     seoDescription: null,
+    yieldUnit: null,
+    equipment: null,
+    tips: null,
+    storageNote: null,
+    servingNote: null,
+    relatedPostIds: null,
     ingredients: [{ items: [{ id: 'i1', quantity: 500, unit: 'g', name: 'Un', scalable: true }] }],
     instructions: [
       {

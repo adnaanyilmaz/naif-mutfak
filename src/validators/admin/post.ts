@@ -14,6 +14,11 @@ const nullableText = (max: number) =>
     .transform((v) => (v === '' ? null : v));
 const minutes = z.number().int().min(0).max(10_080).nullable();
 
+/** One entry per line in the editor (equipment, tips). */
+const lineList = z.array(z.string().trim().min(1).max(300)).max(20).default([]);
+
+export const MAX_RELATED = 3;
+
 export const POST_STATUSES = ['draft', 'published', 'archived'] as const;
 export const DIFFICULTIES = ['easy', 'medium', 'advanced'] as const;
 
@@ -29,6 +34,7 @@ export const postSharedInputSchema = z.object({
   featuredProductId: z.guid().nullable(),
   youtubeVideoId: z.string().regex(YOUTUBE_ID_PATTERN).nullable(),
   videoMode: z.enum(VIDEO_MODES),
+  relatedPostIds: z.array(z.guid()).max(MAX_RELATED).default([]),
 });
 
 export const postTranslationInputSchema = z.object({
@@ -44,6 +50,11 @@ export const postTranslationInputSchema = z.object({
   instructions: instructionsSchema.nullable(),
   keywords: z.array(z.string().trim().min(1).max(60)).max(20),
   cuisine: nullableText(80),
+  yieldUnit: nullableText(40).default(null),
+  equipment: lineList,
+  tips: lineList,
+  storageNote: nullableText(1000).default(null),
+  servingNote: nullableText(1000).default(null),
   isPublished: z.boolean(),
 });
 

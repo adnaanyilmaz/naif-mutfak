@@ -45,6 +45,7 @@ describe('contentHash', () => {
       featuredProductId: null,
       youtubeVideoId: null,
       videoMode: 'button',
+      relatedPostIds: [],
       publishedAt: null,
       updatedAt: new Date(0),
       translations: [tr, { ...en, dek: null, seoTitle: null }],

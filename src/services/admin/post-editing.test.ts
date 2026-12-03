@@ -81,6 +81,7 @@ const record: AdminPostRecord = {
   featuredProductId: null,
   youtubeVideoId: null,
   videoMode: 'button',
+  relatedPostIds: [],
   publishedAt: null,
   updatedAt: new Date('2026-11-12T10:00:00Z'),
   translations: [
@@ -97,6 +98,7 @@ const record: AdminPostRecord = {
       instructions: [{ steps: [{ id: 's1', text: 'Yoğur.', timerSeconds: 600, imageKey: 'posts/x/y.jpg' }] }],
       keywords: ['ekmek', 'maya'],
       cuisine: 'Türk',
+      yieldUnit: null, equipment: [], tips: [], storageNote: null, servingNote: null,
       isPublished: false,
     },
   ],

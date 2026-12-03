@@ -39,7 +39,7 @@ const loadArticle = cache(async (locale: Locale, slug: string) => {
   return getArticle(contentDeps(), locale, slug, {
     authorName: a('author'),
     categoryLabel: c,
-    yieldLabel: (count) => r('yield', { count }),
+    yieldLabel: (count, unit) => (unit ? r('yieldUnit', { count, unit }) : r('yield', { count })),
   });
 });
 

@@ -81,6 +81,12 @@
     "readingTime": "مدة القراءة: {minutes, number, digits} د"
   },
   "Recipe": {
+    "tips": "نصائح",
+    "equipment": "الأدوات",
+    "storage": "الحفظ",
+    "serving": "اقتراح التقديم",
+    "yieldUnit": "{count, number, digits} {unit}",
+    "servingsOf": "الكمية ({unit})",
     "cookMode": "وضع الطهي",
     "timerStart": "ابدأ مؤقّت {time}",
     "timerPause": "إيقاف مؤقت · {time}",
@@ -284,6 +290,17 @@
       "localeLegend": "أخضر: منشور بتلك اللغة · رمادي: مسودة"
     },
     "editor": {
+      "yieldUnit": "وحدة الكمية",
+      "yieldUnitHint": "فارغ = \"حصص\". مثل: شريحة، رغيف.",
+      "tips": "نصائح",
+      "equipment": "الأدوات",
+      "linesHint": "عنصر واحد في كل سطر.",
+      "storageNote": "طريقة الحفظ",
+      "servingNote": "اقتراح التقديم",
+      "related": "وصفات مشابهة",
+      "relatedHint": "إذا تُركت فارغة تُختار تلقائياً من التصنيف نفسه.",
+      "relatedSlot": "الوصفة {n}",
+      "relatedAuto": "تلقائي",
       "heading": "تعديل الوصفة",
       "shared": "الحقول المشتركة",
       "status": "الحالة",

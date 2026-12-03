@@ -64,6 +64,19 @@ export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe:
         ))}
       </dl>
 
+      {recipe.equipment.length > 0 && (
+        <div className="recipe-group mt-8">
+          <h3 className="font-display text-h3 font-extrabold">{t('equipment')}</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {recipe.equipment.map((item, i) => (
+              <li key={i} className="rounded-pill bg-linen px-3 py-1.5 text-ui print:bg-transparent print:px-0">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <RecipeCardInteractive
         postId={recipe.postId}
         baseServings={recipe.baseServings}
@@ -71,7 +84,36 @@ export async function RecipeCard({ recipe, showTimers, showCookMode }: { recipe:
         instructions={recipe.instructions}
         stepImageUrls={recipe.stepImageUrls}
         showTimers={showTimers}
+        yieldUnit={recipe.yieldUnit}
       />
+
+      {recipe.tips.length > 0 && (
+        <div className="recipe-group mt-10 rounded-2xl bg-olive-tint p-5 print:bg-transparent print:p-0">
+          <h3 className="font-display text-h3 font-extrabold">{t('tips')}</h3>
+          <ul className="mt-3 list-disc space-y-2 ps-5 text-[1.0625rem] leading-relaxed marker:text-terracotta">
+            {recipe.tips.map((tip, i) => (
+              <li key={i}>{tip}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {(recipe.storageNote || recipe.servingNote) && (
+        <dl className="recipe-group mt-8 grid gap-4 sm:grid-cols-2">
+          {recipe.storageNote && (
+            <div className="rounded-2xl border border-hairline p-4">
+              <dt className="font-display font-bold">{t('storage')}</dt>
+              <dd className="mt-1 whitespace-pre-line text-stone">{recipe.storageNote}</dd>
+            </div>
+          )}
+          {recipe.servingNote && (
+            <div className="rounded-2xl border border-hairline p-4">
+              <dt className="font-display font-bold">{t('serving')}</dt>
+              <dd className="mt-1 whitespace-pre-line text-stone">{recipe.servingNote}</dd>
+            </div>
+          )}
+        </dl>
+      )}
     </section>
   );
 }

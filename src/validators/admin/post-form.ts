@@ -45,6 +45,12 @@ export const translationFormSchema = z.object({
   seoDescription: z.string(),
   keywords: z.string(),
   cuisine: z.string(),
+  // Defaults keep localStorage drafts saved before these fields existed restorable.
+  yieldUnit: z.string().default(''),
+  equipment: z.string().default(''),
+  tips: z.string().default(''),
+  storageNote: z.string().default(''),
+  servingNote: z.string().default(''),
   isPublished: z.boolean(),
   ingredients: z.array(ingredientGroupFormSchema),
   instructions: z.array(sectionFormSchema),
@@ -63,6 +69,7 @@ export const sharedFormSchema = z.object({
   // Defaults keep localStorage drafts saved before the video fields existed restorable.
   youtubeUrl: z.string().default(''),
   videoMode: z.enum(VIDEO_MODES).default('button'),
+  relatedPostIds: z.array(z.string()).default([]),
 });
 
 export const postFormSchema = z.object({

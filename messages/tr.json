@@ -81,6 +81,12 @@
     "readingTime": "{minutes, number, digits} dk okuma"
   },
   "Recipe": {
+    "tips": "Püf noktaları",
+    "equipment": "Gerekenler",
+    "storage": "Saklama",
+    "serving": "Servis önerisi",
+    "yieldUnit": "{count, number, digits} {unit}",
+    "servingsOf": "Porsiyon ({unit})",
     "cookMode": "Pişirme modu",
     "timerStart": "{time} zamanlayıcıyı başlat",
     "timerPause": "Duraklat · {time}",
@@ -284,6 +290,17 @@
       "localeLegend": "Yeşil: o dilde yayında · gri: taslak"
     },
     "editor": {
+      "yieldUnit": "Porsiyon birimi",
+      "yieldUnitHint": "Boşsa \"porsiyon\". Örn. dilim, somun, adet.",
+      "tips": "Püf noktaları",
+      "equipment": "Gerekli araç gereçler",
+      "linesHint": "Her satıra bir madde.",
+      "storageNote": "Saklama önerisi",
+      "servingNote": "Servis önerisi",
+      "related": "Benzer tarifler",
+      "relatedHint": "Boş bırakırsanız aynı kategoriden otomatik seçilir. Yayında olmayan tarif sitede görünmez.",
+      "relatedSlot": "{n}. tarif",
+      "relatedAuto": "Otomatik",
       "heading": "Tarifi düzenle",
       "shared": "Ortak alanlar",
       "status": "Durum",

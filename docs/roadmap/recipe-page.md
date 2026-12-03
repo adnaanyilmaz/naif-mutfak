@@ -14,7 +14,7 @@
 | Gezinti yolu + BreadcrumbList verisi | Otomatik |
 | Video arama motoru verisi (`VideoObject`) | Video: yazı düzenleyici |
 
-## Faz 2 — İçerik alanları (migration)
+## Faz 2 — İçerik alanları (migration 0005; tamamlandı, 2026-12-03)
 - Püf noktaları, saklama, servis önerisi (dile göre; otomatik çeviriye dahil).
 - Porsiyon birimi ("dilim", "somun"; dile göre).
 - Araç gereç listesi (dile göre).

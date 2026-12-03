@@ -23,12 +23,13 @@ interface RecipeCardInteractiveProps {
   instructions: Instructions;
   stepImageUrls: Record<string, string>;
   showTimers: boolean;
+  yieldUnit: string | null;
 }
 
 const chip =
   'min-h-11 min-w-11 rounded-pill px-3 text-ui font-semibold tabular-nums transition-colors duration-200 ease-editorial';
 
-export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls, showTimers }: RecipeCardInteractiveProps) {
+export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls, showTimers, yieldUnit }: RecipeCardInteractiveProps) {
   const t = useTranslations('Recipe');
   const locale = useLocale();
   const [servings, setServings] = useState(baseServings);
@@ -63,7 +64,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
           })}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-ui text-stone">{t('servings')}</span>
+          <span className="text-ui text-stone">{yieldUnit ? t('servingsOf', { unit: yieldUnit }) : t('servings')}</span>
           <button
             type="button"
             aria-label={t('decrease')}

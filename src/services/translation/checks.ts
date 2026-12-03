@@ -59,6 +59,11 @@ export function runChecks(source: AdminTranslation, target: AdminTranslation): T
   for (const s of targetSteps) {
     if (numbers(sourceSteps.get(s.id)) !== numbers(s.text)) add('numbers', `steps.${s.id}`);
   }
+  const notes = (x: AdminTranslation) => ({ equipment: x.equipment.join('\n'), tips: x.tips.join('\n'), storageNote: x.storageNote, servingNote: x.servingNote });
+  const [from, to] = [notes(source), notes(target)];
+  for (const field of ['equipment', 'tips', 'storageNote', 'servingNote'] as const) {
+    if (numbers(from[field]) !== numbers(to[field])) add('numbers', field);
+  }
   const sourceNotes = new Map(items(source).map((i) => [i.id, i.note]));
   for (const i of items(target)) {
     if (numbers(sourceNotes.get(i.id)) !== numbers(i.note)) add('numbers', `ingredients.${i.id}`);

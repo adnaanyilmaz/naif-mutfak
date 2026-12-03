@@ -28,6 +28,7 @@ function record(translations: AdminTranslation[], aiMeta: AdminPostRecord['aiMet
     featuredProductId: null,
     youtubeVideoId: null,
     videoMode: 'button',
+    relatedPostIds: [],
     publishedAt: null,
     updatedAt: new Date(0),
     translations,

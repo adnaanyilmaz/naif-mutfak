@@ -32,6 +32,7 @@ export interface AdminPostShared {
   featuredProductId: string | null;
   youtubeVideoId: string | null;
   videoMode: VideoMode;
+  relatedPostIds: string[];
 }
 
 export interface AdminTranslation {
@@ -47,6 +48,11 @@ export interface AdminTranslation {
   instructions: Instructions | null;
   keywords: string[];
   cuisine: string | null;
+  yieldUnit: string | null;
+  equipment: string[];
+  tips: string[];
+  storageNote: string | null;
+  servingNote: string | null;
   isPublished: boolean;
 }
 
@@ -115,6 +121,7 @@ const sharedColumns = {
   featuredProductId: posts.featuredProductId,
   youtubeVideoId: posts.youtubeVideoId,
   videoMode: posts.videoMode,
+  relatedPostIds: posts.relatedPostIdsJson,
 };
 
 function contentValues(t: AdminTranslation) {
@@ -130,6 +137,11 @@ function contentValues(t: AdminTranslation) {
     instructionsJson: t.instructions,
     keywordsJson: t.keywords,
     cuisine: t.cuisine,
+    yieldUnit: t.yieldUnit,
+    equipmentJson: t.equipment,
+    tipsJson: t.tips,
+    storageNote: t.storageNote,
+    servingNote: t.servingNote,
     isPublished: t.isPublished,
   };
 }
@@ -173,6 +185,7 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
       }
       return {
         ...post,
+        relatedPostIds: post.relatedPostIds ?? [],
         aiMeta,
         translations: rows.map((t) => ({
           locale: t.locale,
@@ -187,6 +200,11 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
           instructions: t.instructionsJson,
           keywords: t.keywordsJson ?? [],
           cuisine: t.cuisine,
+          yieldUnit: t.yieldUnit,
+          equipment: t.equipmentJson ?? [],
+          tips: t.tipsJson ?? [],
+          storageNote: t.storageNote,
+          servingNote: t.servingNote,
           isPublished: t.isPublished,
         })),
       };
@@ -206,12 +224,14 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
     },
 
     async save(w) {
+      const { relatedPostIds, ...shared } = w.post;
       const stmts: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] = [
         guardUpdatedAt(db, 'posts', w.postId, w.expectedUpdatedAt),
         db
           .update(posts)
           .set({
-            ...w.post,
+            ...shared,
+            relatedPostIdsJson: relatedPostIds,
             updatedAt: w.nextUpdatedAt,
             ...(w.publishAt ? { publishedAt: sql`COALESCE(${posts.publishedAt}, ${Math.floor(w.publishAt.getTime() / 1000)})` } : {}),
           })

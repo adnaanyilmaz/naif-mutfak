@@ -38,6 +38,8 @@ interface PostEditorProps {
   mediaBaseUrl: string;
   siteUrl: string;
   products: { id: string; slug: string }[];
+  /** Other posts that can be hand-picked as related recipes. */
+  relatedOptions: { id: string; title: string }[];
   /** Server Actions (passed from the page; components never import app/). */
   saveAction: (raw: unknown) => Promise<SavePostResult>;
   checkSlugAction: (raw: unknown) => Promise<SlugCheck>;
@@ -446,6 +448,25 @@ export function PostEditor(props: PostEditorProps) {
                 onChange={(v) => setShared('difficulty', v)}
               />
             </div>
+            <fieldset className="mt-4">
+              <legend className="text-[0.875rem] font-semibold">{t('editor.related')}</legend>
+              <p className="mt-1 text-[0.8125rem] text-muted">{t('editor.relatedHint')}</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                {[0, 1, 2].map((slot) => (
+                  <SelectField
+                    key={slot}
+                    label={t('editor.relatedSlot', { n: slot + 1 })}
+                    value={form.shared.relatedPostIds[slot] ?? ''}
+                    options={[{ value: '', label: t('editor.relatedAuto') }, ...props.relatedOptions.map((o) => ({ value: o.id, label: o.title || o.id }))]}
+                    onChange={(v) => {
+                      const next = [...form.shared.relatedPostIds];
+                      next[slot] = v;
+                      setShared('relatedPostIds', next.map((x) => x ?? ''));
+                    }}
+                  />
+                ))}
+              </div>
+            </fieldset>
             {/* Videos are always click-to-play on the site (DESIGN.md), so the stored opening mode is not offered. */}
             <div className="mt-4">
               <TextField

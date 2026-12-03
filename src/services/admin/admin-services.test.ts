@@ -39,6 +39,7 @@ function postRecord(over: Partial<AdminPostRecord> = {}): AdminPostRecord {
     featuredProductId: null,
     youtubeVideoId: null,
     videoMode: 'button',
+    relatedPostIds: [],
     publishedAt: null,
     updatedAt: new Date(T0 * 1000),
     translations: [],
@@ -84,6 +85,7 @@ const postInput = (over: Partial<SavePostInput> = {}): SavePostInput => ({
     featuredProductId: null,
     youtubeVideoId: null,
     videoMode: 'button',
+    relatedPostIds: [],
   },
   translations: [
     {
@@ -99,6 +101,7 @@ const postInput = (over: Partial<SavePostInput> = {}): SavePostInput => ({
       instructions: null,
       keywords: [],
       cuisine: null,
+      yieldUnit: null, equipment: [], tips: [], storageNote: null, servingNote: null,
       isPublished: true,
     },
   ],
@@ -413,7 +416,7 @@ describe('deletePost', () => {
     const record = postRecord({
       status: 'published',
       category: 'tatlilar',
-      translations: [{ locale: 'tr', slug: 'baklava', title: 'Baklava', dek: null, bodyMd: '', heroImageAlt: null, seoTitle: null, seoDescription: null, ingredients: null, instructions: null, keywords: [], cuisine: null, isPublished: true }],
+      translations: [{ locale: 'tr', slug: 'baklava', title: 'Baklava', dek: null, bodyMd: '', heroImageAlt: null, seoTitle: null, seoDescription: null, ingredients: null, instructions: null, keywords: [], cuisine: null, yieldUnit: null, equipment: [], tips: [], storageNote: null, servingNote: null, isPublished: true }],
     });
     const { repo, removed } = fakePostsRepo(record);
     const media: string[] = [];

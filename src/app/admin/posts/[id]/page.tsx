@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { DangerZone } from '@/components/admin/DangerZone';
 import { PostEditor } from '@/components/admin/PostEditor';
 import { toPostForm } from '@/services/admin/post-form';
-import { getPostForEdit, publicPathOf } from '@/services/admin/posts-admin.service';
+import { getPostForEdit, listAdminPosts, publicPathOf } from '@/services/admin/posts-admin.service';
 import { listProductOptions } from '@/services/admin/products-admin.service';
 import { adminPostsDeps, adminProductsDeps } from '@/services/container';
 import { postIdSchema } from '@/validators/admin/post';
@@ -14,7 +14,7 @@ export default async function AdminPostEditPage({ params }: { params: Promise<{ 
   const id = postIdSchema.safeParse((await params).id);
   if (!id.success) notFound();
   const deps = adminPostsDeps();
-  const [view, products] = await Promise.all([getPostForEdit(deps, id.data), listProductOptions(adminProductsDeps())]);
+  const [view, products, allPosts] = await Promise.all([getPostForEdit(deps, id.data), listProductOptions(adminProductsDeps()), listAdminPosts(deps)]);
   if (!view) notFound();
 
   return (
@@ -28,6 +28,7 @@ export default async function AdminPostEditPage({ params }: { params: Promise<{ 
       mediaBaseUrl={deps.mediaBaseUrl}
       siteUrl={deps.siteUrl}
       products={products}
+      relatedOptions={allPosts.filter((p) => p.id !== id.data).map((p) => ({ id: p.id, title: p.title }))}
       saveAction={savePostAction}
       checkSlugAction={checkSlugAction}
       publicPath={publicPathOf(view.post.status, view.post.translations)}

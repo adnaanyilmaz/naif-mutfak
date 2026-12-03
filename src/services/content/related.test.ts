@@ -13,6 +13,7 @@ function repo(all: PostSummary[]): PostsRepo {
     countPublishedByCategory: vi.fn(async () => []),
     findPublishedBySlug: vi.fn(async () => null),
     listPublishedAlternates: vi.fn(async () => []),
+    listPublishedByIds: vi.fn(async (_l, ids) => all.filter((p) => ids.includes(p.id))),
   };
 }
 
@@ -22,6 +23,11 @@ describe('listRelatedPosts', () => {
   it('prefers the same category, fills with newest others, never repeats or includes itself', async () => {
     const out = await listRelatedPosts({ posts: repo(all), mediaBaseUrl: 'https://m' }, 'tr', { id: 'self', category: 'ekmekler' });
     expect(out.map((p) => p.id)).toEqual(['b', 'a', 'c']);
+  });
+
+  it('uses hand-picked posts in the chosen order and skips unpublished ones', async () => {
+    const out = await listRelatedPosts({ posts: repo(all), mediaBaseUrl: 'https://m' }, 'tr', { id: 'self', category: 'ekmekler', relatedPostIds: ['d', 'gone', 'a'] });
+    expect(out.map((p) => p.id)).toEqual(['d', 'a']);
   });
 
   it('ignores unknown categories', async () => {

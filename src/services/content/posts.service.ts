@@ -44,10 +44,16 @@ export interface RecipeView {
   /** Step id → public image URL, for steps that carry an image. */
   stepImageUrls: Record<string, string>;
   video: { youtubeId: string } | null;
+  /** What the servings count, e.g. "dilim"; null = servings. */
+  yieldUnit: string | null;
+  equipment: string[];
+  tips: string[];
+  storageNote: string | null;
+  servingNote: string | null;
 }
 
 export interface ArticleView {
-  post: PostCardView & { seoTitle: string | null; seoDescription: string | null; updatedAt: string };
+  post: PostCardView & { seoTitle: string | null; seoDescription: string | null; updatedAt: string; relatedPostIds: string[] };
   canonicalUrl: string;
   alternates: PostAlternate[];
   body: ParsedMarkdown;
@@ -63,7 +69,7 @@ export interface ArticleView {
 export interface ArticleLabels {
   authorName: string;
   categoryLabel: (category: string) => string | null;
-  yieldLabel: (servings: number) => string;
+  yieldLabel: (servings: number, unit: string | null) => string;
 }
 
 export const ARCHIVE_PAGE_SIZE = 12;
@@ -146,9 +152,15 @@ export const RELATED_LIMIT = 3;
 export async function listRelatedPosts(
   deps: Pick<ContentDeps, 'posts' | 'mediaBaseUrl'>,
   locale: Locale,
-  current: { id: string; category: string },
+  current: { id: string; category: string; relatedPostIds?: readonly string[] },
   limit = RELATED_LIMIT,
 ): Promise<PostCardView[]> {
+  const chosen = (current.relatedPostIds ?? []).filter((id) => id !== current.id).slice(0, limit);
+  if (chosen.length > 0) {
+    const rows = await deps.posts.listPublishedByIds(locale, chosen);
+    const byId = new Map(rows.map((r) => [r.id, toCard(r, deps.mediaBaseUrl)]));
+    return chosen.flatMap((id) => byId.get(id) ?? []);
+  }
   const category = findCategory(current.category);
   const same = category ? await listPosts(deps, locale, { category, limit: limit + 1 }) : [];
   const picked = same.filter((p) => p.id !== current.id).slice(0, limit);
@@ -187,6 +199,11 @@ export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null
     stepImageUrls: stepImageUrls(p.instructions, mediaBaseUrl),
     // Video recipes never autoplay (DESIGN.md › Motion); the stored `videoMode` is no longer used on the site.
     video: videoId ? { youtubeId: videoId } : null,
+    yieldUnit: p.yieldUnit,
+    equipment: p.equipment ?? [],
+    tips: p.tips ?? [],
+    storageNote: p.storageNote,
+    servingNote: p.servingNote,
   };
 }
 
@@ -226,7 +243,7 @@ export async function getArticle(
             cookMinutes: post.cookMinutes,
             restMinutes: post.restMinutes,
             baseServings: recipe.baseServings,
-            yieldLabel: labels.yieldLabel(recipe.baseServings),
+            yieldLabel: labels.yieldLabel(recipe.baseServings, recipe.yieldUnit),
             categoryLabel: labels.categoryLabel(post.category),
             cuisine: post.cuisine,
             keywords: post.keywords,
@@ -243,6 +260,7 @@ export async function getArticle(
       seoTitle: post.seoTitle,
       seoDescription: post.seoDescription,
       updatedAt: post.updatedAt.toISOString(),
+      relatedPostIds: post.relatedPostIds ?? [],
     },
     canonicalUrl,
     alternates,
