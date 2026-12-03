@@ -1,0 +1,39 @@
+# Tarif sayfası yol haritası
+
+İlke: Yöneticinin karar vereceği her şey `/admin` üzerinden yönetilir. Bir alan boşsa veya bir bölüm kapalıysa sitede hiç görünmez. Her faz ayrı commit'lerle biter; migration gereken fazlar önce yerelde denenir.
+
+## Faz 1 — Veritabanı değişikliği olmadan
+| Özellik | Admin'den yönetim |
+|---|---|
+| Adım zamanlayıcısı | Süre: yazı düzenleyici. Aç/kapat: Tarif sayfası ayarları |
+| Pişirme modu (ekran açık kalır) | Aç/kapat |
+| Paylaş (WhatsApp, Pinterest, bağlantı) | Aç/kapat |
+| Benzer tarifler (aynı kategori, otomatik) | Aç/kapat |
+| Tarif altında bülten formu | Aç/kapat |
+| Güncellenme tarihi | Aç/kapat |
+| Gezinti yolu + BreadcrumbList verisi | Otomatik |
+| Video arama motoru verisi (`VideoObject`) | Video: yazı düzenleyici |
+
+## Faz 2 — İçerik alanları (migration)
+- Püf noktaları, saklama, servis önerisi (dile göre; otomatik çeviriye dahil).
+- Porsiyon birimi ("dilim", "somun"; dile göre).
+- Araç gereç listesi (dile göre).
+- Benzer tarifleri elle seçme (boşsa otomatik).
+- Admin: yazı düzenleyicide yeni alanlar.
+
+## Faz 3 — Etiketler ve besin değerleri (migration)
+- Diyet ve alerjen etiketleri (sabit liste, yazıda işaretlenir).
+- Porsiyon başı besin değerleri (isteğe bağlı, elle girilir) ve JSON-LD `nutrition`.
+- Admin: yazı düzenleyicide alanlar; Tarif sayfası ayarlarında aç/kapat.
+
+## Faz 4 — Keşif
+- Tarif arama; süre, zorluk ve etikete göre filtre.
+- Favoriler (üyeliksiz, tarayıcıda).
+- Admin: aç/kapat.
+
+## Faz 5 — Topluluk (trafik oluşunca)
+- Puan ve yorum; admin'de onay kuyruğu, spam koruması (Turnstile), istek sınırı.
+- Yazar kutusu; admin'den ad, fotoğraf, kısa yazı.
+
+## Bağımlılık
+Bülten formu e-posta toplar ama onay e-postası henüz gönderilmiyor; e-posta altyapısı ayrı iş olarak yayın öncesi tamamlanmalı.
