@@ -23,7 +23,8 @@
     "ebookEyebrow": "Mutfaktan kitaplığa",
     "ctaSecondary": "E-kitapları keşfet",
     "featured": "Öne çıkan tarif",
-    "readRecipe": "Tarifi oku"
+    "readRecipe": "Tarifi oku",
+    "videoTitle": "Video tarifler"
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",
@@ -40,7 +41,8 @@
       "instagram": "Instagram",
       "youtube": "YouTube",
       "tiktok": "TikTok"
-    }
+    },
+    "categories": "Kategoriler"
   },
   "Blog": {
     "title": "Tarifler",
@@ -68,7 +70,8 @@
   "Article": {
     "jumpToRecipe": "Tarife geç",
     "publishedOn": "{date} tarihinde yayımlandı",
-    "author": "Naif Mutfak"
+    "author": "Naif Mutfak",
+    "readingTime": "{minutes, number, digits} dk okuma"
   },
   "Recipe": {
     "eyebrow": "Tarif",
@@ -97,7 +100,9 @@
     "timer": "Süre: {time}",
     "watchVideo": "Videoyu izle",
     "closeVideo": "Kapat",
-    "videoTitle": "{title} videosu"
+    "videoTitle": "{title} videosu",
+    "videoBadge": "Video tarif",
+    "playVideo": "{title} videosunu oynat"
   },
   "Newsletter": {
     "title": "Yeni tarifler e-postanızda",
@@ -128,7 +133,8 @@
     "back": "Tüm e-kitaplar",
     "empty": "Henüz e-kitap yok.",
     "calloutLabel": "E-kitap: {title}",
-    "rateLimited": "Çok fazla deneme yapıldı. Lütfen bir dakika sonra tekrar deneyin."
+    "rateLimited": "Çok fazla deneme yapıldı. Lütfen bir dakika sonra tekrar deneyin.",
+    "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
     "meta": {
@@ -328,7 +334,7 @@
       "videoMode": "Video açılışı",
       "videoMode_button": "Butona tıklayınca (sesli)",
       "videoMode_auto": "Sayfa açılınca (sessiz başlar)",
-      "videoHint": "Bağlantı eklenirse video sayfanın köşesindeki küçük oynatıcıda otomatik oynar; ziyaretçi bu sırada tarifi okumaya devam edebilir. Tüm diller için ortaktır; boş bırakılırsa video gösterilmez."
+      "videoHint": "Bağlantı eklenirse tarif sayfasında bir video tarif bloğu görünür. Video yalnızca ziyaretçi oynat düğmesine basınca başlar. Tüm diller için ortaktır; boş bırakılırsa video gösterilmez."
     },
     "issues": {
       "invalid": "Geçersiz değer: {path}",

@@ -647,7 +647,7 @@ Arama ilk sürümde zorunlu değildir; eklendiğinde bu kurallara uyar.
 
 **`top-nav`** — Krem zemin, mobilde 64px, `lg` üstünde 72px yükseklik, altında 1px `{colors.hairline}` çizgi. Kaydırınca sabit kalır (`position: sticky`) ve zemini `canvas / 85%` + arka plan bulanıklığı alır. `start` tarafında logo (40px daire) ve "Naif Mutfak" kelime markası, `end` tarafında dil seçici (TR · EN · ع) ve menü düğmesi.
 
-Menü öğeleri: **Tarifler**, **Video Tarifler**, **E-kitap**, **Hakkında**. `lg` altında 44px hamburger düğmesi alttan açılan bir panel açar; panel öğeleri 48px yüksekliğindedir.
+Menü öğeleri: **Tarifler**, **E-kitap**, **Hakkında** (ayrı bir "Video Tarifler" sayfası eklenirse o da buraya gelir). Öğe sayısı az olduğu için `md` altında hamburger yerine logonun altında yatay kaydırılan ikinci bir satır kullanılır; her link 44px yüksekliğindedir. Menü 5 öğeyi geçerse `lg` altında 44px hamburger düğmesi ve alttan açılan panel (48px öğeler) kullanılır.
 
 **`nav-link-active`** — Mürekkep yazı, `{colors.primary-tint}` hap zemin, `aria-current="page"`.
 
@@ -798,7 +798,7 @@ Naif Mutfak'ta tarih seçici yoktur. Bu başlık altındaki dairesel hücre kal�
 
 ### Footer
 
-**`footer-light`** — `{colors.surface-soft}` zemin, üstte 1px çizgi, dikey 48px dolgu. Sütunlar: **Keşfet** (Tarifler, Video Tarifler, E-kitap, Hakkında), **Kategoriler** (ilk 6 kategori + "Tümü"), **Bizi takip edin**. En üstte logo ve slogan: "Sade malzemelerle, sabırla pişirilen tarifler."
+**`footer-light`** — `{colors.surface-soft}` zemin, üstte 1px çizgi, dikey 48px dolgu. Sütunlar: **Keşfet** (Tarifler, E-kitap, Hakkında), **Kategoriler** (ilk 6 kategori + "Tümü"), **Bizi takip edin**. En üstte logo ve slogan: "Sade malzemelerle, sabırla pişirilen tarifler."
 
 **`footer-link`** — Mürekkep yazı, `{typography.body-sm}`, 44px dokunma yüksekliği.
 
@@ -868,4 +868,6 @@ Kırılım noktaları Tailwind'in varsayılan değerleriyle aynıdır. Bileşenl
 - **Arama sonuç sayfası:** `search-pill` tanımlı, ancak sonuç yok / hatalı arama durumları henüz tasarlanmadı.
 - **Koyu tema görselleri:** e-kitap kapağı ve kategori görselsiz yüzeylerinin koyu temadaki tonları, gerçek görsellerle denenmedi.
 - **Arapça başlık ölçeği:** IBM Plex Sans Arabic ile `display-xl` satır yüksekliği (1.3) gerçek içerikle doğrulanmalı.
-- **Mevcut kodla farklar:** şu anki site beyaz zemin (`#FFFFFF`) kullanıyor, `docs/design/editorial-system.md` de bu değeri tarif ediyor. Ayrıca tarif videosunda sayfa açılışında sessiz başlayan bir "otomatik" mod bulunuyor. Bu belge krem zemini ve "otomatik oynatma yok" kuralını getiriyor; kod ve `editorial-system.md` bu belgeye göre ayrıca güncellenmeli.
+- **Video bloğundaki malzeme özeti:** "en fazla 4 öne çıkan malzeme" satırı henüz uygulanmadı; blok şimdilik özet, süre ve zorluk gösteriyor.
+- **Koyu tema seçici:** koyu tema yalnızca işletim sistemi tercihini izliyor (`data-theme="auto"`); kullanıcının elle seçebileceği bir düğme yok.
+- **Veritabanındaki `video_mode` sütunu:** artık kullanılmıyor (admin'den de kaldırıldı); ileride bir migration ile silinebilir.

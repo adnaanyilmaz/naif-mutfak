@@ -6,8 +6,15 @@ const DIFFICULTY_KEY = { easy: 'difficultyEasy', medium: 'difficultyMedium', adv
 interface RecipeMetaProps {
   totalMinutes: number | null;
   difficulty: 'easy' | 'medium' | 'advanced' | null;
-  tone?: 'default' | 'inverted';
+  /** `chip`: filled pills for recipe cards; `inverted`: on photos; `default`: plain text for headers. */
+  tone?: 'default' | 'chip' | 'inverted';
 }
+
+const CHIP = {
+  default: 'inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-stone',
+  chip: 'inline-flex items-center gap-1.5 rounded-pill bg-linen px-2.5 py-1 text-[0.75rem] font-semibold text-stone',
+  inverted: 'inline-flex items-center gap-1.5 rounded-pill bg-black/35 px-2.5 py-1 text-[0.8125rem] font-medium text-white backdrop-blur',
+} as const;
 
 function ClockIcon() {
   return (
@@ -32,10 +39,7 @@ function BarsIcon({ level }: { level: number }) {
 export async function RecipeMeta({ totalMinutes, difficulty, tone = 'default' }: RecipeMetaProps) {
   if (totalMinutes === null && difficulty === null) return null;
   const t = await getTranslations('Recipe');
-  const chip =
-    tone === 'inverted'
-      ? 'inline-flex items-center gap-1.5 rounded-pill bg-white/15 px-2.5 py-1 text-[0.8125rem] font-medium text-white backdrop-blur'
-      : 'inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-stone';
+  const chip = CHIP[tone];
 
   let duration: string | null = null;
   if (totalMinutes !== null) {
@@ -44,7 +48,7 @@ export async function RecipeMeta({ totalMinutes, difficulty, tone = 'default' }:
   }
 
   return (
-    <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <p className={`flex flex-wrap items-center gap-y-2 ${tone === 'default' ? 'gap-x-4' : 'gap-x-2'}`}>
       {duration && (
         <span className={chip}>
           <ClockIcon />

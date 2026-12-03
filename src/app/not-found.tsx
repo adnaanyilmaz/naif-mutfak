@@ -11,7 +11,7 @@ export default function GlobalNotFound() {
           <Logo size={96} wordmark={false} />
           <h1 className="mt-6 font-display text-h1 font-extrabold">404</h1>
           <p className="mt-4 text-ui text-stone">Sayfa bulunamadı · Page not found · الصفحة غير موجودة</p>
-          <Link href="/tr" className="mt-8 inline-flex min-h-12 items-center rounded-pill bg-charcoal px-6 text-ui font-semibold text-white hover:bg-terracotta">
+          <Link href="/tr" className="mt-8 inline-flex min-h-12 items-center rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent hover:bg-terracotta-deep">
             Naif Mutfak
           </Link>
         </div>

@@ -36,7 +36,7 @@ export function NewsletterForm({ source }: { source: Source }) {
 
   if (state === 'success') {
     return (
-      <p role="status" className="rounded-2xl bg-white px-5 py-4 text-ui font-medium text-olive shadow-card">
+      <p role="status" className="rounded-2xl bg-paper px-5 py-4 text-ui font-medium text-olive shadow-card">
         {t('success')}
       </p>
     );
@@ -48,7 +48,7 @@ export function NewsletterForm({ source }: { source: Source }) {
       <label htmlFor={`${id}-email`} className="sr-only">
         {t('emailLabel')}
       </label>
-      <div className="flex flex-col gap-2 rounded-[1.25rem] bg-white p-2 shadow-card sm:flex-row sm:rounded-pill">
+      <div className="flex flex-col gap-2 rounded-[1.25rem] bg-paper p-2 shadow-card sm:flex-row sm:rounded-pill">
         <input
           id={`${id}-email`}
           name="email"
@@ -65,7 +65,7 @@ export function NewsletterForm({ source }: { source: Source }) {
         <button
           type="submit"
           disabled={state === 'submitting'}
-          className="min-h-12 rounded-pill bg-charcoal px-6 text-ui font-semibold text-white transition-colors duration-200 ease-editorial hover:bg-terracotta disabled:opacity-70"
+          className="min-h-12 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent transition-colors duration-200 ease-editorial hover:bg-terracotta-deep disabled:opacity-70"
         >
           {state === 'submitting' ? t('submitting') : t('submit')}
         </button>

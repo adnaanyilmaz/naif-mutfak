@@ -7,6 +7,7 @@ import { MarkdownBody } from '@/components/blog/MarkdownBody';
 import { RecipeMeta } from '@/components/blog/RecipeMeta';
 import { EditorialImage } from '@/components/media/EditorialImage';
 import { RecipeCard } from '@/components/recipe/RecipeCard';
+import { VideoRecipeBlock } from '@/components/recipe/VideoRecipeBlock';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { LOCALE_META, type Locale } from '@/i18n/config';
 import { getCategoryLabeler } from '@/i18n/category-label';
@@ -68,8 +69,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const article = await loadArticle(locale, slug);
   if (!article) notFound();
 
-  const [t, c, format] = await Promise.all([
+  const [t, r, c, format] = await Promise.all([
     getTranslations({ locale, namespace: 'Article' }),
+    getTranslations({ locale, namespace: 'Recipe' }),
     getCategoryLabeler(locale),
     getFormatter({ locale }),
   ]);
@@ -81,33 +83,53 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     <article className="pb-16 md:pb-24">
       {article.jsonLd && <JsonLd json={article.jsonLd} />}
 
-      <header className="mx-auto max-w-[52rem] px-4 pt-10 text-center sm:px-6 md:pt-16 print:hidden">
+      {/* DESIGN.md › Blog Article Layout: category link, title, dek, byline · date · reading time, then actions. */}
+      <header className="mx-auto max-w-content px-4 pt-10 sm:px-6 md:pt-16 print:hidden">
         {category && categoryLabel && (
           <Link
             href={`/blog/kategori/${category}`}
-            className="inline-flex rounded-pill bg-terracotta-tint px-3 py-1.5 text-[0.8125rem] font-semibold text-terracotta-deep hover:bg-[#ffe9c7]"
+            className="inline-flex min-h-9 items-center rounded-pill bg-terracotta-tint px-3 text-[0.8125rem] font-semibold text-terracotta-deep transition-colors duration-200 hover:bg-linen"
           >
             {categoryLabel}
           </Link>
         )}
         <h1 className="mt-5 font-display text-h1 font-extrabold">{post.title}</h1>
-        {post.dek && <p className="mx-auto mt-5 max-w-2xl text-dek text-stone">{post.dek}</p>}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+        {post.dek && <p className="mt-5 text-dek text-stone">{post.dek}</p>}
+        <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] font-medium text-muted">
+          <span>{t('author')}</span>
           {post.publishedAt && (
-            <p className="text-[0.8125rem] font-medium text-muted">
-              {t('publishedOn', { date: format.dateTime(new Date(post.publishedAt), { dateStyle: 'long', numberingSystem: LOCALE_META[locale].numberingSystem }) })}
-            </p>
+            <>
+              <span aria-hidden>·</span>
+              <time dateTime={post.publishedAt}>
+                {format.dateTime(new Date(post.publishedAt), { dateStyle: 'long', numberingSystem: LOCALE_META[locale].numberingSystem })}
+              </time>
+            </>
           )}
-          <RecipeMeta totalMinutes={post.totalMinutes} difficulty={post.difficulty} />
+          <span aria-hidden>·</span>
+          <span>{t('readingTime', { minutes: article.readingMinutes })}</span>
+        </p>
+        <div className="mt-4">
+          <RecipeMeta totalMinutes={post.totalMinutes} difficulty={post.difficulty} tone="chip" />
         </div>
         {recipe && (
-          <a
-            href="#recipe"
-            className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 text-ui font-semibold text-white shadow-[0_8px_20px_-8px_rgb(180_83_9/0.6)] transition-colors duration-200 ease-editorial hover:bg-terracotta-deep"
-          >
-            {t('jumpToRecipe')}
-            <span aria-hidden>↓</span>
-          </a>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a
+              href="#recipe"
+              className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent transition-colors duration-200 ease-editorial hover:bg-terracotta-deep"
+            >
+              {t('jumpToRecipe')}
+              <span aria-hidden>↓</span>
+            </a>
+            {recipe.video && (
+              <a
+                href="#video"
+                className="inline-flex min-h-12 items-center gap-2 rounded-pill border border-edge bg-paper px-6 text-ui font-semibold transition-colors duration-200 ease-editorial hover:border-charcoal"
+              >
+                <span aria-hidden>▶</span>
+                {r('watchVideo')}
+              </a>
+            )}
+          </div>
         )}
       </header>
 
@@ -118,6 +140,28 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       <div className="mx-auto mt-12 max-w-content px-4 sm:px-6 md:mt-16 print:hidden">
         <MarkdownBody parsed={article.body} ebooks={article.ebooks} />
       </div>
+
+      {recipe?.video && (
+        <div className="mx-auto mt-16 max-w-wide px-4 sm:px-6">
+          <VideoRecipeBlock
+            id="video"
+            youtubeId={recipe.video.youtubeId}
+            title={post.title}
+            summary={post.dek}
+            totalMinutes={post.totalMinutes}
+            difficulty={post.difficulty}
+            action={
+              <a
+                href="#recipe"
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-edge bg-paper px-5 text-ui font-semibold transition-colors duration-200 ease-editorial hover:border-charcoal"
+              >
+                {t('jumpToRecipe')}
+                <span aria-hidden>↓</span>
+              </a>
+            }
+          />
+        </div>
+      )}
 
       {recipe && (
         <div className="px-4 sm:px-6 print:px-0">

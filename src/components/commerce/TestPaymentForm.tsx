@@ -47,7 +47,7 @@ export function TestPaymentForm({ orderRef, locale, productSlug }: { orderRef: s
             <label
               key={m}
               className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-colors ${
-                method === m ? 'border-terracotta bg-terracotta-tint/60' : 'border-hairline bg-white hover:border-charcoal'
+                method === m ? 'border-terracotta bg-terracotta-tint/60' : 'border-hairline bg-paper hover:border-charcoal'
               }`}
             >
               <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="size-4 accent-terracotta" />
@@ -61,11 +61,11 @@ export function TestPaymentForm({ orderRef, locale, productSlug }: { orderRef: s
           type="button"
           onClick={pay}
           disabled={busy}
-          className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 font-semibold text-white hover:bg-terracotta-deep disabled:opacity-60"
+          className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 font-semibold text-on-accent hover:bg-terracotta-deep disabled:opacity-60"
         >
           {busy ? t('test.paying') : t('test.pay')}
         </button>
-        <Link href={`/ebooks/${productSlug}`} className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-white px-6 font-semibold hover:border-charcoal">
+        <Link href={`/ebooks/${productSlug}`} className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-paper px-6 font-semibold hover:border-charcoal">
           {t('test.cancel')}
         </Link>
       </div>

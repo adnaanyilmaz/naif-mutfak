@@ -33,8 +33,16 @@ export function youTubeWatchUrl(id: string): string {
   return `https://www.youtube.com/watch?v=${id}`;
 }
 
-/** Privacy-enhanced embed that starts playing as soon as it loads. Muted autoplay is the only kind browsers allow without a click. */
-export function youTubeEmbedUrl(id: string, opts: { muted: boolean }): string {
-  const params = new URLSearchParams({ autoplay: '1', mute: opts.muted ? '1' : '0', playsinline: '1', rel: '0' });
+/**
+ * Privacy-enhanced embed for the click-to-play facade. Only ever rendered after the visitor presses play, so
+ * `autoplay=1` just saves a second click; it is never muted autoplay on page load (DESIGN.md › Video Recipe Block).
+ */
+export function youTubeEmbedUrl(id: string): string {
+  const params = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
   return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
+}
+
+/** Poster frame shown before the player is loaded (480×360, always available). */
+export function youTubeThumbnailUrl(id: string): string {
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }

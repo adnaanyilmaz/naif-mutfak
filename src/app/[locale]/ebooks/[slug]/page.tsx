@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { MarkdownBody } from '@/components/blog/MarkdownBody';
 import { BuyButton } from '@/components/commerce/BuyButton';
+import { DeliveryNote } from '@/components/commerce/DeliveryNote';
 import { EbookCover } from '@/components/commerce/EbookCover';
 import { PaymentMethods } from '@/components/commerce/PaymentMethods';
 import { Link } from '@/i18n/navigation';
@@ -43,7 +44,7 @@ export default async function EbookPage({ params }: EbookPageProps) {
 
   return (
     <div className="mx-auto max-w-wide px-4 pt-8 pb-16 sm:px-6 md:pt-12 md:pb-24">
-      <Link href="/ebooks" className="inline-flex min-h-10 items-center gap-2 rounded-pill bg-linen px-4 text-ui font-semibold hover:bg-hairline">
+      <Link href="/ebooks" className="inline-flex min-h-11 items-center gap-2 rounded-pill bg-linen px-4 text-ui font-semibold hover:bg-hairline">
         <span aria-hidden className="inline-block rtl:-scale-x-100">
           ←
         </span>
@@ -55,12 +56,12 @@ export default async function EbookPage({ params }: EbookPageProps) {
             <EbookCover ebook={ebook} size="fill" priority />
           </div>
         ) : (
-          <div className="flex justify-center rounded-[2rem] bg-gradient-to-br from-terracotta-tint via-[#ffefd6] to-linen px-8 py-14 md:sticky md:top-24 md:col-span-5">
+          <div className="flex justify-center rounded-[2rem] bg-gradient-to-br from-terracotta-tint to-linen px-8 py-14 md:sticky md:top-24 md:col-span-5">
             <EbookCover ebook={ebook} size="lg" priority />
           </div>
         )}
         <div className="md:col-span-7">
-          <p className="text-[0.8125rem] font-semibold text-terracotta">
+          <p className="text-[0.8125rem] font-semibold text-terracotta-deep">
             {t('eyebrow')}
             {ebook.isFallbackEdition && (
               <span className="ms-2 rounded-pill bg-olive-tint px-2 py-0.5 normal-case">{t('fallbackEdition')}</span>
@@ -72,11 +73,14 @@ export default async function EbookPage({ params }: EbookPageProps) {
             {ebook.pageCount !== null && <>{t('pages', { count: ebook.pageCount })} · </>}
             {t('format')}
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-[1.5rem] border border-hairline bg-white p-5 shadow-card">
-            <p className="font-display text-h2 font-extrabold tabular-nums">{ebook.price.formatted}</p>
-            <BuyButton variantId={ebook.variantId} productTitle={ebook.title} placement="storefront" />
+          <div className="mt-8 rounded-[2rem] border border-hairline bg-paper p-5 shadow-card md:p-6">
+            <p className="font-display text-[2rem] leading-none font-extrabold tabular-nums">{ebook.price.formatted}</p>
+            <p className="mt-2 text-[0.8125rem] text-muted">{t('priceNote')}</p>
+            <div className="mt-5">
+              <BuyButton variantId={ebook.variantId} productTitle={ebook.title} placement="storefront" fullWidth />
+            </div>
+            <DeliveryNote className="mt-3" />
           </div>
-          <p className="mt-3 text-[0.8125rem] text-muted">{t('priceNote')}</p>
           <div className="mt-5">
             <PaymentMethods />
           </div>

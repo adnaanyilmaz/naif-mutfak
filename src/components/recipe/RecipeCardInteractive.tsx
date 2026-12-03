@@ -24,7 +24,7 @@ interface RecipeCardInteractiveProps {
 }
 
 const chip =
-  'min-h-10 min-w-11 rounded-pill px-3 text-ui font-semibold tabular-nums transition-colors duration-200 ease-editorial';
+  'min-h-11 min-w-11 rounded-pill px-3 text-ui font-semibold tabular-nums transition-colors duration-200 ease-editorial';
 
 export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls }: RecipeCardInteractiveProps) {
   const t = useTranslations('Recipe');
@@ -53,7 +53,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
                 type="button"
                 aria-pressed={active}
                 onClick={() => setServings(target)}
-                className={`${chip} ${active ? 'bg-white text-terracotta-deep shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-stone hover:text-charcoal'}`}
+                className={`${chip} ${active ? 'bg-paper text-terracotta-deep shadow-[0_1px_3px_rgb(0_0_0/0.12)]' : 'text-stone hover:text-charcoal'}`}
               >
                 {multiplierLabel(m)}
               </button>
@@ -67,7 +67,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
             aria-label={t('decrease')}
             disabled={servings <= MIN_SERVINGS}
             onClick={() => setServings((s) => clampServings(s - 1))}
-            className={`${chip} border border-hairline bg-white hover:border-charcoal disabled:opacity-40`}
+            className={`${chip} border border-hairline bg-paper hover:border-charcoal disabled:opacity-40`}
           >
             −
           </button>
@@ -79,7 +79,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
             aria-label={t('increase')}
             disabled={servings >= MAX_SERVINGS}
             onClick={() => setServings((s) => clampServings(s + 1))}
-            className={`${chip} border border-hairline bg-white hover:border-charcoal disabled:opacity-40`}
+            className={`${chip} border border-hairline bg-paper hover:border-charcoal disabled:opacity-40`}
           >
             +
           </button>
@@ -94,14 +94,14 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="font-display text-h3 font-extrabold">{t('ingredients')}</h3>
           {progress.hasProgress && (
-            <button type="button" onClick={progress.reset} className="text-ui text-terracotta underline underline-offset-4 print:hidden">
+            <button type="button" onClick={progress.reset} className="text-ui text-terracotta-deep underline underline-offset-4 print:hidden">
               {t('reset')}
             </button>
           )}
         </div>
         {groups.map((group, gi) => (
           <div key={gi} className="recipe-group mt-5">
-            {group.title && <h4 className="text-[0.8125rem] font-bold text-terracotta">{group.title}</h4>}
+            {group.title && <h4 className="text-[0.8125rem] font-bold text-terracotta-deep">{group.title}</h4>}
             <ul className="mt-2 space-y-1">
               {group.items.map((item) => {
                 const isChecked = progress.checked.has(item.id);
@@ -139,7 +139,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
         {instructions.map((section, si) => (
           <div key={si} className="recipe-group mt-5">
             {section.title && (
-              <h4 className="text-[0.8125rem] font-bold text-terracotta">{section.title}</h4>
+              <h4 className="text-[0.8125rem] font-bold text-terracotta-deep">{section.title}</h4>
             )}
             <ol className="mt-3 space-y-3">
               {section.steps.map((step, k) => {
@@ -157,7 +157,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
                     >
                       <span
                         aria-hidden
-                        className={`flex size-8 shrink-0 items-center justify-center rounded-pill text-ui font-bold tabular-nums ${isDone ? 'bg-olive text-white' : 'bg-terracotta-tint text-terracotta-deep print:bg-transparent'}`}
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-pill text-ui font-bold tabular-nums ${isDone ? 'bg-olive text-on-accent' : 'bg-terracotta-tint text-terracotta-deep print:bg-transparent'}`}
                       >
                         {isDone ? '✓' : nf.format(index + 1)}
                       </span>

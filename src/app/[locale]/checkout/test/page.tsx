@@ -46,7 +46,7 @@ export default async function TestCheckoutPage({ params, searchParams }: TestChe
               <TestPaymentForm orderRef={view.orderRef} locale={locale} productSlug={view.productSlug} />
             </div>
           </div>
-          <aside className="h-fit space-y-5 rounded-[1.5rem] border border-hairline bg-white p-5 shadow-card">
+          <aside className="h-fit space-y-5 rounded-[1.5rem] border border-hairline bg-paper p-5 shadow-card">
             <div>
               <h2 className="font-display text-[1.0625rem] font-bold">{t('summary')}</h2>
               <dl className="mt-4 space-y-3 text-[0.9375rem]">
@@ -71,7 +71,7 @@ export default async function TestCheckoutPage({ params, searchParams }: TestChe
         <div className="mt-6">
           <h1 className="font-display text-h2 font-extrabold">{t('test.notFoundTitle')}</h1>
           <p className="mt-3 max-w-xl text-stone">{t('test.notFoundBody')}</p>
-          <Link href="/ebooks" className="mt-6 inline-flex min-h-12 items-center rounded-pill bg-charcoal px-6 font-semibold text-white hover:bg-terracotta">
+          <Link href="/ebooks" className="mt-6 inline-flex min-h-12 items-center rounded-pill bg-terracotta px-6 font-semibold text-on-accent hover:bg-terracotta-deep">
             {t('browse')}
           </Link>
         </div>

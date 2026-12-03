@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { RevealScript } from '@/components/layout/RevealScript';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { LOCALE_META } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
@@ -43,7 +44,21 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const [t, social] = await Promise.all([getTranslations({ locale, namespace: 'Header' }), loadSocialLinks()]);
 
   return (
-    <html lang={locale} dir={meta.dir} data-script={meta.script} className={fontVariables}>
+    // data-theme="auto": follows the OS light/dark setting (admin has its own <html> and stays light).
+    // data-scroll-behavior: lets Next skip smooth scrolling on route changes. suppressHydrationWarning: the
+    // reveal script adds data-reveal-ready before hydration.
+    <html
+      lang={locale}
+      dir={meta.dir}
+      data-script={meta.script}
+      data-theme="auto"
+      data-scroll-behavior="smooth"
+      className={fontVariables}
+      suppressHydrationWarning
+    >
+      <head>
+        <RevealScript />
+      </head>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main"

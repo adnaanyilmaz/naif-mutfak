@@ -30,8 +30,9 @@ function PlaceholderIcon() {
 
 /** MEDIA_PUBLIC image (already transformed URL) or a soft gradient placeholder. */
 export function EditorialImage({ src, alt, aspect, category, priority = false, radius = 'rounded-card', zoom = false }: EditorialImageProps) {
-  const frame = `${aspect} ${radius} relative w-full overflow-hidden bg-linen`;
-  const motion = zoom ? 'transition-transform duration-500 ease-editorial group-hover:scale-[1.04]' : '';
+  const frame = `${aspect} ${radius} relative w-full overflow-hidden bg-sand`;
+  // Hover zoom (DESIGN.md › Motion): 4% over 400ms ease-out; off under reduced motion.
+  const motion = zoom ? 'transition-transform duration-400 ease-editorial motion-safe:group-hover:scale-[1.04]' : '';
   if (!src) {
     const tint = TINTS[category ?? ''] ?? 'from-[#f1efec] via-[#e9e5e0] to-[#ddd6cd]';
     return (

@@ -4,25 +4,31 @@
 @custom-variant arabic (&:where([data-script='arabic'], [data-script='arabic'] *));
 @custom-variant latin (&:where([data-script='latin'], [data-script='latin'] *));
 
-/* Tokens: docs/design/editorial-system.md — modern minimal: white canvas, bold sans headings, one warm accent. */
-@theme {
+/* Tokens: DESIGN.md (source of truth) + docs/design/editorial-system.md — warm cream canvas, espresso ink,
+   one terracotta accent. Theme-aware colors point at --nm-* variables so the public site can switch to dark. */
+@theme inline {
   --color-*: initial;
   /* Token names are kept stable across redesigns; values define the look. */
-  --color-cream: #ffffff; /* page canvas */
-  --color-paper: #ffffff; /* raised surfaces */
-  --color-linen: #f6f5f3; /* subtle surface / placeholders */
-  --color-charcoal: #111110; /* ink */
-  --color-stone: #4a4744; /* secondary text */
-  --color-muted: #8b8782; /* tertiary text */
-  --color-hairline: #ebe8e4; /* borders */
-  --color-brand: #ee8005; /* logo orange: surfaces/decoration only, never text on white */
-  --color-terracotta: #b45309; /* accent text/CTA, logo hue darkened for AA (5.0:1) */
-  --color-terracotta-deep: #92400e;
-  --color-terracotta-tint: #fff4e3;
-  --color-olive: #3f6212;
-  --color-olive-tint: #ecf5dc;
+  --color-cream: var(--nm-canvas); /* page canvas */
+  --color-paper: var(--nm-surface-card); /* raised surfaces: cards, inputs, e-book block */
+  --color-linen: var(--nm-surface-soft); /* subtle surface: chips, meta tiles, footer */
+  --color-sand: var(--nm-surface-strong); /* icon buttons, skeletons */
+  --color-charcoal: var(--nm-ink); /* ink */
+  --color-stone: var(--nm-body); /* secondary / long-form text */
+  --color-muted: var(--nm-muted); /* meta text (AA on canvas and linen) */
+  --color-hairline: var(--nm-hairline); /* decorative borders */
+  --color-edge: var(--nm-border-strong); /* input/control borders (≥ 3:1) */
+  --color-brand: #ee8005; /* logo orange: decoration only, never text */
+  --color-terracotta: var(--nm-primary); /* accent fills, CTA, focus ring */
+  --color-terracotta-deep: var(--nm-primary-active); /* accent text on light surfaces, hover */
+  --color-terracotta-tint: var(--nm-primary-tint);
+  --color-on-accent: var(--nm-on-primary); /* text on terracotta fills */
+  --color-olive: var(--nm-olive);
+  --color-olive-tint: var(--nm-olive-tint);
+  --color-earth: var(--nm-earth);
   --color-butter: #fcd34d;
-  --color-danger: #b42318;
+  --color-danger: var(--nm-error);
+  /* Literal white/black never invert: use them only on photos, video and the logo. */
   --color-white: #ffffff;
   --color-black: #000000;
   --color-transparent: transparent;
@@ -60,9 +66,62 @@
 
   --radius-card: 1.25rem;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(17 17 16 / 0.04), 0 12px 32px -16px rgb(17 17 16 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(17 17 16 / 0.04), 0 24px 48px -20px rgb(17 17 16 / 0.28);
-  --ease-editorial: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --shadow-card: var(--nm-shadow-card);
+  --shadow-lift: var(--nm-shadow-lift);
+  /* Motion (DESIGN.md › Motion): 150–400ms, transform/opacity only. */
+  --ease-editorial: cubic-bezier(0.2, 0.7, 0.2, 1); /* ease-out */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Light values are the default everywhere (public site and admin). */
+:root {
+  --nm-canvas: #fbf7f0;
+  --nm-surface-soft: #f5eee3;
+  --nm-surface-card: #fffdf9;
+  --nm-surface-strong: #ede3d4;
+  --nm-ink: #2b2118;
+  --nm-body: #4a3f35;
+  --nm-muted: #6b5e52;
+  --nm-hairline: #e6dccd;
+  --nm-border-strong: #8f7f6d;
+  --nm-primary: #b45309;
+  --nm-primary-active: #92400e;
+  --nm-primary-tint: #f8e7d2;
+  --nm-on-primary: #ffffff;
+  --nm-olive: #4f5d27;
+  --nm-olive-tint: #e8ecd6;
+  --nm-earth: #7a5230;
+  --nm-error: #b42318;
+  --nm-shadow-card: 0 1px 2px rgb(43 33 24 / 0.05), 0 8px 24px -12px rgb(43 33 24 / 0.12);
+  --nm-shadow-lift: 0 2px 4px rgb(43 33 24 / 0.06), 0 20px 40px -16px rgb(43 33 24 / 0.24);
+  color-scheme: light;
+}
+
+/* Dark theme: public site only (admin keeps light). Same token names, values from DESIGN.md `colors-dark`. */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='auto'] {
+    --nm-canvas: #1c1612;
+    --nm-surface-soft: #221b16;
+    --nm-surface-card: #262019;
+    --nm-surface-strong: #2f2820;
+    --nm-ink: #f3ece0;
+    --nm-body: #d9cfc2;
+    --nm-muted: #b3a696;
+    --nm-hairline: #3a3128;
+    --nm-border-strong: #7d6d5c;
+    --nm-primary: #f0a35e;
+    --nm-primary-active: #f5b479;
+    --nm-primary-tint: #3a2a1c;
+    --nm-on-primary: #1c1612;
+    --nm-olive: #a9b87a;
+    --nm-olive-tint: #2c3120;
+    --nm-earth: #d2a47a;
+    --nm-error: #f28b7b;
+    /* Shadows vanish on dark canvas: a hairline ring carries the edge instead. */
+    --nm-shadow-card: 0 0 0 1px #3a3128;
+    --nm-shadow-lift: 0 0 0 1px #4a3f35, 0 20px 40px -16px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
 }
 
 @layer base {
@@ -109,6 +168,13 @@
     border-radius: 6px;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Reduced motion: lifts, zooms and slides are off (their classes use `motion-safe:`); anything left only fades. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -117,6 +183,35 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Fade-up on load and scroll (DESIGN.md › Motion). The hidden start state applies only once the head script
+   (src/components/layout/RevealScript.tsx) has set <html data-reveal-ready>; it skips that under reduced motion and when
+   IntersectionObserver is missing, so content is always visible without JS. The script animates with the
+   Web Animations API (transform + opacity, 400ms, 60ms stagger capped at 300ms). */
+[data-reveal-ready] [data-reveal] {
+  opacity: 0;
+}
+
+/* Hover-lift shadow: fade a pre-rendered lifted shadow in instead of animating box-shadow. */
+@utility lift-shadow {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--shadow-lift);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-editorial);
+  }
+}
+
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
   }
 }
 
@@ -145,7 +240,7 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    color: #2b2927;
+    color: var(--color-stone);
     max-inline-size: 68ch;
   }
   .prose-editorial > :where(p, ul, ol, blockquote) {
@@ -193,7 +288,7 @@
     font-weight: 500;
   }
   .prose-editorial :where(a) {
-    color: var(--color-terracotta);
+    color: var(--color-terracotta-deep);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;

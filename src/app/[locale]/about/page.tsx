@@ -55,7 +55,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
             fetchPriority="high"
             className="aspect-[4/3] w-full rounded-[2rem] object-cover"
           />
-          <div className="absolute -bottom-6 start-6 rounded-full bg-white p-1.5 shadow-lift">
+          <div className="absolute -bottom-6 start-6 rounded-full bg-paper p-1.5 shadow-lift">
             <Logo size={88} wordmark={false} />
           </div>
         </div>
@@ -79,8 +79,8 @@ export default async function AboutPage({ params }: AboutPageProps) {
         </h2>
         <ul className="mt-8 grid gap-4 md:grid-cols-3">
           {PRINCIPLES.map(({ key, icon }) => (
-            <li key={key} className="rounded-[1.75rem] border border-hairline bg-white p-6 md:p-8">
-              <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-terracotta-tint text-terracotta">
+            <li key={key} className="rounded-[1.75rem] border border-hairline bg-paper p-6 md:p-8">
+              <span aria-hidden className="flex size-12 items-center justify-center rounded-2xl bg-terracotta-tint text-terracotta-deep">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-6">
                   <path d={icon} />
                 </svg>
@@ -100,8 +100,8 @@ export default async function AboutPage({ params }: AboutPageProps) {
           </h2>
           <ul className="space-y-3">
             {(['featureRecipes', 'featureEbooks', 'featureNewsletter'] as const).map((k) => (
-              <li key={k} className="flex items-start gap-3 rounded-2xl bg-white p-4">
-                <span aria-hidden className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-terracotta text-white">
+              <li key={k} className="flex items-start gap-3 rounded-2xl bg-paper p-4">
+                <span aria-hidden className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-terracotta text-on-accent">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
                     <path d="m5 12 4.5 4.5L19 7" />
                   </svg>
@@ -119,7 +119,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="/blog"
-            className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-charcoal px-6 text-ui font-semibold text-white transition-colors hover:bg-terracotta"
+            className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent transition-colors hover:bg-terracotta-deep"
           >
             {t('ctaRecipes')}
             <span aria-hidden className="inline-block rtl:-scale-x-100">
@@ -128,7 +128,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
           </Link>
           <Link
             href="/ebooks"
-            className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-white px-6 text-ui font-semibold transition-colors hover:border-charcoal"
+            className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-paper px-6 text-ui font-semibold transition-colors hover:border-charcoal"
           >
             {t('ctaEbooks')}
           </Link>

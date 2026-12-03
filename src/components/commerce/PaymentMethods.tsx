@@ -12,13 +12,13 @@ function LockIcon() {
 }
 
 /** "Secure checkout" note + accepted methods (shown by the MoR overlay; no card data ever reaches us). */
-export async function PaymentMethods({ tone = 'default' }: { tone?: 'default' | 'inverted' }) {
+export async function PaymentMethods() {
   const t = await getTranslations('Checkout');
-  const muted = tone === 'inverted' ? 'text-white/60' : 'text-muted';
-  const chip = tone === 'inverted' ? 'border-white/15 text-white/80' : 'border-hairline bg-white text-stone';
+  const muted = 'text-muted';
+  const chip = 'border-hairline bg-paper text-stone';
   return (
     <div className="space-y-2">
-      <p className={`flex items-center gap-1.5 text-[0.8125rem] font-semibold ${tone === 'inverted' ? 'text-white/80' : 'text-olive'}`}>
+      <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-olive">
         <LockIcon />
         {t('secure')}
       </p>

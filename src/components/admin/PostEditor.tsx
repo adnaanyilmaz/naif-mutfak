@@ -21,7 +21,6 @@ import type { PostForm, SharedForm, TranslationForm } from '@/validators/admin/p
 import { DIFFICULTIES, POST_STATUSES } from '@/validators/admin/post';
 import { CATEGORY_KEYS } from '@/services/content/category';
 import { parseYouTubeId } from '@/services/media/youtube';
-import { VIDEO_MODES } from '@/validators/content';
 import { AdminCard, StatusBadge, accentButton, primaryButton, secondaryButton } from './AdminPage';
 import { CheckboxField, SelectField, TextField } from './fields';
 import { AlertIcon, BackIcon, CheckIcon, ExternalIcon, ImageIcon } from './icons';
@@ -447,7 +446,8 @@ export function PostEditor(props: PostEditorProps) {
                 onChange={(v) => setShared('difficulty', v)}
               />
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_16rem]">
+            {/* Videos are always click-to-play on the site (DESIGN.md), so the stored opening mode is not offered. */}
+            <div className="mt-4">
               <TextField
                 label={t('editor.video')}
                 value={form.shared.youtubeUrl}
@@ -455,12 +455,6 @@ export function PostEditor(props: PostEditorProps) {
                 dir="ltr"
                 onChange={(v) => setShared('youtubeUrl', v)}
                 error={videoInvalid ? t('editor.videoInvalid') : null}
-              />
-              <SelectField
-                label={t('editor.videoMode')}
-                value={form.shared.videoMode}
-                options={VIDEO_MODES.map((m) => ({ value: m, label: t(`editor.videoMode_${m}`) }))}
-                onChange={(v) => setShared('videoMode', v)}
               />
             </div>
             <p className="mt-2 text-[0.8125rem] text-muted">{t('editor.videoHint')}</p>

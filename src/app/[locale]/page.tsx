@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { StoryCard } from '@/components/blog/StoryCard';
 import { EbookCallout } from '@/components/commerce/EbookCallout';
+import { VideoRecipeBlock } from '@/components/recipe/VideoRecipeBlock';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listEbooks } from '@/services/catalog/catalog.service';
@@ -37,6 +38,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const organizationJsonLd = buildOrganizationJsonLd({ name: m('siteName'), siteUrl: deps.siteUrl, links: social });
   const [lead, ...latest] = posts;
   const featuredEbook = ebooks[0];
+  const video = posts.find((p) => p.videoId !== null);
 
   return (
     <>
@@ -53,14 +55,14 @@ export default async function HomePage({ params }: HomePageProps) {
           <div className="mt-9 flex flex-wrap gap-3">
             <Link
               href="/blog"
-              className="group inline-flex min-h-12 items-center gap-2 rounded-pill bg-charcoal px-6 text-ui font-semibold text-white transition-colors duration-200 hover:bg-terracotta"
+              className="group inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent transition-colors duration-200 hover:bg-terracotta-deep"
             >
               {t('cta')}
               <Arrow />
             </Link>
             <Link
               href="/ebooks"
-              className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-white px-6 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
+              className="inline-flex min-h-12 items-center rounded-pill border border-edge bg-paper px-6 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
             >
               {t('ctaSecondary')}
             </Link>
@@ -81,15 +83,42 @@ export default async function HomePage({ params }: HomePageProps) {
             <h2 id="latest-title" className="font-display text-h2 font-extrabold">
               {t('latest')}
             </h2>
-            <Link href="/blog" className="group inline-flex items-center gap-1.5 text-ui font-semibold text-terracotta hover:text-terracotta-deep">
+            <Link href="/blog" className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 text-ui font-semibold text-terracotta-deep hover:text-charcoal">
               {t('viewAll')}
               <Arrow />
             </Link>
           </div>
-          <div className="mt-8 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 md:gap-6 lg:grid-cols-3 xl:grid-cols-4">
             {latest.map((p) => (
               <StoryCard key={p.id} post={p} />
             ))}
+          </div>
+        </section>
+      )}
+
+      {video?.videoId && (
+        <section aria-labelledby="video-title" className="mx-auto max-w-page px-4 pb-16 sm:px-6 md:pb-24">
+          <h2 id="video-title" className="font-display text-h2 font-extrabold">
+            {t('videoTitle')}
+          </h2>
+          <div className="mt-8">
+            <VideoRecipeBlock
+              youtubeId={video.videoId}
+              title={video.title}
+              summary={video.dek}
+              totalMinutes={video.totalMinutes}
+              difficulty={video.difficulty}
+              headingLevel="h3"
+              action={
+                <Link
+                  href={`/blog/${video.slug}`}
+                  className="group inline-flex min-h-11 items-center gap-2 rounded-pill border border-edge bg-paper px-5 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
+                >
+                  {t('readRecipe')}
+                  <Arrow />
+                </Link>
+              }
+            />
           </div>
         </section>
       )}

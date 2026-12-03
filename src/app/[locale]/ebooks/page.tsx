@@ -43,7 +43,7 @@ export default async function EbooksPage({ params }: EbooksPageProps) {
       ) : (
         <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {ebooks.map((e) => (
-            <li key={e.id} className="group relative flex flex-col rounded-[1.75rem] border border-hairline bg-white p-3 transition-shadow duration-300 hover:shadow-lift">
+            <li key={e.id} className="group relative flex flex-col rounded-[1.75rem] border border-hairline bg-paper p-3 transition-shadow duration-300 hover:shadow-lift">
               {e.coverUrl ? (
                 <div className="overflow-hidden rounded-[1.25rem] bg-linen">
                   <EbookCover ebook={e} size="fill" />
@@ -53,12 +53,12 @@ export default async function EbooksPage({ params }: EbooksPageProps) {
                   <EbookCover ebook={e} size="md" />
                 </div>
               )}
-              <p className="mt-5 px-3 text-[0.8125rem] font-semibold text-terracotta">
+              <p className="mt-5 px-3 text-[0.8125rem] font-semibold text-terracotta-deep">
                 {t('eyebrow')}
                 {e.isFallbackEdition && <span className="ms-2 normal-case">· {t('fallbackEdition')}</span>}
               </p>
               <h2 className="mt-1 px-3 font-display text-h3 font-extrabold">
-                <Link href={`/ebooks/${e.slug}`} className="after:absolute after:inset-0 after:rounded-[1.75rem] group-hover:text-terracotta">
+                <Link href={`/ebooks/${e.slug}`} className="after:absolute after:inset-0 after:rounded-[1.75rem] group-hover:text-terracotta-deep">
                   {e.title}
                 </Link>
               </h2>
@@ -68,7 +68,7 @@ export default async function EbooksPage({ params }: EbooksPageProps) {
                 {e.pageCount !== null && <>{t('pages', { count: e.pageCount })} · </>}
                 {t('format')}
               </p>
-                <p className="rounded-pill bg-charcoal px-3 py-1 text-ui font-bold text-white tabular-nums">{e.price.formatted}</p>
+                <p className="rounded-pill bg-charcoal px-3 py-1 text-ui font-bold text-cream tabular-nums">{e.price.formatted}</p>
               </div>
             </li>
           ))}

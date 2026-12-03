@@ -17,6 +17,7 @@ const summary: PostSummary = {
   cookMinutes: 40,
   restMinutes: null,
   difficulty: 'easy',
+  youtubeVideoId: null,
 };
 
 function fakeRepo(counts: Array<{ category: string; count: number }> = []): PostsRepo {
@@ -37,7 +38,7 @@ describe('listPosts', () => {
     const posts = fakeRepo();
     const cards = await listPosts(deps(posts), 'tr', { category: 'ekmekler' });
     expect(posts.listPublished).toHaveBeenCalledWith('tr', { limit: 12, offset: 0, category: 'ekmekler' });
-    expect(cards[0]).toMatchObject({ slug: 'koy-ekmegi', category: 'ekmekler', totalMinutes: 60 });
+    expect(cards[0]).toMatchObject({ slug: 'koy-ekmegi', category: 'ekmekler', totalMinutes: 60, videoId: null });
   });
 
   it('lists every category when no filter is given', async () => {
@@ -82,11 +83,11 @@ describe('toRecipe', () => {
     updatedAt: new Date('2026-01-02T00:00:00Z'),
   };
 
-  it('exposes the video only when an id is set', () => {
+  it('exposes the video only when a valid id is set, ignoring the stored autoplay mode', () => {
     expect(toRecipe(detail, 'https://media.example')?.video).toBeNull();
+    expect(toRecipe({ ...detail, youtubeVideoId: 'not-an-id' }, 'https://media.example')?.video).toBeNull();
     expect(toRecipe({ ...detail, youtubeVideoId: 'dQw4w9WgXcQ', videoMode: 'auto' }, 'https://media.example')?.video).toEqual({
       youtubeId: 'dQw4w9WgXcQ',
-      mode: 'auto',
     });
   });
 

@@ -23,7 +23,8 @@
     "ebookEyebrow": "From the kitchen to your shelf",
     "ctaSecondary": "Explore e-books",
     "featured": "Featured recipe",
-    "readRecipe": "Read the recipe"
+    "readRecipe": "Read the recipe",
+    "videoTitle": "Video recipes"
   },
   "NotFound": {
     "title": "Page not found",
@@ -40,7 +41,8 @@
       "instagram": "Instagram",
       "youtube": "YouTube",
       "tiktok": "TikTok"
-    }
+    },
+    "categories": "Categories"
   },
   "Blog": {
     "title": "Recipes",
@@ -68,7 +70,8 @@
   "Article": {
     "jumpToRecipe": "Jump to recipe",
     "publishedOn": "Published {date}",
-    "author": "Naif Mutfak"
+    "author": "Naif Mutfak",
+    "readingTime": "{minutes, number, digits} min read"
   },
   "Recipe": {
     "eyebrow": "Recipe",
@@ -97,7 +100,9 @@
     "timer": "Timer: {time}",
     "watchVideo": "Watch video",
     "closeVideo": "Close",
-    "videoTitle": "{title} video"
+    "videoTitle": "{title} video",
+    "videoBadge": "Video recipe",
+    "playVideo": "Play the {title} video"
   },
   "Newsletter": {
     "title": "New recipes in your inbox",
@@ -128,7 +133,8 @@
     "back": "All e-books",
     "empty": "No e-books yet.",
     "calloutLabel": "E-book: {title}",
-    "rateLimited": "Too many attempts. Please try again in a minute."
+    "rateLimited": "Too many attempts. Please try again in a minute.",
+    "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
   },
   "Admin": {
     "meta": {
@@ -328,7 +334,7 @@
       "videoMode": "Video opening",
       "videoMode_button": "On button click (with sound)",
       "videoMode_auto": "On page load (starts muted)",
-      "videoHint": "When a link is set, the video plays automatically in a small player docked to the corner, so visitors can keep reading the recipe. Shared across languages; leave empty for no video."
+      "videoHint": "When a link is set, the recipe page shows a video recipe block. The video only starts when the visitor presses play. Shared across languages; leave empty for no video."
     },
     "issues": {
       "invalid": "Invalid value: {path}",

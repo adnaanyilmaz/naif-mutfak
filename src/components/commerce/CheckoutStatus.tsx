@@ -92,7 +92,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
       <div className="text-center">
         <h1 className="font-display text-h2 font-extrabold">{t('noOrderTitle')}</h1>
         <p className="mx-auto mt-4 max-w-md text-stone">{t('noOrderBody')}</p>
-        <Link href="/ebooks" className="mt-8 inline-flex min-h-12 items-center rounded-pill bg-charcoal px-6 font-semibold text-white hover:bg-terracotta">
+        <Link href="/ebooks" className="mt-8 inline-flex min-h-12 items-center rounded-pill bg-terracotta px-6 font-semibold text-on-accent hover:bg-terracotta-deep">
           {t('browse')}
         </Link>
       </div>
@@ -136,7 +136,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
               <span
                 aria-hidden
                 className={`flex size-7 items-center justify-center rounded-full ${
-                  s.done ? 'bg-olive text-white' : s.active ? 'bg-terracotta-tint text-terracotta-deep' : 'bg-linen text-muted'
+                  s.done ? 'bg-olive text-on-accent' : s.active ? 'bg-terracotta-tint text-terracotta-deep' : 'bg-linen text-muted'
                 }`}
               >
                 {s.done ? <Check /> : format.number(i + 1)}
@@ -162,7 +162,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
                 type="button"
                 onClick={download}
                 disabled={downloading || order.downloadsLeft === 0}
-                className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 font-semibold text-white shadow-[0_8px_20px_-8px_rgb(180_83_9/0.6)] hover:bg-terracotta-deep disabled:opacity-60"
+                className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 font-semibold text-on-accent shadow-[0_8px_20px_-8px_rgb(180_83_9/0.6)] hover:bg-terracotta-deep disabled:opacity-60"
               >
                 {downloading ? t('downloading') : t('download')}
                 <span aria-hidden>↓</span>
@@ -177,7 +177,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
                 started.current = 0;
                 setPhase('polling');
               }}
-              className="inline-flex min-h-12 items-center rounded-pill bg-charcoal px-6 font-semibold text-white hover:bg-terracotta"
+              className="inline-flex min-h-12 items-center rounded-pill bg-terracotta px-6 font-semibold text-on-accent hover:bg-terracotta-deep"
             >
               {t('checkAgain')}
             </button>
@@ -185,7 +185,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
           {order.state === 'failed' || order.state === 'refunded' ? (
             <Link
               href={`/ebooks/${order.productSlug}`}
-              className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-white px-6 font-semibold hover:border-charcoal"
+              className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-paper px-6 font-semibold hover:border-charcoal"
             >
               {t('backToEbook')}
             </Link>
@@ -198,7 +198,7 @@ export function CheckoutStatus({ locale, initial }: { locale: Locale; initial: O
         ) : null}
       </div>
 
-      <aside className="h-fit rounded-[1.5rem] border border-hairline bg-white p-5 shadow-card">
+      <aside className="h-fit rounded-[1.5rem] border border-hairline bg-paper p-5 shadow-card">
         <h2 className="font-display text-[1.0625rem] font-bold">{t('summary')}</h2>
         <dl className="mt-4 space-y-3 text-[0.9375rem]">
           <div>

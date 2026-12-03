@@ -3,7 +3,6 @@ import type { RecipeView } from '@/services/content/posts.service';
 import { splitDuration } from '@/services/recipe/duration';
 import { PrintButton } from './PrintButton';
 import { RecipeCardInteractive } from './RecipeCardInteractive';
-import { RecipeVideo } from './RecipeVideo';
 
 const DIFFICULTY_KEY = {
   easy: 'difficultyEasy',
@@ -31,23 +30,24 @@ export async function RecipeCard({ recipe }: { recipe: RecipeView }) {
     <section
       id="recipe"
       aria-labelledby="recipe-title"
-      className="recipe-card mx-auto mt-16 w-full max-w-[min(100%,48rem)] scroll-mt-28 rounded-[2rem] border border-hairline bg-white p-5 shadow-card sm:p-8 md:p-10 print:mt-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
+      className="recipe-card mx-auto mt-16 w-full max-w-[min(100%,48rem)] scroll-mt-28 rounded-[2rem] border border-hairline bg-paper p-5 shadow-card sm:p-8 md:p-10 print:mt-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-[0.8125rem] font-semibold text-terracotta">{t('eyebrow')}</p>
+          <p className="text-[0.8125rem] font-semibold text-terracotta-deep">{t('eyebrow')}</p>
           <h2 id="recipe-title" className="mt-1 font-display text-h2 font-extrabold">
             {recipe.title}
           </h2>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {recipe.video && (
-            <RecipeVideo
-              youtubeId={recipe.video.youtubeId}
-              mode={recipe.video.mode}
-              title={t('videoTitle', { title: recipe.title })}
-              labels={{ watch: t('watchVideo'), close: t('closeVideo') }}
-            />
+            <a
+              href="#video"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-pill bg-terracotta px-4 text-ui font-semibold text-on-accent transition-colors duration-200 ease-editorial hover:bg-terracotta-deep print:hidden"
+            >
+              <span aria-hidden>▶</span>
+              {t('watchVideo')}
+            </a>
           )}
           <PrintButton label={t('print')} />
         </div>

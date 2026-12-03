@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseYouTubeId, youTubeEmbedUrl, youTubeWatchUrl } from './youtube';
+import { parseYouTubeId, youTubeEmbedUrl, youTubeThumbnailUrl, youTubeWatchUrl } from './youtube';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -38,10 +38,12 @@ describe('youtube urls', () => {
     expect(youTubeWatchUrl(ID)).toBe(`https://www.youtube.com/watch?v=${ID}`);
   });
 
-  it('builds an autoplaying privacy-enhanced embed', () => {
-    expect(youTubeEmbedUrl(ID, { muted: true })).toBe(
-      `https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&mute=1&playsinline=1&rel=0`,
-    );
-    expect(youTubeEmbedUrl(ID, { muted: false })).toContain('mute=0');
+  it('builds a privacy-enhanced embed that is never muted autoplay', () => {
+    expect(youTubeEmbedUrl(ID)).toBe(`https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&playsinline=1&rel=0`);
+    expect(youTubeEmbedUrl(ID)).not.toContain('mute=1');
+  });
+
+  it('builds the poster thumbnail url', () => {
+    expect(youTubeThumbnailUrl(ID)).toBe(`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`);
   });
 });

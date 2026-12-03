@@ -4,9 +4,10 @@ import { mediaUrl } from '@/services/media/image-url';
 import { YOUTUBE_ID_PATTERN } from '@/services/media/youtube';
 import { serializeJsonLd } from '@/services/seo/jsonld';
 import { buildRecipeJsonLd } from '@/services/seo/recipe-jsonld';
-import type { Ingredients, Instructions, Locale, VideoMode } from '@/validators/content';
+import type { Ingredients, Instructions, Locale } from '@/validators/content';
 import { categoriesWithPosts, type CategoryKey } from './category';
 import { ebookSlugs, parseMarkdown, type ParsedMarkdown } from './markdown';
+import { readingMinutes } from './reading-time';
 
 export interface ContentDeps extends CatalogDeps {
   posts: PostsRepo;
@@ -25,6 +26,8 @@ export interface PostCardView {
   /** Recipes only: prep + cook + rest. */
   totalMinutes: number | null;
   difficulty: 'easy' | 'medium' | 'advanced' | null;
+  /** Valid YouTube id when the post has a video recipe. */
+  videoId: string | null;
 }
 
 export interface RecipeView {
@@ -40,7 +43,7 @@ export interface RecipeView {
   instructions: Instructions;
   /** Step id → public image URL, for steps that carry an image. */
   stepImageUrls: Record<string, string>;
-  video: { youtubeId: string; mode: VideoMode } | null;
+  video: { youtubeId: string } | null;
 }
 
 export interface ArticleView {
@@ -48,6 +51,8 @@ export interface ArticleView {
   canonicalUrl: string;
   alternates: PostAlternate[];
   body: ParsedMarkdown;
+  /** Estimated reading time of the article body in minutes (≥ 1). */
+  readingMinutes: number;
   ebooks: Record<string, EbookView>;
   recipe: RecipeView | null;
   /** Escaped, ready for `<script type="application/ld+json">`; null when the post is not a recipe. */
@@ -83,7 +88,12 @@ function toCard(p: PostSummary, mediaBaseUrl: string): PostCardView {
     publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
     totalMinutes: p.isRecipe ? sumMinutes(p) : null,
     difficulty: p.isRecipe ? p.difficulty : null,
+    videoId: validVideoId(p.youtubeVideoId),
   };
+}
+
+function validVideoId(id: string | null): string | null {
+  return id !== null && YOUTUBE_ID_PATTERN.test(id) ? id : null;
 }
 
 function sumMinutes(p: Pick<PostSummary, 'prepMinutes' | 'cookMinutes' | 'restMinutes'>): number | null {
@@ -125,6 +135,7 @@ function stepImageUrls(instructions: Instructions, mediaBaseUrl: string): Record
 
 export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null {
   if (!p.isRecipe || !p.ingredients || !p.instructions || !p.baseServings) return null;
+  const videoId = validVideoId(p.youtubeVideoId);
   return {
     postId: p.id,
     title: p.title,
@@ -137,7 +148,8 @@ export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null
     ingredients: p.ingredients,
     instructions: p.instructions,
     stepImageUrls: stepImageUrls(p.instructions, mediaBaseUrl),
-    video: p.youtubeVideoId && YOUTUBE_ID_PATTERN.test(p.youtubeVideoId) ? { youtubeId: p.youtubeVideoId, mode: p.videoMode } : null,
+    // Video recipes never autoplay (DESIGN.md › Motion); the stored `videoMode` is no longer used on the site.
+    video: videoId ? { youtubeId: videoId } : null,
   };
 }
 
@@ -197,6 +209,7 @@ export async function getArticle(
     canonicalUrl,
     alternates,
     body,
+    readingMinutes: readingMinutes(post.bodyMd),
     ebooks,
     recipe,
     jsonLd,

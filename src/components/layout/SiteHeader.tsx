@@ -15,7 +15,7 @@ export async function SiteHeader() {
     <li key={item.key}>
       <Link
         href={item.href}
-        className="inline-flex min-h-10 items-center rounded-pill px-4 text-ui font-medium text-stone transition-colors duration-200 hover:bg-linen hover:text-charcoal"
+        className="inline-flex min-h-11 items-center rounded-pill px-4 text-[0.9375rem] font-semibold whitespace-nowrap text-stone transition-colors duration-200 hover:bg-linen hover:text-charcoal"
       >
         {t(item.key)}
       </Link>
@@ -23,7 +23,7 @@ export async function SiteHeader() {
   ));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline/80 bg-white/85 backdrop-blur-md print:hidden">
+    <header className="sticky top-0 z-40 border-b border-hairline/80 bg-cream/85 backdrop-blur-md print:hidden">
       <div className="mx-auto flex max-w-page items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href="/" aria-label={t('home')} className="rounded-pill">
           <Logo />

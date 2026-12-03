@@ -18,6 +18,7 @@ export interface PostSummary {
   cookMinutes: number | null;
   restMinutes: number | null;
   difficulty: 'easy' | 'medium' | 'advanced' | null;
+  youtubeVideoId: string | null;
 }
 
 export interface PostDetail extends PostSummary {
@@ -30,7 +31,6 @@ export interface PostDetail extends PostSummary {
   cuisine: string | null;
   baseServings: number | null;
   featuredProductId: string | null;
-  youtubeVideoId: string | null;
   videoMode: VideoMode;
   updatedAt: Date;
 }
@@ -63,6 +63,7 @@ const summaryColumns = {
   cookMinutes: posts.cookMinutes,
   restMinutes: posts.restMinutes,
   difficulty: posts.difficulty,
+  youtubeVideoId: posts.youtubeVideoId,
 };
 
 const isPublic = and(eq(posts.status, 'published'), eq(postTranslations.isPublished, true));
@@ -102,7 +103,6 @@ export function createPostsRepo(db: Db): PostsRepo {
           cuisine: postTranslations.cuisine,
           baseServings: posts.baseServings,
           featuredProductId: posts.featuredProductId,
-          youtubeVideoId: posts.youtubeVideoId,
           videoMode: posts.videoMode,
           updatedAt: postTranslations.updatedAt,
         })
