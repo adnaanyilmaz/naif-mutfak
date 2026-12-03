@@ -6,6 +6,8 @@ import {
   parseEnv,
   parsePaymentEnv,
   parseUploadEnv,
+  parseTurnstileEnv,
+  type TurnstileEnv,
   type AdminEnv,
   type AppEnv,
   type PaymentEnv,
@@ -54,4 +56,9 @@ export function isConfigured(name: string): boolean {
   const raw: Record<string, unknown> = { ...getBindings() };
   const v = raw[name];
   return typeof v === 'string' && v.trim().length > 0;
+}
+
+/** Turnstile keys when both are set, else {}. */
+export function getTurnstileEnv(): TurnstileEnv {
+  return parseTurnstileEnv({ ...getBindings() });
 }

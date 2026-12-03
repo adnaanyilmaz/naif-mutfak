@@ -15,6 +15,7 @@ export const UPLOAD_POLICY: Readonly<Record<UploadKind, KindPolicy>> = {
   post_hero: { bucket: 'media', types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'], maxBytes: 15 * MB },
   step_image: { bucket: 'media', types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'], maxBytes: 15 * MB },
   product_cover: { bucket: 'media', types: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 10 * MB },
+  author_photo: { bucket: 'media', types: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5 * MB },
   ebook_pdf: { bucket: 'ebooks', types: ['application/pdf'], maxBytes: 200 * MB },
 };
 
@@ -41,6 +42,8 @@ export function keyPrefix(kind: UploadKind, ownerId: string, variantId?: string)
       return `products/${ownerId}/`;
     case 'ebook_pdf':
       return `ebooks/${ownerId}/${variantId ?? ''}/`;
+    case 'author_photo':
+      return 'site/author/';
   }
 }
 

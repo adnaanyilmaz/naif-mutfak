@@ -1,8 +1,9 @@
-import type { Allergen, DietTag, Nutrition } from '@/services/recipe/diet';
 // Relative imports only: drizzle-kit loads this file outside the Next.js resolver.
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { Allergen, DietTag, Nutrition } from '../services/recipe/diet';
 import type { TranslationReport } from '../validators/admin/translation';
+import { COMMENT_STATUSES } from '../validators/comments';
 import { CURRENCIES, LOCALES, VIDEO_MODES, type Ingredients, type Instructions, type Utm } from '../validators/content';
 
 const PROVIDERS = ['lemonsqueezy', 'paddle'] as const;
@@ -221,6 +222,27 @@ export const subscribers = sqliteTable(
     index('subscribers_status_locale_idx').on(t.status, t.locale),
     index('subscribers_source_idx').on(t.source),
   ],
+);
+
+/* ───────────── Community ───────────── */
+
+/** Reader comments with an optional 1–5 rating. Shown only after approval; no email or IP is stored. */
+export const comments = sqliteTable(
+  'comments',
+  {
+    id: text('id').primaryKey(),
+    postId: text('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    locale: text('locale', { enum: LOCALES }).notNull(),
+    authorName: text('author_name').notNull(),
+    body: text('body').notNull(),
+    rating: integer('rating'),
+    status: text('status', { enum: COMMENT_STATUSES }).notNull().default('pending'),
+    createdAt: createdAt(),
+    moderatedAt: integer('moderated_at', { mode: 'timestamp' }),
+  },
+  (t) => [index('comments_post_status_idx').on(t.postId, t.status, t.createdAt), index('comments_status_idx').on(t.status, t.createdAt)],
 );
 
 /* ───────────── Admin ───────────── */

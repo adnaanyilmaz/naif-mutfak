@@ -91,3 +91,14 @@ export const CardIcon = (p: { className?: string }) => (
     <path d="M2.5 10h19M6.5 15h4" />
   </Icon>
 );
+export const ChatIcon = (p: { className?: string }) => (
+  <Icon {...p}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+  </Icon>
+);
+export const UserIcon = (p: { className?: string }) => (
+  <Icon {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </Icon>
+);

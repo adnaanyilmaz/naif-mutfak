@@ -71,6 +71,7 @@
     "icecekler": ""
   },
   "Article": {
+    "ratingLink": "{average} ({count, number, digits})",
     "breadcrumb": "Breadcrumb",
     "share": "Share",
     "copyLink": "Copy link",
@@ -140,6 +141,27 @@
     "loading": "Loading…",
     "error": "Could not load saved recipes. Please try again.",
     "remove": "Remove"
+  },
+  "Comments": {
+    "title": "Comments",
+    "empty": "No comments yet. Be the first!",
+    "summary": "{average} · {count, plural, one {# rating} other {# ratings}}",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "formTitle": "Leave a comment",
+    "yourRating": "Your rating (optional)",
+    "name": "Your name",
+    "body": "Your comment",
+    "moderationNote": "Comments appear after approval. We do not ask for your email.",
+    "submit": "Send",
+    "sending": "Sending…",
+    "sent": "Thank you! Your comment will appear once approved.",
+    "invalid": "Please enter your name and a comment of at least 3 characters.",
+    "captcha": "Verification failed. Please try again.",
+    "rateLimited": "Too many attempts. Please try again shortly.",
+    "error": "Something went wrong. Please try again."
+  },
+  "Author": {
+    "label": "Recipe by"
   },
   "Recipe": {
     "dietLabel": "Diet",
@@ -223,12 +245,55 @@
     "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
   },
   "Admin": {
+    "comments": {
+      "title": "Comments",
+      "subtitle": "Visitor comments stay hidden until approved.",
+      "filter": "By status",
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "spam": "Spam"
+      },
+      "actions": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "spam": "Spam",
+        "delete": "Delete"
+      },
+      "emptyTitle": "No comments here",
+      "emptyBody": "There are no comments with this status.",
+      "unknownPost": "Recipe"
+    },
+    "author": {
+      "title": "Author",
+      "subtitle": "Author box on recipe pages and the byline.",
+      "photo": "Photo",
+      "photoHint": "Square photo recommended. JPG, PNG or WebP, up to 5 MB.",
+      "details": "Name and bio",
+      "detailsHint": "With no name, the box is hidden and the byline reads \"Naif Mutfak\". An empty bio falls back to Turkish.",
+      "name": "Name",
+      "bio": "Bio ({locale})",
+      "invalid": "Could not save; check the lengths."
+    },
     "recipePage": {
       "title": "Recipe page",
       "subtitle": "Choose which sections recipe pages show.",
       "sections": "Sections",
       "hint": "An unchecked section is hidden on every recipe.",
       "items": {
+        "comments": {
+          "label": "Comments",
+          "hint": "Comment list and form under the recipe, shown after approval."
+        },
+        "ratings": {
+          "label": "Ratings",
+          "hint": "Star rating in the form, average in the header and rating data for Google."
+        },
+        "author": {
+          "label": "Author box",
+          "hint": "Shown under the recipe using Admin → Author."
+        },
         "search": {
           "label": "Recipe search and filters",
           "hint": "\"Search\" in the menu, a search box on Recipes and the /ara page."
@@ -284,6 +349,8 @@
       "title": "Naif Mutfak · Admin"
     },
     "nav": {
+      "comments": "Comments",
+      "author": "Author",
       "recipePage": "Recipe page",
       "label": "Admin menu",
       "posts": "Recipes",

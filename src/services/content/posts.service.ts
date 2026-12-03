@@ -13,6 +13,8 @@ import { ALLERGENS, DIET_TAGS, NUTRIENTS, type Allergen, type DietTag, type Nutr
 export interface ContentDeps extends CatalogDeps {
   posts: PostsRepo;
   siteUrl: string;
+  /** Approved reader ratings; absent when ratings are switched off. */
+  ratingSummary?: (postId: string) => Promise<{ average: number; count: number }>;
 }
 
 export interface PostCardView {
@@ -247,9 +249,10 @@ export async function getArticle(
   if (!post) return null;
 
   const body = parseMarkdown(post.bodyMd);
-  const [alternates, ebooks] = await Promise.all([
+  const [alternates, ebooks, rating] = await Promise.all([
     deps.posts.listPublishedAlternates(post.id),
     getEbooksBySlugs(deps, locale, ebookSlugs(body)),
+    deps.ratingSummary ? deps.ratingSummary(post.id) : Promise.resolve(null),
   ]);
 
   const canonicalUrl = `${deps.siteUrl.replace(/\/+$/, '')}${blogPath(locale, post.slug)}`;
@@ -281,6 +284,7 @@ export async function getArticle(
             instructions: recipe.instructions,
             videoId: recipe.video?.youtubeId ?? null,
             dietTags: recipe.dietTags,
+            rating: rating && rating.count > 0 ? { value: Math.round(rating.average * 10) / 10, count: rating.count } : undefined,
             nutrition: recipe.nutrition,
             imageUrl: (key) => mediaUrl(deps.mediaBaseUrl, key, STEP_IMAGE_WIDTH),
           }),

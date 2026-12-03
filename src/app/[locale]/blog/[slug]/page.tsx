@@ -17,13 +17,18 @@ import { LOCALE_META, type Locale } from '@/i18n/config';
 import { getCategoryLabeler } from '@/i18n/category-label';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
-import { contentDeps, recipePageDeps } from '@/services/container';
+import { AuthorBox } from '@/components/community/AuthorBox';
+import { CommentsSection } from '@/components/community/CommentsSection';
+import { Stars } from '@/components/community/Stars';
+import { authorDeps, commentsDeps, contentDeps, turnstileSiteKey } from '@/services/container';
+import { getCommentsView } from '@/services/community/comments.service';
+import { authorView, getAuthor } from '@/services/settings/author.service';
+import { loadRecipePageSettings } from '../../_server/recipe-page';
 import { findCategory } from '@/services/content/category';
 import { blogPath, categoryPath, getArticle, listRelatedPosts } from '@/services/content/posts.service';
 import { buildShareLinks } from '@/services/content/share';
 import { buildBreadcrumbJsonLd } from '@/services/seo/breadcrumb-jsonld';
 import { serializeJsonLd } from '@/services/seo/jsonld';
-import { getRecipePageSettings } from '@/services/settings/recipe-page.service';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,14 +36,20 @@ interface ArticlePageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
+const loadAuthor = cache(() => getAuthor(authorDeps()));
+
 const loadArticle = cache(async (locale: Locale, slug: string) => {
-  const [a, c, r] = await Promise.all([
+  const [a, c, r, show, author] = await Promise.all([
     getTranslations({ locale, namespace: 'Article' }),
     getCategoryLabeler(locale),
     getTranslations({ locale, namespace: 'Recipe' }),
+    loadRecipePageSettings(),
+    loadAuthor(),
   ]);
-  return getArticle(contentDeps(), locale, slug, {
-    authorName: a('author'),
+  const { comments } = commentsDeps();
+  const deps = show.comments && show.ratings ? { ...contentDeps(), ratingSummary: (id: string) => comments.ratingSummary(id) } : contentDeps();
+  return getArticle(deps, locale, slug, {
+    authorName: author.name || a('author'),
     categoryLabel: c,
     yieldLabel: (count, unit) => (unit ? r('yieldUnit', { count, unit }) : r('yield', { count })),
   });
@@ -84,11 +95,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     getFormatter({ locale }),
     getTranslations({ locale, namespace: 'Header' }),
     getTranslations({ locale, namespace: 'Newsletter' }),
-    getRecipePageSettings(recipePageDeps()),
+    loadRecipePageSettings(),
   ]);
   const { post, recipe } = article;
   const category = findCategory(post.category);
   const categoryLabel = c(post.category);
+  const [commentsView, author] = await Promise.all([
+    show.comments ? getCommentsView(commentsDeps(), post.id, locale) : Promise.resolve(null),
+    loadAuthor(),
+  ]);
+  const authorBox = show.author ? authorView(author, locale, contentDeps().mediaBaseUrl) : null;
   const related = show.related ? await listRelatedPosts(contentDeps(), locale, post) : [];
   const share = buildShareLinks({ url: article.canonicalUrl, title: post.title, imageUrl: post.imageUrl });
   const origin = new URL(article.canonicalUrl).origin;
@@ -129,7 +145,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <h1 className="mt-5 font-display text-h1 font-extrabold">{post.title}</h1>
         {post.dek && <p className="mt-5 text-dek text-stone">{post.dek}</p>}
         <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.875rem] font-medium text-muted">
-          <span>{t('author')}</span>
+          <span>{author.name || t('author')}</span>
           {post.publishedAt && (
             <>
               <span aria-hidden>·</span>
@@ -145,8 +161,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           <span aria-hidden>·</span>
           <span>{t('readingTime', { minutes: article.readingMinutes })}</span>
         </p>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
           <RecipeMeta totalMinutes={post.totalMinutes} difficulty={post.difficulty} tone="chip" />
+          {show.ratings && commentsView && commentsView.summary.count > 0 && (
+            <a href="#comments" className="inline-flex min-h-11 items-center gap-2 text-[0.875rem] font-semibold text-stone hover:text-charcoal">
+              <Stars value={commentsView.summary.average} />
+              {t('ratingLink', { average: format.number(commentsView.summary.average, { maximumFractionDigits: 1, numberingSystem: LOCALE_META[locale].numberingSystem }), count: commentsView.summary.count })}
+            </a>
+          )}
         </div>
         {recipe && (
           <div className="mt-8 flex flex-wrap gap-3">
@@ -224,6 +246,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </div>
         </section>
       )}
+
+      {authorBox && <AuthorBox author={authorBox} />}
+
+      {commentsView && <CommentsSection postId={post.id} locale={locale} view={commentsView} ratings={show.ratings} siteKey={turnstileSiteKey()} />}
 
       {related.length > 0 && (
         <section aria-labelledby="related-title" className="mx-auto mt-16 max-w-page px-4 sm:px-6 print:hidden">

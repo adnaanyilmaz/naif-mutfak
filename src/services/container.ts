@@ -3,8 +3,10 @@
 import { accessJwks } from '@/lib/cloudflare/access-jwks';
 import { getDb } from '@/lib/cloudflare/db';
 import { getTextModel } from '@/lib/cloudflare/ai';
-import { getAdminEnv, getAiEnv, getBindings, getEnv, getPaymentEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
-import { clientKey, getCheckoutLimiter, getDownloadLimiter } from '@/lib/cloudflare/rate-limit';
+import { getAdminEnv, getAiEnv, getBindings, getEnv, getPaymentEnv, getTurnstileEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
+import { verifyTurnstile } from '@/lib/cloudflare/turnstile';
+import { createCommentsRepo } from '@/repositories/comments';
+import { clientKey, getCheckoutLimiter, getCommentLimiter, getDownloadLimiter } from '@/lib/cloudflare/rate-limit';
 import { getPrivateEbookStore, getPublicMediaObject, getUploadStores } from '@/lib/cloudflare/r2';
 import { createDevSigner, createR2Signer } from '@/lib/cloudflare/r2-presign';
 import { createAdminPostsRepo } from '@/repositories/admin-posts';
@@ -28,6 +30,8 @@ import type { UploadDeps } from './admin/upload.service';
 import type { DevMediaDeps } from './media/dev-media.service';
 import type { ContentDeps } from './content/posts.service';
 import type { SubscribeDeps } from './newsletter/subscribe.service';
+import type { SubmitDeps } from './community/comments.service';
+import { setAuthorPhoto, type AuthorDeps } from './settings/author.service';
 import type { RecipePageDeps } from './settings/recipe-page.service';
 import type { SocialDeps } from './settings/social.service';
 import { isEbookStoreOpen, type StoreSettingsDeps } from './settings/store.service';
@@ -48,6 +52,34 @@ export function storeSettingsDeps(): StoreSettingsDeps {
 }
 
 const ebooksEnabled = () => isEbookStoreOpen(storeSettingsDeps());
+
+export function authorDeps(): AuthorDeps {
+  return { settings: createSiteSettingsRepo(getDb()) };
+}
+
+export function commentsDeps() {
+  return { comments: createCommentsRepo(getDb()), now };
+}
+
+/** Public site key for the Turnstile widget, or null when comment captcha is off. */
+export function turnstileSiteKey(): string | null {
+  return getTurnstileEnv().TURNSTILE_SITE_KEY ?? null;
+}
+
+export function submitCommentDeps(ratingsEnabled: boolean): SubmitDeps {
+  const db = getDb();
+  const secret = getTurnstileEnv().TURNSTILE_SECRET_KEY;
+  const posts = createPostsRepo(db);
+  return {
+    comments: createCommentsRepo(db),
+    postExists: async (postId, locale) => (await posts.listPublishedByIds(locale, [postId])).length > 0,
+    captcha: secret ? (token) => verifyTurnstile(secret, token) : null,
+    limiter: getCommentLimiter(),
+    ratingsEnabled,
+    now,
+    newId,
+  };
+}
 
 export function recipePageDeps(): RecipePageDeps {
   return { settings: createSiteSettingsRepo(getDb()) };
@@ -236,6 +268,7 @@ export function uploadDeps(): UploadDeps {
     mediaBaseUrl: env.MEDIA_PUBLIC_URL,
     newId,
     defer: waitUntil,
+    setAuthorPhoto: (key, audit) => setAuthorPhoto(authorDeps(), key, audit),
   };
 }
 

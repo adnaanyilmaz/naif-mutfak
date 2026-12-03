@@ -71,6 +71,7 @@
     "icecekler": "İçecekler"
   },
   "Article": {
+    "ratingLink": "{average} ({count, number, digits})",
     "breadcrumb": "Gezinti yolu",
     "share": "Paylaş",
     "copyLink": "Bağlantıyı kopyala",
@@ -140,6 +141,27 @@
     "loading": "Yükleniyor…",
     "error": "Favoriler yüklenemedi. Lütfen tekrar deneyin.",
     "remove": "Favorilerden çıkar"
+  },
+  "Comments": {
+    "title": "Yorumlar",
+    "empty": "Henüz yorum yok. İlk yorumu siz yazın!",
+    "summary": "{average} · {count, plural, other {# değerlendirme}}",
+    "stars": "{count, plural, other {# yıldız}}",
+    "formTitle": "Yorum yazın",
+    "yourRating": "Puanınız (isteğe bağlı)",
+    "name": "Adınız",
+    "body": "Yorumunuz",
+    "moderationNote": "Yorumlar onaylandıktan sonra yayımlanır. E-posta adresinizi istemiyoruz.",
+    "submit": "Gönder",
+    "sending": "Gönderiliyor…",
+    "sent": "Teşekkürler! Yorumunuz onaylandıktan sonra yayımlanacak.",
+    "invalid": "Lütfen adınızı ve en az 3 karakterlik bir yorum yazın.",
+    "captcha": "Doğrulama tamamlanamadı. Lütfen tekrar deneyin.",
+    "rateLimited": "Çok fazla deneme yaptınız. Biraz sonra tekrar deneyin.",
+    "error": "Bir sorun oluştu. Lütfen tekrar deneyin."
+  },
+  "Author": {
+    "label": "Tarifin yazarı"
   },
   "Recipe": {
     "dietLabel": "Beslenme",
@@ -223,12 +245,55 @@
     "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
+    "comments": {
+      "title": "Yorumlar",
+      "subtitle": "Ziyaretçi yorumları onaylanana kadar sitede görünmez.",
+      "filter": "Duruma göre",
+      "status": {
+        "pending": "Bekleyen",
+        "approved": "Onaylı",
+        "rejected": "Reddedilen",
+        "spam": "Spam"
+      },
+      "actions": {
+        "approve": "Onayla",
+        "reject": "Reddet",
+        "spam": "Spam",
+        "delete": "Sil"
+      },
+      "emptyTitle": "Burada yorum yok",
+      "emptyBody": "Bu durumda yorum bulunmuyor.",
+      "unknownPost": "Tarif"
+    },
+    "author": {
+      "title": "Yazar",
+      "subtitle": "Tarif sayfalarındaki yazar kutusu ve yazı imzası.",
+      "photo": "Fotoğraf",
+      "photoHint": "Kare bir fotoğraf önerilir. JPG, PNG veya WebP, en fazla 5 MB.",
+      "details": "Ad ve tanıtım",
+      "detailsHint": "Ad boşsa yazar kutusu gösterilmez ve imza \"Naif Mutfak\" olur. Tanıtım bir dilde boşsa Türkçesi gösterilir.",
+      "name": "Ad",
+      "bio": "Tanıtım ({locale})",
+      "invalid": "Bilgiler kaydedilemedi; uzunlukları kontrol edin."
+    },
     "recipePage": {
       "title": "Tarif sayfası",
       "subtitle": "Tarif sayfalarında hangi bölümlerin görüneceğini seçin.",
       "sections": "Bölümler",
       "hint": "İşareti kaldırılan bölüm hiçbir tarifte görünmez.",
       "items": {
+        "comments": {
+          "label": "Yorumlar",
+          "hint": "Tarifin altında yorum listesi ve formu. Yorumlar onaydan sonra görünür."
+        },
+        "ratings": {
+          "label": "Puanlar",
+          "hint": "Yorum formunda yıldız puanı, başlıkta ortalama ve Google için puan verisi."
+        },
+        "author": {
+          "label": "Yazar kutusu",
+          "hint": "Admin → Yazar sayfasındaki bilgilerle tarifin altında gösterilir."
+        },
         "search": {
           "label": "Tarif arama ve filtreler",
           "hint": "Menüde \"Ara\", Tarifler sayfasında arama kutusu ve /ara sayfası."
@@ -284,6 +349,8 @@
       "title": "Naif Mutfak · Yönetim"
     },
     "nav": {
+      "comments": "Yorumlar",
+      "author": "Yazar",
       "recipePage": "Tarif sayfası",
       "label": "Yönetim menüsü",
       "posts": "Tarifler",

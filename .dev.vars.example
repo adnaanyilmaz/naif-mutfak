@@ -24,3 +24,8 @@ CF_ACCESS_AUD=
 R2_ACCOUNT_ID=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
+
+# Comment spam protection (optional). Cloudflare Turnstile widget keys; leave empty to rely on honeypot + rate limit + moderation.
+# Local testing keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=

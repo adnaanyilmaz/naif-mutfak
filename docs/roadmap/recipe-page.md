@@ -32,7 +32,7 @@
 - Admin: aç/kapat.
 - Not: arama her istekte o dildeki tüm yayınlanmış tarifleri okur; birkaç yüz tarif için uygundur. Tarif sayısı binleri bulursa D1 FTS5 dizinine geçilmeli.
 
-## Faz 5 — Topluluk (trafik oluşunca)
+## Faz 5 — Topluluk (migration 0007; tamamlandı, 2026-12-03)
 - Puan ve yorum; admin'de onay kuyruğu, spam koruması (Turnstile), istek sınırı.
 - Yazar kutusu; admin'den ad, fotoğraf, kısa yazı.
 

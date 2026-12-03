@@ -23,7 +23,7 @@ export type SocialLinksInput = z.infer<typeof socialLinksInputSchema>;
 export const storeSettingsSchema = z.object({ ebooksEnabled: z.boolean() });
 
 /** Optional recipe page sections the admin can hide (`site_settings` key `recipe_page`). */
-export const RECIPE_PAGE_SECTIONS = ['timers', 'cookMode', 'share', 'related', 'newsletter', 'updatedDate', 'diet', 'nutrition', 'search', 'favorites'] as const;
+export const RECIPE_PAGE_SECTIONS = ['timers', 'cookMode', 'share', 'related', 'newsletter', 'updatedDate', 'diet', 'nutrition', 'search', 'favorites', 'comments', 'ratings', 'author'] as const;
 
 const shown = z.boolean().default(true);
 export const recipePageSettingsSchema = z.object({
@@ -37,8 +37,24 @@ export const recipePageSettingsSchema = z.object({
   nutrition: shown,
   search: shown,
   favorites: shown,
+  comments: shown,
+  ratings: shown,
+  author: shown,
 });
 
 export type RecipePageSettings = z.infer<typeof recipePageSettingsSchema>;
 
 export const DEFAULT_RECIPE_PAGE_SETTINGS: RecipePageSettings = recipePageSettingsSchema.parse({});
+
+const bioText = z.string().trim().max(600);
+
+/** Stored shape of `site_settings` key `author`. */
+export const authorSettingsSchema = z.object({
+  name: z.string().trim().max(80),
+  bio: z.object({ tr: bioText, en: bioText, ar: bioText }),
+  photoKey: z.string().regex(/^site\/author\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/).nullable(),
+});
+export type AuthorSettings = z.infer<typeof authorSettingsSchema>;
+
+export const authorInputSchema = authorSettingsSchema.omit({ photoKey: true });
+export type AuthorInput = z.infer<typeof authorInputSchema>;

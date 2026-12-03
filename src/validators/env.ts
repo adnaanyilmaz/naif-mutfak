@@ -142,3 +142,15 @@ export function parseAiEnv(source: Record<string, unknown>): AiEnv {
   }
   return result.data;
 }
+
+/** Comment spam protection (Cloudflare Turnstile). Both keys or neither; without them, honeypot + rate limit + moderation. */
+export const turnstileEnvSchema = z.object({
+  TURNSTILE_SITE_KEY: optional(z.string().min(10)),
+  TURNSTILE_SECRET_KEY: optional(z.string().min(10)),
+});
+export type TurnstileEnv = z.infer<typeof turnstileEnvSchema>;
+
+export function parseTurnstileEnv(source: Record<string, unknown>): TurnstileEnv {
+  const r = turnstileEnvSchema.safeParse(source);
+  return r.success && r.data.TURNSTILE_SITE_KEY && r.data.TURNSTILE_SECRET_KEY ? r.data : {};
+}

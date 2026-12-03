@@ -3,7 +3,7 @@ import { siteSettings } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import { auditInsert, type AuditEntry } from './audit';
 
-export type SiteSettingKey = 'social' | 'store' | 'recipe_page';
+export type SiteSettingKey = 'social' | 'store' | 'recipe_page' | 'author';
 
 export interface SiteSettingsRepo {
   /** Raw stored JSON; callers validate it for their key. */

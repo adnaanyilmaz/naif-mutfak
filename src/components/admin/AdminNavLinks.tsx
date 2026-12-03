@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import { BookIcon, CardIcon, ChartIcon, HomeIcon, PostsIcon, ShareIcon, UsersIcon } from './icons';
+import { BookIcon, CardIcon, ChartIcon, ChatIcon, HomeIcon, PostsIcon, ShareIcon, UserIcon, UsersIcon } from './icons';
 
 const GROUPS = [
   { key: null, items: [{ href: '/admin', key: 'overview', Icon: HomeIcon, exact: true }] },
@@ -13,6 +13,7 @@ const GROUPS = [
     items: [
       { href: '/admin/posts', key: 'posts', Icon: PostsIcon, exact: false },
       { href: '/admin/products', key: 'products', Icon: BookIcon, exact: false },
+      { href: '/admin/comments', key: 'comments', Icon: ChatIcon, exact: false },
     ],
   },
   {
@@ -28,6 +29,7 @@ const GROUPS = [
       { href: '/admin/payments', key: 'payments', Icon: CardIcon, exact: false },
       { href: '/admin/social', key: 'social', Icon: ShareIcon, exact: false },
       { href: '/admin/recipe-page', key: 'recipePage', Icon: PostsIcon, exact: false },
+      { href: '/admin/author', key: 'author', Icon: UserIcon, exact: false },
     ],
   },
 ] as const;

@@ -20,6 +20,10 @@ export function getCheckoutLimiter(): Limiter {
   return wrap(getBindings().CHECKOUT_LIMITER);
 }
 
+export function getCommentLimiter(): Limiter {
+  return wrap(getBindings().COMMENT_LIMITER);
+}
+
 export function getDownloadLimiter(): Limiter {
   return wrap(getBindings().DOWNLOAD_LIMITER);
 }

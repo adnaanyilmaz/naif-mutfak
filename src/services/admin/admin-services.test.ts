@@ -339,6 +339,7 @@ function uploadDeps(product = productRecord({ coverImageKey: `products/${PRODUCT
     mediaBaseUrl: 'https://media.naifmutfak.com',
     newId: () => NEW_ID,
     defer: (p) => deferred.push(p),
+    setAuthorPhoto: async () => ({ previousKey: null }),
   };
   return { deps, media, ebooks, products, deferred };
 }

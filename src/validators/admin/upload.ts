@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
-export const UPLOAD_KINDS = ['post_hero', 'step_image', 'product_cover', 'ebook_pdf'] as const;
+export const UPLOAD_KINDS = ['post_hero', 'step_image', 'product_cover', 'ebook_pdf', 'author_photo'] as const;
+
+/** Fixed entity id for the site-wide author photo (there is one author). */
+export const AUTHOR_ENTITY_ID = '00000000-0000-4000-8000-00000000a001';
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
 
 export const uploadIntentSchema = z.object({

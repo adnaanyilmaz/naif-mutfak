@@ -5,7 +5,7 @@ import type { AdminPostsRepo } from '@/repositories/admin-posts';
 import type { AdminProductsRepo } from '@/repositories/admin-products';
 import type { AuditRepo } from '@/repositories/audit';
 import { mediaUrl } from '@/services/media/image-url';
-import type { UploadFinalizeInput, UploadIntentInput, UploadKind } from '@/validators/admin/upload';
+import { AUTHOR_ENTITY_ID, type UploadFinalizeInput, type UploadIntentInput, type UploadKind } from '@/validators/admin/upload';
 import type { AdminIdentity } from './auth.service';
 import { allowedType, EXTENSIONS, isKeyForKind, keyPrefix, sniffType, UPLOAD_POLICY } from './upload-policy';
 
@@ -15,6 +15,8 @@ export interface UploadDeps {
   posts: Pick<AdminPostsRepo, 'exists' | 'setHeroImage'>;
   products: Pick<AdminProductsRepo, 'find' | 'findVariantOwner' | 'setCover' | 'setVariantPdf'>;
   audit: AuditRepo;
+  /** Stores the author photo key; returns the previous key for cleanup. */
+  setAuthorPhoto: (key: string, audit: Parameters<AuditRepo['record']>[0]) => Promise<{ previousKey: string | null }>;
   mediaBaseUrl: string;
   newId: () => string;
   /** ctx.waitUntil: post-response cleanup. */
@@ -38,6 +40,8 @@ async function resolvePrefix(deps: UploadDeps, kind: UploadKind, entityId: strin
       const owner = await deps.products.findVariantOwner(entityId);
       return owner ? keyPrefix(kind, owner.productId, entityId) : null;
     }
+    case 'author_photo':
+      return entityId === AUTHOR_ENTITY_ID ? keyPrefix(kind, entityId) : null;
   }
 }
 
@@ -105,6 +109,9 @@ export async function finalizeUpload(
       });
       break;
     }
+    case 'author_photo':
+      previous = await deps.setAuthorPhoto(input.key, { ...audit, entityType: 'settings', entityId: 'author' });
+      break;
     case 'step_image':
       // The key is stored in the translation's instructions JSON when the post is saved.
       await deps.audit.record(audit);
@@ -125,7 +132,7 @@ export async function finalizeUpload(
 /** Local development PUT target: only server-shaped keys for the given bucket are accepted. */
 export function isDevUploadKey(bucket: UploadBucket, key: string): boolean {
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-  const media = new RegExp(`^(posts|products)/${uuid}/${uuid}\\.(jpg|png|webp|avif)$`);
+  const media = new RegExp(`^(?:(?:posts|products)/${uuid}|site/author)/${uuid}\\.(jpg|png|webp|avif)$`);
   const ebooks = new RegExp(`^ebooks/${uuid}/${uuid}/${uuid}\\.pdf$`);
   return bucket === 'media' ? media.test(key) : ebooks.test(key);
 }

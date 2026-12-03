@@ -71,6 +71,7 @@
     "icecekler": ""
   },
   "Article": {
+    "ratingLink": "{average} ({count, number, digits})",
     "breadcrumb": "مسار التنقل",
     "share": "مشاركة",
     "copyLink": "نسخ الرابط",
@@ -140,6 +141,27 @@
     "loading": "جارٍ التحميل…",
     "error": "تعذّر تحميل الوصفات المحفوظة.",
     "remove": "إزالة"
+  },
+  "Comments": {
+    "title": "التعليقات",
+    "empty": "لا توجد تعليقات بعد.",
+    "summary": "{average} · {count, plural, other {عدد التقييمات: {count, number, digits}}}",
+    "stars": "{count, plural, other {{count, number, digits} نجوم}}",
+    "formTitle": "اكتب تعليقاً",
+    "yourRating": "تقييمك (اختياري)",
+    "name": "اسمك",
+    "body": "تعليقك",
+    "moderationNote": "تظهر التعليقات بعد الموافقة عليها. لا نطلب بريدك الإلكتروني.",
+    "submit": "إرسال",
+    "sending": "جارٍ الإرسال…",
+    "sent": "شكراً! سيظهر تعليقك بعد الموافقة.",
+    "invalid": "يرجى كتابة اسمك وتعليق من ٣ أحرف على الأقل.",
+    "captcha": "تعذّر التحقق. حاول مرة أخرى.",
+    "rateLimited": "محاولات كثيرة. حاول لاحقاً.",
+    "error": "حدث خطأ. حاول مرة أخرى."
+  },
+  "Author": {
+    "label": "كاتب الوصفة"
   },
   "Recipe": {
     "dietLabel": "النظام الغذائي",
@@ -223,12 +245,55 @@
     "deliveryNote": "بعد الدفع يُرسَل ملف PDF إلى بريدك الإلكتروني. رابط التنزيل صالح لمدة {hours, number, digits} ساعة."
   },
   "Admin": {
+    "comments": {
+      "title": "التعليقات",
+      "subtitle": "تبقى التعليقات مخفية حتى الموافقة.",
+      "filter": "حسب الحالة",
+      "status": {
+        "pending": "قيد الانتظار",
+        "approved": "موافق عليها",
+        "rejected": "مرفوضة",
+        "spam": "مزعجة"
+      },
+      "actions": {
+        "approve": "موافقة",
+        "reject": "رفض",
+        "spam": "مزعج",
+        "delete": "حذف"
+      },
+      "emptyTitle": "لا توجد تعليقات",
+      "emptyBody": "لا توجد تعليقات بهذه الحالة.",
+      "unknownPost": "وصفة"
+    },
+    "author": {
+      "title": "الكاتب",
+      "subtitle": "صندوق الكاتب في صفحات الوصفات.",
+      "photo": "الصورة",
+      "photoHint": "يُفضّل صورة مربعة، حتى ٥ ميغابايت.",
+      "details": "الاسم والنبذة",
+      "detailsHint": "بدون اسم يُخفى الصندوق.",
+      "name": "الاسم",
+      "bio": "النبذة ({locale})",
+      "invalid": "تعذّر الحفظ."
+    },
     "recipePage": {
       "title": "صفحة الوصفة",
       "subtitle": "اختر الأقسام التي تظهر في صفحات الوصفات.",
       "sections": "الأقسام",
       "hint": "القسم غير المحدد يختفي من جميع الوصفات.",
       "items": {
+        "comments": {
+          "label": "التعليقات",
+          "hint": "قائمة التعليقات والنموذج أسفل الوصفة."
+        },
+        "ratings": {
+          "label": "التقييمات",
+          "hint": "تقييم بالنجوم ومتوسط في الأعلى."
+        },
+        "author": {
+          "label": "صندوق الكاتب",
+          "hint": "يظهر أسفل الوصفة."
+        },
         "search": {
           "label": "البحث والتصفية",
           "hint": "البحث في القائمة وصفحة /ara."
@@ -284,6 +349,8 @@
       "title": "Naif Mutfak · الإدارة"
     },
     "nav": {
+      "comments": "التعليقات",
+      "author": "الكاتب",
       "recipePage": "صفحة الوصفة",
       "label": "قائمة الإدارة",
       "posts": "الوصفات",
