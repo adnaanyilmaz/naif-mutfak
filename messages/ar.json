@@ -49,7 +49,8 @@
     "dek": "وصفات جُرّبت مراراً، ومكوّنات الموسم، وملاحظات من المطبخ.",
     "empty": "لا توجد وصفات منشورة بعد.",
     "metaTitle": "الوصفات",
-    "allCategories": "الكل",
+    "allCategories": "كل التصنيفات",
+    "recipeCount": "{count, plural, =0 {لا وصفات} one {وصفة واحدة} two {وصفتان} few {{count, number, digits} وصفات} many {{count, number, digits} وصفة} other {{count, number, digits} وصفة}}",
     "categoriesNav": "التصنيفات",
     "emptyCategory": "لا توجد وصفات في هذا التصنيف بعد."
   },

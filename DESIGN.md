@@ -657,7 +657,7 @@ Menü öğeleri: **Tarifler**, **E-kitap**, **Hakkında** (ayrı bir "Video Tari
 
 Kategoriler: Ekmekler · Poğaça, Açma & Çörek · Börek & Katmer · Tatlılar · Kekler · Kurabiyeler · Kahvaltılıklar · Ana Yemekler · Pizza & Sokak Lezzetleri · Çorba, Meze & Salata · Peynir, Turşu & Konserve · İçecekler. Liste `messages/*.json` içindeki `Categories` anahtarından gelir; tasarım sabit sayıya bağlı değildir.
 
-**`category-strip`** — Tek satır, yatayda kaydırılır (`overflow-x: auto`, `scroll-snap-type: x proximity`), kaydırma çubuğu gizli. Altında 1px `{colors.hairline}` çizgi. Kaydırılabilir olduğunu göstermek için `end` kenarında 24px'lik krem renk geçişi (gradient) bulunur. İlk sekme her zaman **Tümü**'dür.
+**`category-strip`** — Tek satır, yatayda kaydırılır (`overflow-x: auto`, `scroll-snap-type: x proximity`), kaydırma çubuğu gizli. Altında 1px `{colors.hairline}` çizgi. Kaydırılabilir olduğunu göstermek için `end` kenarında 24px'lik krem renk geçişi (gradient) bulunur. İlk sekme her zaman **Tüm kategoriler**'dir ve Tarifler sayfasındaki kategori kartlarına döner.
 
 **`category-tab-active`** / **`category-tab-inactive`** — 48px yükseklik, 16px yatay dolgu, `{typography.button-sm}`. Aktif sekme mürekkep, pasif sekme soluk renktedir. Sekmeler arası boşluk 4px; dokunma alanları üst üste binmez.
 
@@ -666,6 +666,10 @@ Kategoriler: Ekmekler · Poğaça, Açma & Çörek · Börek & Katmer · Tatlıl
 **Davranış:**
 - Her sekme gerçek bir linktir (`/tr/blog/kategori/peynir-tursu-konserve`): yeni sayfa açılır, adres paylaşılabilir, JS'siz çalışır. Bu yüzden rol olarak `tablist` değil, `<nav aria-label="Kategoriler">` içinde `aria-current="page"` kullanılır.
 - Kategori sayfası: üstte kategori başlığı (`{typography.display-lg}`) ve tek satır açıklama, altında şerit, altında tarif kartı ızgarası. Boş kategoride "Bu kategoride henüz tarif yok." mesajı ve "Tüm tarifler" butonu görünür.
+
+### Category Cards
+
+**`category-card`** — "Tarifler" sayfasının girişi tarif listesi değil kategori kartlarıdır; tarifler yalnızca kategori sayfasında listelenir. Kart tek bir linktir: 4:3 görsel (kategorideki en yeni tarifin görseli, yoksa tonlu yüzey), kategori adı ve tarif sayısı. Mobilde 2, `lg` üstünde 3, `xl` üstünde 4 sütun. Yalnızca yayımlanmış tarifi olan kategoriler gösterilir. Hover ve belirme davranışı tarif kartıyla aynıdır.
 
 ### Listing Cards
 

@@ -36,7 +36,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const [t, label, posts, active] = await Promise.all([
     getTranslations({ locale, namespace: 'Blog' }),
     getCategoryLabeler(locale),
-    listPosts(deps, locale, { category }),
+    listPosts(deps, locale, { category, limit: 48 }),
     listActiveCategories(deps, locale),
   ]);
 

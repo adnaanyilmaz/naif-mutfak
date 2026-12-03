@@ -49,7 +49,8 @@
     "dek": "Defalarca denenmiş tarifler, mevsimin malzemeleri ve mutfaktan notlar.",
     "empty": "Henüz yayımlanmış tarif yok.",
     "metaTitle": "Tarifler",
-    "allCategories": "Tümü",
+    "allCategories": "Tüm kategoriler",
+    "recipeCount": "{count, plural, other {# tarif}}",
     "categoriesNav": "Kategoriler",
     "emptyCategory": "Bu kategoride henüz tarif yok."
   },

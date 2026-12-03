@@ -121,6 +121,25 @@ export async function listActiveCategories(deps: Pick<ContentDeps, 'posts'>, loc
   return categoriesWithPosts(await deps.posts.countPublishedByCategory(locale));
 }
 
+export interface CategoryTile {
+  category: CategoryKey;
+  count: number;
+  /** Hero image of the newest published post in the category. */
+  imageUrl: string | null;
+}
+
+/** Entry cards of the recipe archive: active categories in display order. */
+export async function listCategoryTiles(deps: Pick<ContentDeps, 'posts' | 'mediaBaseUrl'>, locale: Locale): Promise<CategoryTile[]> {
+  const counts = await deps.posts.countPublishedByCategory(locale);
+  const countOf = new Map(counts.map((c) => [c.category, c.count]));
+  return Promise.all(
+    categoriesWithPosts(counts).map(async (category) => {
+      const [newest] = await listPosts(deps, locale, { category, limit: 1 });
+      return { category, count: countOf.get(category) ?? 0, imageUrl: newest?.imageUrl ?? null };
+    }),
+  );
+}
+
 export const STEP_IMAGE_WIDTH = 1080;
 
 function stepImageUrls(instructions: Instructions, mediaBaseUrl: string): Record<string, string> {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PostDetail, PostsRepo, PostSummary } from '@/repositories/posts';
-import { categoryPath, listActiveCategories, listPosts, toRecipe, type ContentDeps } from './posts.service';
+import { categoryPath, listActiveCategories, listCategoryTiles, listPosts, toRecipe, type ContentDeps } from './posts.service';
 
 const summary: PostSummary = {
   id: 'p1',
@@ -56,6 +56,24 @@ describe('listActiveCategories', () => {
       { category: 'legacy', count: 3 },
     ]);
     expect(await listActiveCategories(deps(posts), 'tr')).toEqual(['ekmekler', 'tatlilar']);
+  });
+});
+
+describe('listCategoryTiles', () => {
+  it('returns one tile per active category with its count and newest post image', async () => {
+    const posts = fakeRepo([
+      { category: 'tatlilar', count: 1 },
+      { category: 'ekmekler', count: 2 },
+      { category: 'legacy', count: 3 },
+    ]);
+    const tiles = await listCategoryTiles(deps(posts), 'tr');
+    expect(tiles.map((t) => [t.category, t.count])).toEqual([['ekmekler', 2], ['tatlilar', 1]]);
+    expect(posts.listPublished).toHaveBeenCalledWith('tr', { limit: 1, offset: 0, category: 'tatlilar' });
+    expect(tiles[0]).toHaveProperty('imageUrl', null);
+  });
+
+  it('is empty when nothing is published', async () => {
+    expect(await listCategoryTiles(deps(fakeRepo()), 'tr')).toEqual([]);
   });
 });
 

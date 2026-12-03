@@ -49,7 +49,8 @@
     "dek": "Recipes tested again and again, seasonal ingredients and notes from the kitchen.",
     "empty": "No recipes published yet.",
     "metaTitle": "Recipes",
-    "allCategories": "All",
+    "allCategories": "All categories",
+    "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
     "categoriesNav": "Categories",
     "emptyCategory": "No recipes in this category yet."
   },
