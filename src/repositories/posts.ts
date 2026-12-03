@@ -45,6 +45,13 @@ export interface PostDetail extends PostSummary {
   updatedAt: Date;
 }
 
+/** Summary plus the text and labels recipe search matches on. */
+export interface SearchablePost extends PostSummary {
+  keywords: string[];
+  ingredientNames: string[];
+  dietTags: DietTag[];
+}
+
 export interface PostAlternate {
   locale: Locale;
   slug: string;
@@ -58,6 +65,8 @@ export interface PostsRepo {
   listPublishedAlternates(postId: string): Promise<PostAlternate[]>;
   /** Published posts among `ids` in this locale (any order). */
   listPublishedByIds(locale: Locale, ids: readonly string[]): Promise<PostSummary[]>;
+  /** Every published post of one locale with its search text, newest first. */
+  listSearchable(locale: Locale): Promise<SearchablePost[]>;
 }
 
 const summaryColumns = {
@@ -132,6 +141,26 @@ export function createPostsRepo(db: Db): PostsRepo {
         .where(and(isPublic, eq(postTranslations.locale, locale), eq(postTranslations.slug, slug)))
         .limit(1);
       return rows[0] ?? null;
+    },
+
+    async listSearchable(locale) {
+      const rows = await db
+        .select({
+          ...summaryColumns,
+          keywords: postTranslations.keywordsJson,
+          ingredients: postTranslations.ingredientsJson,
+          dietTags: posts.dietTagsJson,
+        })
+        .from(postTranslations)
+        .innerJoin(posts, eq(posts.id, postTranslations.postId))
+        .where(and(isPublic, eq(postTranslations.locale, locale)))
+        .orderBy(desc(posts.publishedAt));
+      return rows.map(({ keywords, ingredients, dietTags, ...summary }) => ({
+        ...summary,
+        keywords: keywords ?? [],
+        ingredientNames: (ingredients ?? []).flatMap((g) => g.items.map((i) => i.name)),
+        dietTags: dietTags ?? [],
+      }));
     },
 
     async listPublishedByIds(locale, ids) {

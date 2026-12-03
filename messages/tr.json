@@ -4,6 +4,8 @@
     "description": "Özenle denenmiş tarifler, mutfak hikâyeleri ve dijital yemek kitapları."
   },
   "Header": {
+    "search": "Ara",
+    "favorites": "Favoriler",
     "home": "Ana sayfa",
     "recipes": "Tarifler",
     "ebooks": "E-kitaplar",
@@ -111,6 +113,34 @@
     "protein": "Protein (g)",
     "salt": "Tuz (g)"
   },
+  "Search": {
+    "title": "Tarif ara",
+    "label": "Tariflerde ara",
+    "placeholder": "Tarif ara: mercimek, poğaça…",
+    "submit": "Ara",
+    "time": "Toplam süre",
+    "any": "Fark etmez",
+    "upTo": "{minutes, number, digits} dk ve altı",
+    "diet": "Beslenme",
+    "category": "Kategori",
+    "videoOnly": "Yalnızca video tarifler",
+    "hint": "Aramak için bir kelime yazın ya da filtre seçin.",
+    "none": "Bu aramaya uygun tarif bulunamadı.",
+    "count": "{count, plural, other {# tarif bulundu}}",
+    "pages": "Sayfalar",
+    "prev": "Önceki",
+    "next": "Sonraki"
+  },
+  "Favorites": {
+    "title": "Favorilerim",
+    "dek": "Kaydettiğiniz tarifler yalnızca bu tarayıcıda saklanır; üyelik gerekmez.",
+    "save": "Kaydet",
+    "saved": "Kaydedildi",
+    "empty": "Henüz favori tarifiniz yok. Tarif sayfasındaki \"Kaydet\" düğmesiyle ekleyebilirsiniz.",
+    "loading": "Yükleniyor…",
+    "error": "Favoriler yüklenemedi. Lütfen tekrar deneyin.",
+    "remove": "Favorilerden çıkar"
+  },
   "Recipe": {
     "dietLabel": "Beslenme",
     "contains": "İçerir:",
@@ -199,6 +229,14 @@
       "sections": "Bölümler",
       "hint": "İşareti kaldırılan bölüm hiçbir tarifte görünmez.",
       "items": {
+        "search": {
+          "label": "Tarif arama ve filtreler",
+          "hint": "Menüde \"Ara\", Tarifler sayfasında arama kutusu ve /ara sayfası."
+        },
+        "favorites": {
+          "label": "Favoriler",
+          "hint": "Tarifte \"Kaydet\" düğmesi ve /favoriler sayfası. Kayıtlar ziyaretçinin tarayıcısında tutulur."
+        },
         "diet": {
           "label": "Beslenme ve alerjen etiketleri",
           "hint": "Vegan, glutensiz gibi etiketler ve \"İçerir\" satırı."

@@ -13,6 +13,7 @@ function repo(all: PostSummary[]): PostsRepo {
     countPublishedByCategory: vi.fn(async () => []),
     findPublishedBySlug: vi.fn(async () => null),
     listPublishedAlternates: vi.fn(async () => []),
+    listSearchable: vi.fn(async () => []),
     listPublishedByIds: vi.fn(async (_l, ids) => all.filter((p) => ids.includes(p.id))),
   };
 }

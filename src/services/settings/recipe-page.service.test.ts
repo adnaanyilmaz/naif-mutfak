@@ -5,7 +5,7 @@ import { getRecipePageSettings, saveRecipePageSettings } from './recipe-page.ser
 function fakeRepo(stored: unknown = null): SiteSettingsRepo {
   return { get: vi.fn(async () => stored), set: vi.fn(async () => undefined) };
 }
-const allOn = { timers: true, cookMode: true, share: true, related: true, newsletter: true, updatedDate: true, diet: true, nutrition: true };
+const allOn = { timers: true, cookMode: true, share: true, related: true, newsletter: true, updatedDate: true, diet: true, nutrition: true, search: true, favorites: true };
 
 describe('recipe page settings', () => {
   it('shows every section until changed, also for missing or malformed rows', async () => {

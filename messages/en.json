@@ -4,6 +4,8 @@
     "description": "Carefully tested recipes, kitchen stories, and digital cookbooks."
   },
   "Header": {
+    "search": "Search",
+    "favorites": "Saved",
     "home": "Home",
     "recipes": "Recipes",
     "ebooks": "E-books",
@@ -111,6 +113,34 @@
     "protein": "Protein (g)",
     "salt": "Salt (g)"
   },
+  "Search": {
+    "title": "Search recipes",
+    "label": "Search recipes",
+    "placeholder": "Search: lentils, buns…",
+    "submit": "Search",
+    "time": "Total time",
+    "any": "Any",
+    "upTo": "{minutes, number, digits} min or less",
+    "diet": "Diet",
+    "category": "Category",
+    "videoOnly": "Video recipes only",
+    "hint": "Type a word or pick a filter to search.",
+    "none": "No recipes match this search.",
+    "count": "{count, plural, one {# recipe found} other {# recipes found}}",
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "Favorites": {
+    "title": "Saved recipes",
+    "dek": "Saved recipes stay in this browser only; no account needed.",
+    "save": "Save",
+    "saved": "Saved",
+    "empty": "No saved recipes yet. Use \"Save\" on a recipe page.",
+    "loading": "Loading…",
+    "error": "Could not load saved recipes. Please try again.",
+    "remove": "Remove"
+  },
   "Recipe": {
     "dietLabel": "Diet",
     "contains": "Contains:",
@@ -199,6 +229,14 @@
       "sections": "Sections",
       "hint": "An unchecked section is hidden on every recipe.",
       "items": {
+        "search": {
+          "label": "Recipe search and filters",
+          "hint": "\"Search\" in the menu, a search box on Recipes and the /ara page."
+        },
+        "favorites": {
+          "label": "Saved recipes",
+          "hint": "\"Save\" button on recipes and the /favoriler page. Kept in the visitor's browser."
+        },
         "diet": {
           "label": "Diet and allergen labels",
           "hint": "Labels such as vegan and the \"Contains\" line."

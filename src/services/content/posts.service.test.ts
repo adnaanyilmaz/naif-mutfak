@@ -26,6 +26,7 @@ function fakeRepo(counts: Array<{ category: string; count: number }> = []): Post
     countPublishedByCategory: vi.fn(async () => counts),
     findPublishedBySlug: vi.fn(async () => null),
     listPublishedAlternates: vi.fn(async () => []),
+    listSearchable: vi.fn(async () => []),
     listPublishedByIds: vi.fn(async () => []),
   };
 }

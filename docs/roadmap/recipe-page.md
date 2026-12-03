@@ -26,10 +26,11 @@
 - Porsiyon başı besin değerleri (isteğe bağlı, elle girilir) ve JSON-LD `nutrition`.
 - Admin: yazı düzenleyicide alanlar; Tarif sayfası ayarlarında aç/kapat.
 
-## Faz 4 — Keşif
+## Faz 4 — Keşif (tamamlandı, 2026-12-03)
 - Tarif arama; süre, zorluk ve etikete göre filtre.
 - Favoriler (üyeliksiz, tarayıcıda).
 - Admin: aç/kapat.
+- Not: arama her istekte o dildeki tüm yayınlanmış tarifleri okur; birkaç yüz tarif için uygundur. Tarif sayısı binleri bulursa D1 FTS5 dizinine geçilmeli.
 
 ## Faz 5 — Topluluk (trafik oluşunca)
 - Puan ve yorum; admin'de onay kuyruğu, spam koruması (Turnstile), istek sınırı.

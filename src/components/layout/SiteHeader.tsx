@@ -7,11 +7,14 @@ const NAV = [
   { href: '/blog', key: 'recipes' },
   { href: '/ebooks', key: 'ebooks' },
   { href: '/about', key: 'about' },
+  { href: '/ara', key: 'search' },
+  { href: '/favoriler', key: 'favorites' },
 ] as const;
 
-export async function SiteHeader({ showEbooks }: { showEbooks: boolean }) {
+export async function SiteHeader({ showEbooks, showSearch, showFavorites }: { showEbooks: boolean; showSearch: boolean; showFavorites: boolean }) {
+  const visible = { ebooks: showEbooks, search: showSearch, favorites: showFavorites, recipes: true, about: true } as const;
   const t = await getTranslations('Header');
-  const links = NAV.filter((item) => showEbooks || item.key !== 'ebooks').map((item) => (
+  const links = NAV.filter((item) => visible[item.key]).map((item) => (
     <li key={item.key}>
       <Link
         href={item.href}

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { MarkdownBody } from '@/components/blog/MarkdownBody';
 import { ShareBar } from '@/components/blog/ShareBar';
+import { FavoriteButton } from '@/components/recipe/FavoriteButton';
 import { StoryCard } from '@/components/blog/StoryCard';
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm';
 import { RecipeMeta } from '@/components/blog/RecipeMeta';
@@ -156,6 +157,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               {t('jumpToRecipe')}
               <span aria-hidden>↓</span>
             </a>
+            {show.favorites && <FavoriteButton postId={post.id} />}
             {recipe.video && (
               <a
                 href="#video"

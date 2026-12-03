@@ -86,6 +86,11 @@ export function blogPath(locale: Locale, slug: string): string {
   return `/${locale}/blog/${slug}`;
 }
 
+/** Public card shape for listings, search and favourites. */
+export function toCardView(p: PostSummary, mediaBaseUrl: string): PostCardView {
+  return toCard(p, mediaBaseUrl);
+}
+
 function toCard(p: PostSummary, mediaBaseUrl: string): PostCardView {
   return {
     id: p.id,
@@ -148,6 +153,13 @@ export async function listCategoryTiles(deps: Pick<ContentDeps, 'posts' | 'media
       return { category, count: countOf.get(category) ?? 0, imageUrl: newest?.imageUrl ?? null };
     }),
   );
+}
+
+/** Favourites page: published cards for stored ids, in the stored order (unpublished ones dropped). */
+export async function listCardsByIds(deps: Pick<ContentDeps, 'posts' | 'mediaBaseUrl'>, locale: Locale, ids: readonly string[]): Promise<PostCardView[]> {
+  const rows = await deps.posts.listPublishedByIds(locale, ids);
+  const byId = new Map(rows.map((r) => [r.id, toCard(r, deps.mediaBaseUrl)]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 export const RELATED_LIMIT = 3;
