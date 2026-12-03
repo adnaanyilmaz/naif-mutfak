@@ -11,6 +11,7 @@ import { routing } from '@/i18n/routing';
 import { socialProfiles } from '@/services/settings/social.service';
 import { fontVariables } from '../fonts';
 import { loadSocialLinks } from './_server/social';
+import { loadEbookStoreOpen } from './_server/store';
 
 interface LocaleLayoutProps {
   children: ReactNode;
@@ -41,7 +42,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   setRequestLocale(locale);
 
   const meta = LOCALE_META[locale];
-  const [t, social] = await Promise.all([getTranslations({ locale, namespace: 'Header' }), loadSocialLinks()]);
+  const [t, social, ebooksOpen] = await Promise.all([getTranslations({ locale, namespace: 'Header' }), loadSocialLinks(), loadEbookStoreOpen()]);
 
   return (
     // data-theme="auto": follows the OS light/dark setting (admin has its own <html> and stays light).
@@ -67,11 +68,11 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           {t('skipToContent')}
         </a>
         <NextIntlClientProvider>
-          <SiteHeader />
+          <SiteHeader showEbooks={ebooksOpen} />
           <main id="main" className="flex-1">
             {children}
           </main>
-          <SiteFooter profiles={socialProfiles(social)} />
+          <SiteFooter profiles={socialProfiles(social)} showEbooks={ebooksOpen} />
         </NextIntlClientProvider>
       </body>
     </html>

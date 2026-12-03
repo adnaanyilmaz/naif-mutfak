@@ -18,3 +18,6 @@ export const socialLinksInputSchema = z.object({
 });
 
 export type SocialLinksInput = z.infer<typeof socialLinksInputSchema>;
+
+/** Stored shape of `site_settings` key `store`. */
+export const storeSettingsSchema = z.object({ ebooksEnabled: z.boolean() });

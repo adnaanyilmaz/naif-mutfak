@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { createFakeProductsRepo } from '@/test/fakes';
+import { describe, expect, it , vi } from 'vitest';
 import type { ProductRecord } from '@/repositories/products';
 import { sampleVariants } from '@/test/fakes';
-import { formatPrice, toEbookView } from './catalog.service';
+import { formatPrice, toEbookView, getEbook, getEbooksBySlugs, listEbooks } from './catalog.service';
 
 const product: ProductRecord = {
   id: 'p1',
@@ -41,5 +42,24 @@ describe('edition fallback', () => {
 
   it('hides products without any sellable variant', () => {
     expect(toEbookView({ ...product, variants: [] }, 'tr', '')).toBeNull();
+  });
+});
+
+describe('closed e-book store', () => {
+  const deps = () => {
+    const products = { listActive: vi.fn(async () => []), findActiveBySlugs: vi.fn(async () => []) };
+    return {
+      products,
+      deps: { products: { ...createFakeProductsRepo(), ...products }, mediaBaseUrl: 'https://media.example', ebooksEnabled: async () => false },
+    };
+  };
+
+  it('exposes no e-book anywhere and does not query products', async () => {
+    const { deps: d, products } = deps();
+    expect(await listEbooks(d, 'tr')).toEqual([]);
+    expect(await getEbook(d, 'tr', 'baking-at-home')).toBeNull();
+    expect(await getEbooksBySlugs(d, 'tr', ['baking-at-home'])).toEqual({});
+    expect(products.listActive).not.toHaveBeenCalled();
+    expect(products.findActiveBySlugs).not.toHaveBeenCalled();
   });
 });

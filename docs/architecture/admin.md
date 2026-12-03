@@ -194,3 +194,7 @@ Source: D1 only (`orders`, `webhook_events`, `subscribers`). All queries in `rep
 Exports: CSV download (`text/csv`, streamed) of the current filtered table; masked unless the export action is explicitly "unmasked", which is audited. No write actions on analytics pages; refunds and customer changes are performed in the MoR dashboard.
 
 Charts: server-rendered SVG components using the design tokens (no client charting library for v1).
+
+## 5. E-book store switch
+
+`site_settings` key `store` (`{ ebooksEnabled }`), toggled on `/admin/products` and audited. Missing or malformed row = closed. While closed the catalog service returns no e-book (nav links, pages, home block, article callouts) and `startCheckout` refuses; webhooks and downloads for existing orders keep working.

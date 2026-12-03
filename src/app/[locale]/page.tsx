@@ -12,6 +12,7 @@ import { contentDeps } from '@/services/container';
 import { listPosts } from '@/services/content/posts.service';
 import { buildOrganizationJsonLd } from '@/services/seo/organization-jsonld';
 import { loadSocialLinks } from './_server/social';
+import { loadEbookStoreOpen } from './_server/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,12 @@ export default async function HomePage({ params }: HomePageProps) {
   const [t, m] = await Promise.all([getTranslations({ locale, namespace: 'Home' }), getTranslations({ locale, namespace: 'Metadata' })]);
 
   const deps = contentDeps();
-  const [posts, ebooks, social] = await Promise.all([listPosts(deps, locale, { limit: 9 }), listEbooks(deps, locale), loadSocialLinks()]);
+  const [posts, ebooks, social, ebooksOpen] = await Promise.all([
+    listPosts(deps, locale, { limit: 9 }),
+    listEbooks(deps, locale),
+    loadSocialLinks(),
+    loadEbookStoreOpen(),
+  ]);
   const organizationJsonLd = buildOrganizationJsonLd({ name: m('siteName'), siteUrl: deps.siteUrl, links: social });
   const [lead, ...latest] = posts;
   const featuredEbook = ebooks[0];
@@ -60,12 +66,14 @@ export default async function HomePage({ params }: HomePageProps) {
               {t('cta')}
               <Arrow />
             </Link>
-            <Link
-              href="/ebooks"
-              className="inline-flex min-h-12 items-center rounded-pill border border-edge bg-paper px-6 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
-            >
-              {t('ctaSecondary')}
-            </Link>
+            {ebooksOpen && (
+              <Link
+                href="/ebooks"
+                className="inline-flex min-h-12 items-center rounded-pill border border-edge bg-paper px-6 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
+              >
+                {t('ctaSecondary')}
+              </Link>
+            )}
           </div>
         </div>
         {lead && (

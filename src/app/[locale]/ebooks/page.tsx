@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listEbooks } from '@/services/catalog/catalog.service';
 import { contentDeps } from '@/services/container';
+import { loadEbookStoreOpen } from '../_server/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,7 @@ export default async function EbooksPage({ params }: EbooksPageProps) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  if (!(await loadEbookStoreOpen())) notFound();
   const t = await getTranslations({ locale, namespace: 'Ebooks' });
   const ebooks = await listEbooks(contentDeps(), locale);
 

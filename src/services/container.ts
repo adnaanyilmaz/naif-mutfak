@@ -29,6 +29,7 @@ import type { DevMediaDeps } from './media/dev-media.service';
 import type { ContentDeps } from './content/posts.service';
 import type { SubscribeDeps } from './newsletter/subscribe.service';
 import type { SocialDeps } from './settings/social.service';
+import { isEbookStoreOpen, type StoreSettingsDeps } from './settings/store.service';
 import type { CheckoutDeps } from './payments/checkout.service';
 import type { RedeemDeps } from './payments/delivery.service';
 import { createLemonSqueezyProvider } from './payments/lemonsqueezy';
@@ -41,6 +42,12 @@ import type { WebhookDeps } from './payments/webhook.service';
 const now = () => new Date();
 const newId = () => crypto.randomUUID();
 
+export function storeSettingsDeps(): StoreSettingsDeps {
+  return { settings: createSiteSettingsRepo(getDb()) };
+}
+
+const ebooksEnabled = () => isEbookStoreOpen(storeSettingsDeps());
+
 export function contentDeps(): ContentDeps {
   const db = getDb();
   const env = getEnv();
@@ -49,6 +56,7 @@ export function contentDeps(): ContentDeps {
     products: createProductsRepo(db),
     siteUrl: env.SITE_URL,
     mediaBaseUrl: env.MEDIA_PUBLIC_URL,
+    ebooksEnabled,
   };
 }
 
@@ -105,6 +113,7 @@ export function checkoutDeps(): CheckoutDeps {
     siteUrl: env.SITE_URL,
     now,
     newId,
+    ebooksEnabled,
     limiter: getCheckoutLimiter(),
   };
 }

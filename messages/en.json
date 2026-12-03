@@ -138,6 +138,15 @@
     "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
   },
   "Admin": {
+    "store": {
+      "title": "E-book sales on the site",
+      "open": "Active",
+      "closed": "Inactive",
+      "openHint": "E-books are visible on the site and can be bought.",
+      "closedHint": "The e-book menu, pages, callouts and checkout are off. You can keep preparing products here; earlier buyers can still download.",
+      "activate": "Activate",
+      "deactivate": "Deactivate"
+    },
     "meta": {
       "title": "Naif Mutfak · Admin"
     },

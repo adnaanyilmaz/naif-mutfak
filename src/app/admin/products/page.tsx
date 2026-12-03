@@ -1,17 +1,21 @@
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { AdminPageHeader, EmptyState, StatusBadge, primaryButton } from '@/components/admin/AdminPage';
+import { EbookStoreSwitch } from '@/components/admin/EbookStoreSwitch';
 import { AlertIcon, PlusIcon } from '@/components/admin/icons';
 import { ADMIN_LOCALE } from '@/i18n/config';
 import { listAdminProducts } from '@/services/admin/products-admin.service';
-import { adminProductsDeps } from '@/services/container';
+import { adminProductsDeps, storeSettingsDeps } from '@/services/container';
+import { isEbookStoreOpen } from '@/services/settings/store.service';
 import { requireAdmin } from '../_server/require-admin';
 import { createProductAction } from './actions';
+import { setEbookStoreOpenAction } from './store-actions';
 
 export default async function AdminProductsPage() {
   await requireAdmin();
-  const [products, t, format] = await Promise.all([
+  const [products, storeOpen, t, format] = await Promise.all([
     listAdminProducts(adminProductsDeps()),
+    isEbookStoreOpen(storeSettingsDeps()),
     getTranslations({ locale: ADMIN_LOCALE, namespace: 'Admin' }),
     getFormatter({ locale: ADMIN_LOCALE }),
   ]);
@@ -27,6 +31,7 @@ export default async function AdminProductsPage() {
   return (
     <div className="mx-auto max-w-wide space-y-6">
       <AdminPageHeader title={t('products.title')} subtitle={t('products.subtitle')} actions={newButton} />
+      <EbookStoreSwitch open={storeOpen} action={setEbookStoreOpenAction} />
       {products.length === 0 ? (
         <EmptyState title={t('products.emptyTitle')} body={t('products.emptyBody')} action={newButton} />
       ) : (

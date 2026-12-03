@@ -129,6 +129,27 @@ describe('local test checkout', () => {
   });
 });
 
+describe('closed e-book store', () => {
+  it('refuses checkout without creating an order', async () => {
+    const fake = createFakeOrdersRepo();
+    const result = await startCheckout(
+      {
+        orders: fake.repo,
+        products: createFakeProductsRepo(),
+        provider: createLemonSqueezyProvider({ webhookSecret: LS_SECRET }),
+        secret: SECRET,
+        siteUrl: 'https://naifmutfak.com',
+        now: () => NOW,
+        newId: fakeId,
+        ebooksEnabled: async () => false,
+      },
+      { variantId: VARIANT_EN, locale: 'en' },
+    );
+    expect(result).toEqual({ ok: false, status: 404, error: 'variant_unavailable' });
+    expect(fake.orders.size).toBe(0);
+  });
+});
+
 describe('rate limits', () => {
   const deny = { allow: async () => false };
 
@@ -143,6 +164,7 @@ describe('rate limits', () => {
         siteUrl: 'https://naifmutfak.com',
         now: () => NOW,
         newId: fakeId,
+        ebooksEnabled: async () => true,
         limiter: deny,
       },
       { variantId: VARIANT_EN, locale: 'en' },

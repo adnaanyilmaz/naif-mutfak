@@ -9,7 +9,7 @@ import type { SocialPlatform } from '@/services/settings/social-links';
 import { Logo } from './Logo';
 import { SocialIcon } from './SocialIcons';
 
-export async function SiteFooter({ profiles }: { profiles: { platform: SocialPlatform; url: string }[] }) {
+export async function SiteFooter({ profiles, showEbooks }: { profiles: { platform: SocialPlatform; url: string }[]; showEbooks: boolean }) {
   const requested = await getLocale();
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale;
   const [t, n, h, b, label] = await Promise.all([
@@ -74,11 +74,13 @@ export async function SiteFooter({ profiles }: { profiles: { platform: SocialPla
                     {h('recipes')}
                   </Link>
                 </li>
-                <li>
-                  <Link href="/ebooks" className={link}>
-                    {h('ebooks')}
-                  </Link>
-                </li>
+                {showEbooks && (
+                  <li>
+                    <Link href="/ebooks" className={link}>
+                      {h('ebooks')}
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link href="/about" className={link}>
                     {h('about')}

@@ -12,6 +12,8 @@ export interface CheckoutDeps {
   siteUrl: string;
   now: () => Date;
   newId: () => string;
+  /** Admin switch: no new checkouts while the store is closed (existing orders stay downloadable). */
+  ebooksEnabled: () => Promise<boolean>;
   /** CHECKOUT_LIMITER keyed on a hashed client IP (payments.md §1). */
   limiter?: { allow(key: string): Promise<boolean> };
 }
@@ -29,6 +31,7 @@ export async function startCheckout(
   if (deps.limiter && opts.clientKey && !(await deps.limiter.allow(opts.clientKey))) {
     return { ok: false, status: 429, error: 'rate_limited' };
   }
+  if (!(await deps.ebooksEnabled())) return { ok: false, status: 404, error: 'variant_unavailable' };
   const variant = await deps.products.findVariantForCheckout(input.variantId);
   if (!variant || !variant.isActive || variant.productStatus !== 'active') {
     return { ok: false, status: 404, error: 'variant_unavailable' };

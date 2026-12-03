@@ -7,6 +7,8 @@ import type { Currency, Locale } from '@/validators/content';
 export interface CatalogDeps {
   products: ProductsRepo;
   mediaBaseUrl: string;
+  /** Admin switch: while false the storefront exposes no e-book at all. */
+  ebooksEnabled: () => Promise<boolean>;
 }
 
 export interface Price {
@@ -78,10 +80,12 @@ function toViews(records: ProductRecord[], locale: Locale, mediaBaseUrl: string)
 }
 
 export async function listEbooks(deps: CatalogDeps, locale: Locale): Promise<EbookView[]> {
+  if (!(await deps.ebooksEnabled())) return [];
   return toViews(await deps.products.listActive(locale), locale, deps.mediaBaseUrl);
 }
 
 export async function getEbook(deps: CatalogDeps, locale: Locale, slug: string): Promise<EbookView | null> {
+  if (!(await deps.ebooksEnabled())) return null;
   const [view] = toViews(await deps.products.findActiveBySlugs(locale, [slug]), locale, deps.mediaBaseUrl);
   return view ?? null;
 }
@@ -91,6 +95,7 @@ export async function getEbooksBySlugs(
   locale: Locale,
   slugs: readonly string[],
 ): Promise<Record<string, EbookView>> {
+  if (slugs.length === 0 || !(await deps.ebooksEnabled())) return {};
   const views = toViews(await deps.products.findActiveBySlugs(locale, slugs), locale, deps.mediaBaseUrl);
   return Object.fromEntries(views.map((v) => [v.slug, v]));
 }

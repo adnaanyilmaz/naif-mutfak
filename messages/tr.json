@@ -138,6 +138,15 @@
     "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
+    "store": {
+      "title": "Sitede e-kitap satışı",
+      "open": "Aktif",
+      "closed": "Pasif",
+      "openHint": "E-kitaplar sitede görünüyor ve satın alınabiliyor.",
+      "closedHint": "E-kitap menüsü, sayfaları, tanıtım kutuları ve satın alma kapalı. Ürünleriniz burada hazırlanmaya devam eder; daha önce satın alanlar indirebilir.",
+      "activate": "Aktif yap",
+      "deactivate": "Pasif yap"
+    },
     "meta": {
       "title": "Naif Mutfak · Yönetim"
     },

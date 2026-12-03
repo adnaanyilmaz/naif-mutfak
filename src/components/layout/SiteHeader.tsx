@@ -9,9 +9,9 @@ const NAV = [
   { href: '/about', key: 'about' },
 ] as const;
 
-export async function SiteHeader() {
+export async function SiteHeader({ showEbooks }: { showEbooks: boolean }) {
   const t = await getTranslations('Header');
-  const links = NAV.map((item) => (
+  const links = NAV.filter((item) => showEbooks || item.key !== 'ebooks').map((item) => (
     <li key={item.key}>
       <Link
         href={item.href}

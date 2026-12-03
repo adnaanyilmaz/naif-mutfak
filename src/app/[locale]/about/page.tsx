@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { Logo } from '@/components/layout/Logo';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
+import { loadEbookStoreOpen } from '../_server/store';
 
 interface AboutPageProps {
   params: Promise<{ locale: string }>;
@@ -31,7 +32,8 @@ export default async function AboutPage({ params }: AboutPageProps) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: 'About' });
+  const [t, ebooksOpen] = await Promise.all([getTranslations({ locale, namespace: 'About' }), loadEbookStoreOpen()]);
+  const features = (['featureRecipes', 'featureEbooks', 'featureNewsletter'] as const).filter((k) => ebooksOpen || k !== 'featureEbooks');
 
   return (
     <div className="pb-16 md:pb-24">
@@ -99,7 +101,7 @@ export default async function AboutPage({ params }: AboutPageProps) {
             {t('featuresTitle')}
           </h2>
           <ul className="space-y-3">
-            {(['featureRecipes', 'featureEbooks', 'featureNewsletter'] as const).map((k) => (
+            {features.map((k) => (
               <li key={k} className="flex items-start gap-3 rounded-2xl bg-paper p-4">
                 <span aria-hidden className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-terracotta text-on-accent">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="size-3.5">
@@ -126,12 +128,14 @@ export default async function AboutPage({ params }: AboutPageProps) {
               →
             </span>
           </Link>
-          <Link
-            href="/ebooks"
-            className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-paper px-6 text-ui font-semibold transition-colors hover:border-charcoal"
-          >
-            {t('ctaEbooks')}
-          </Link>
+          {ebooksOpen && (
+            <Link
+              href="/ebooks"
+              className="inline-flex min-h-12 items-center rounded-pill border border-hairline bg-paper px-6 text-ui font-semibold transition-colors hover:border-charcoal"
+            >
+              {t('ctaEbooks')}
+            </Link>
+          )}
         </div>
       </section>
     </div>
