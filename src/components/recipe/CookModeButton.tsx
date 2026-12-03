@@ -49,7 +49,7 @@ export function CookModeButton() {
   return (
     <div
       className={`mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border p-3 ps-4 transition-colors duration-200 ease-editorial print:hidden ${
-        on ? 'border-olive bg-olive-tint' : 'border-hairline'
+        on ? 'border-olive bg-olive-tint' : 'border-transparent bg-terracotta-tint'
       }`}
     >
       <button
@@ -66,7 +66,7 @@ export function CookModeButton() {
         <span aria-hidden>☀</span>
         {t('cookMode')}
         {/* Track + knob: the knob slides with transform only (DESIGN.md › Motion). */}
-        <span aria-hidden className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-pill transition-colors duration-200 ${on ? 'bg-olive' : 'bg-hairline'}`}>
+        <span aria-hidden className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-pill transition-colors duration-200 ${on ? 'bg-olive' : 'bg-edge'}`}>
           <span
             className={`absolute start-1 size-5 rounded-full bg-paper shadow-card transition-transform duration-200 ease-editorial ${on ? 'translate-x-5 rtl:-translate-x-5' : ''}`}
           />
