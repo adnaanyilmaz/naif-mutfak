@@ -1,105 +1,45 @@
-// Admin authentication (admin.md §1). Cloudflare Access is the edge gate; this re-verifies the
-// Access JWT in the Worker so a misconfigured policy or renamed route cannot expose `/admin`.
-import { jwtVerify, type JWTVerifyGetKey } from 'jose';
-import { z } from 'zod';
+// Admin identity from the session cookie (admin.md §1). requireAdmin() calls this on every admin
+// page, Server Action and /api/admin handler; the middleware only fast-rejects requests without a cookie.
+import { sha256Hex } from '@/lib/cloudflare/crypto';
+import type { AdminAccountsRepo } from '@/repositories/admin-accounts';
+import type { AdminRole } from '@/validators/admin/account';
+
+export const ADMIN_SESSION_COOKIE = 'nm_admin';
 
 export interface AdminIdentity {
-  email: string;
+  /** admin_users.id */
   sub: string;
-  via: 'access' | 'dev';
+  email: string;
+  role: AdminRole;
 }
-
-export interface AdminAuthConfig {
-  environment: 'development' | 'preview' | 'production';
-  teamDomain: string | undefined;
-  audience: string | undefined;
-  adminEmails: readonly string[];
-  devEmail: string | undefined;
-}
-
-export interface AdminAuthDeps {
-  config: AdminAuthConfig;
-  /** JWKS resolver for an Access issuer (remote + cached in production, local set in tests). */
-  getKey: (issuer: string) => JWTVerifyGetKey;
-}
-
-export interface AdminRequest {
-  /** `Cf-Access-Jwt-Assertion` header injected by Access. */
-  jwtHeader: string | null;
-  /** `CF_Authorization` cookie (fallback). */
-  cookieToken: string | null;
-  host: string | null;
-}
-
-export type AdminAuthFailure = 'missing_token' | 'access_not_configured' | 'invalid_token' | 'invalid_claims';
 
 export class AdminUnauthorizedError extends Error {
-  readonly reason: AdminAuthFailure;
-
-  constructor(reason: AdminAuthFailure) {
-    super(`Admin authentication failed: ${reason}`);
+  constructor() {
+    super('Admin session missing or expired');
     this.name = 'AdminUnauthorizedError';
-    this.reason = reason;
   }
 }
 
 export class AdminForbiddenError extends Error {
   constructor() {
-    super('Not an allowlisted admin');
+    super('Not allowed for this admin');
     this.name = 'AdminForbiddenError';
   }
 }
 
-const accessClaimsSchema = z.object({
-  email: z.email(),
-  sub: z.string().min(1),
-  exp: z.number(),
-  iat: z.number(),
-});
-
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** Host header without port; `[::1]:3000` → `[::1]`. */
-export function isLocalHost(host: string | null): boolean {
-  if (!host) return false;
-  const name = host.startsWith('[') ? host.slice(0, host.indexOf(']') + 1) : (host.split(':')[0] ?? '');
-  return LOCAL_HOSTS.has(name.toLowerCase());
+export interface AdminAuthDeps {
+  accounts: Pick<AdminAccountsRepo, 'findSession'>;
+  now: () => Date;
 }
 
-function devIdentity(req: AdminRequest, config: AdminAuthConfig): AdminIdentity | null {
-  if (config.environment !== 'development' || !config.devEmail || !isLocalHost(req.host)) return null;
-  return { email: config.devEmail, sub: 'dev', via: 'dev' };
+export async function authenticateAdmin(token: string | null | undefined, deps: AdminAuthDeps): Promise<AdminIdentity> {
+  if (!token || token.length > 200) throw new AdminUnauthorizedError();
+  const found = await deps.accounts.findSession(await sha256Hex(token), deps.now());
+  if (!found) throw new AdminUnauthorizedError();
+  return { sub: found.user.id, email: found.user.email, role: found.user.role };
 }
 
-export async function authenticateAdmin(req: AdminRequest, deps: AdminAuthDeps): Promise<AdminIdentity> {
-  const { config } = deps;
-  const token = req.jwtHeader || req.cookieToken;
-  if (!token) {
-    const dev = devIdentity(req, config);
-    if (dev) return dev;
-    throw new AdminUnauthorizedError('missing_token');
-  }
-  if (!config.teamDomain || !config.audience) {
-    const dev = devIdentity(req, config);
-    if (dev) return dev;
-    throw new AdminUnauthorizedError('access_not_configured');
-  }
-
-  const issuer = `https://${config.teamDomain}`;
-  let payload: unknown;
-  try {
-    ({ payload } = await jwtVerify(token, deps.getKey(issuer), {
-      issuer,
-      audience: config.audience,
-      algorithms: ['RS256'],
-    }));
-  } catch {
-    throw new AdminUnauthorizedError('invalid_token');
-  }
-
-  const claims = accessClaimsSchema.safeParse(payload);
-  if (!claims.success) throw new AdminUnauthorizedError('invalid_claims');
-  const email = claims.data.email.toLowerCase();
-  if (!config.adminEmails.includes(email)) throw new AdminForbiddenError();
-  return { email, sub: claims.data.sub, via: 'access' };
+/** Admin management (add/remove admins) is owner-only. */
+export function assertOwner(admin: AdminIdentity): void {
+  if (admin.role !== 'owner') throw new AdminForbiddenError();
 }

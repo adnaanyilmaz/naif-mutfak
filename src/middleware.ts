@@ -9,17 +9,22 @@ function isAdminPath(pathname: string): boolean {
   return pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin/');
 }
 
-// Fast reject only: no Access token and not local development → 403. The security boundary is
-// requireAdmin() (full JWT verification) in the admin layout, every Server Action and /api/admin handler.
+// Fast path only: no session cookie → sign-in page (pages) or 401 (API). The security boundary is
+// requireAdmin() (session lookup in D1) in the admin layout, every Server Action and /api/admin handler.
+const SESSION_COOKIE = 'nm_admin';
+
 function adminGate(req: NextRequest): NextResponse {
-  const hasToken = req.headers.has('cf-access-jwt-assertion') || req.cookies.has('CF_Authorization');
-  const localDev = process.env.NODE_ENV === 'development' && ['localhost', '127.0.0.1'].includes(req.nextUrl.hostname);
-  if (hasToken || localDev) {
+  if (req.cookies.has(SESSION_COOKIE)) {
     const res = NextResponse.next();
     res.headers.set('x-robots-tag', 'noindex, nofollow');
     return res;
   }
-  return new NextResponse('Forbidden', { status: 403 });
+  if (req.nextUrl.pathname.startsWith('/api/admin/')) {
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401, headers: { 'cache-control': 'no-store' } });
+  }
+  const login = new URL('/admin-giris', req.url);
+  login.searchParams.set('next', req.nextUrl.pathname + req.nextUrl.search);
+  return NextResponse.redirect(login);
 }
 
 export default function middleware(req: NextRequest) {

@@ -24,6 +24,10 @@ export function getCommentLimiter(): Limiter {
   return wrap(getBindings().COMMENT_LIMITER);
 }
 
+export function getLoginLimiter(): Limiter {
+  return wrap(getBindings().LOGIN_LIMITER);
+}
+
 export function getDownloadLimiter(): Limiter {
   return wrap(getBindings().DOWNLOAD_LIMITER);
 }

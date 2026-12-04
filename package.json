@@ -16,6 +16,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply naif-mutfak-db --local",
     "db:seed": "npm run db:migrate:local && node scripts/seed.ts",
+    "admin:password": "node scripts/admin-password.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
@@ -25,7 +26,6 @@
     "aws4fetch": "1.0.20",
     "drizzle-orm": "0.45.4",
     "hast-util-to-jsx-runtime": "2.3.7",
-    "jose": "6.2.17",
     "next": "16.4.6",
     "next-intl": "4.15.1",
     "react": "19.3.1",

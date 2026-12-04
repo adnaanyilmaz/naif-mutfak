@@ -15,7 +15,7 @@ import { activationIssues, deleteProduct, saveProduct } from './products-admin.s
 import { createUploadIntent, finalizeUpload, isDevUploadKey, type UploadDeps } from './upload.service';
 import { isKeyForKind, sniffType } from './upload-policy';
 
-const admin: AdminIdentity = { email: 'chef@naifmutfak.com', sub: 's', via: 'access' };
+const admin: AdminIdentity = { email: 'chef@naifmutfak.com', sub: 's', role: 'owner' };
 const POST = '11111111-1111-4111-8111-111111111111';
 const PRODUCT = '22222222-2222-4222-8222-222222222222';
 const VARIANT = '33333333-3333-4333-8333-333333333333';

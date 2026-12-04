@@ -18,7 +18,7 @@ Next.js App Router, [OpenNext](https://opennext.js.org/cloudflare) aracılığı
 - HMAC imzalı ve idempotent webhook'lar; satın alınan PDF kısa ömürlü imzalı bağlantıyla özel R2 kovasından aktarılır.
 
 **Yönetim paneli (`/admin`)**
-- Cloudflare Access ile korunur; Access JWT'si Worker içinde de doğrulanır, e-posta izin listesi uygulanır.
+- Site sahibi e-posta + şifreyle, panelden eklenen yöneticiler e-postaya gelen tek kullanımlık kodla girer; oturumlar D1'de tutulur.
 - Çok dilli yazı düzenleyici:
   - Sekmeli veya yan yana dil görünümü.
   - Yapılandırılmış malzeme ve adımlar, "yapıyı TR'den kopyala".
@@ -56,8 +56,12 @@ Yerelde en az şunlar gerekir:
 |---|---|
 | `DOWNLOAD_SIGNING_SECRET` | İndirme bağlantıları için en az 32 karakter (`openssl rand -hex 32`) |
 | `LEMONSQUEEZY_WEBHOOK_SECRET` | Aktif sağlayıcının webhook gizli anahtarı |
-| `ADMIN_EMAILS` | Virgülle ayrılmış yönetici e-postaları |
-| `ADMIN_DEV_EMAIL` | **Yalnızca yerel:** `localhost` üzerinde Access olmadan yönetim paneline giriş |
+
+İlk yöneticiyi (site sahibi) oluşturun; şifre ekranda gösterilmeden sorulur. Lokalde giriş kodları ve şifre yenileme bağlantıları geliştirme sunucusunun konsoluna yazılır:
+
+```bash
+npm run admin:password -- --email siz@ornek.com
+```
 
 Veritabanını oluşturup örnek içerik yükleyin (2 tarif × 3 dil, 1 e-kitap × 3 baskı):
 
@@ -132,16 +136,14 @@ Bağımlılık yönü tek yönlüdür: `app` → `services` → `repositories` �
    ```
 3. Gizli değişkenleri tanımlayın (`npx wrangler secret put <AD>`):
    - Ödeme: `DOWNLOAD_SIGNING_SECRET`, aktif sağlayıcının webhook/API anahtarları
-   - Yönetim: `ADMIN_EMAILS`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`
    - Yüklemeler: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (yalnızca iki kovaya yetkili token)
-4. Cloudflare Access'te `/admin*` ve `/api/admin*` için bir uygulama ve e-posta politikası oluşturun.
+4. Site sahibini canlı veritabanında oluşturun: `npm run admin:password -- --email siz@ornek.com --remote`. Şifre yenileme ve giriş kodları için alan adını Cloudflare Email Sending'e ekleyin ve `wrangler.jsonc` içindeki `EMAIL_FROM` adresini güncelleyin (ücretsiz planda yalnızca doğrulanmış adreslere gönderilir).
 5. R2 kovalarına CORS kuralını ekleyin (`PUT`, site kaynağı; ayrıntılar `docs/architecture/admin.md` §3).
 6. Yayınlayın:
    ```bash
    npm run deploy
    ```
 
-`ADMIN_DEV_EMAIL` üretimde **tanımlanmamalıdır**; tanımlıysa yapılandırma doğrulaması başarısız olur.
 
 ## Bilinen eksikler
 

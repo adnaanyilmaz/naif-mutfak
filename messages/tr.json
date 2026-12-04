@@ -250,6 +250,89 @@
     "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
+    "login": {
+      "metaTitle": "Yönetim girişi",
+      "title": "Yönetim paneline giriş",
+      "email": "E-posta",
+      "password": "Şifre",
+      "signIn": "Giriş yap",
+      "wait": "Lütfen bekleyin…",
+      "useCode": "E-posta koduyla giriş",
+      "usePassword": "Şifreyle giriş",
+      "forgot": "Şifremi unuttum",
+      "codeTitle": "Kodla giriş",
+      "codeIntro": "E-postanızı yazın; yöneticiyseniz size 6 haneli bir giriş kodu gönderelim.",
+      "sendCode": "Kod gönder",
+      "codeSent": "Bu adres bir yöneticiye aitse 6 haneli kod gönderildi. Kod 10 dakika geçerlidir.",
+      "code": "Giriş kodu",
+      "codeHelp": "Kod gelmediyse spam klasörüne bakın ya da bir dakika sonra yeniden isteyin.",
+      "resetTitle": "Şifre yenileme",
+      "resetIntro": "Şifreyle giriş yapan hesabın e-postasını yazın; yenileme bağlantısı gönderelim.",
+      "sendReset": "Bağlantı gönder",
+      "resetSent": "Bu adres kayıtlıysa yenileme bağlantısı gönderildi. Bağlantı 30 dakika geçerlidir.",
+      "backToSignIn": "Girişe dön",
+      "newPasswordTitle": "Yeni şifre",
+      "newPassword": "Yeni şifre",
+      "confirmPassword": "Yeni şifre (tekrar)",
+      "passwordRule": "En az 12 karakter. Uzun bir cümle hatırlaması kolay ve güvenlidir.",
+      "savePassword": "Şifreyi kaydet",
+      "passwordChanged": "Şifreniz güncellendi. Yeni şifrenizle giriş yapın.",
+      "errors": {
+        "invalid": "E-posta, şifre veya kod hatalı.",
+        "locked": "Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.",
+        "rate_limited": "Çok fazla deneme yapıldı. Bir dakika sonra tekrar deneyin.",
+        "input": "Lütfen geçerli bir e-posta adresi girin.",
+        "mismatch": "Şifreler aynı değil.",
+        "expired": "Bağlantı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin."
+      }
+    },
+    "account": {
+      "title": "Hesabım",
+      "passwordTitle": "Şifre",
+      "passwordHint": "Şifre değişince tüm cihazlardaki oturumlar kapanır ve yeniden giriş yaparsınız.",
+      "current": "Mevcut şifre",
+      "newPassword": "Yeni şifre",
+      "confirm": "Yeni şifre (tekrar)",
+      "passwordRule": "En az 12 karakter.",
+      "savePassword": "Şifreyi değiştir",
+      "codeTitle": "Giriş yöntemi",
+      "codeBody": "Hesabınızda şifre yok: her girişte e-postanıza tek kullanımlık bir kod gönderilir.",
+      "sessionsTitle": "Oturumlar",
+      "sessionsHint": "Bilgisayar veya telefon kaybolduysa tüm cihazlardaki oturumlarınızı kapatın.",
+      "signOutEverywhere": "Tüm cihazlardan çıkış yap",
+      "errors": {
+        "invalid_current": "Mevcut şifre hatalı.",
+        "mismatch": "Yeni şifreler aynı değil.",
+        "input": "Yeni şifre en az 12 karakter olmalı.",
+        "not_allowed": "Bu hesapta şifre kullanılmıyor.",
+        "exists": "Bu e-posta zaten kayıtlı."
+      }
+    },
+    "admins": {
+      "title": "Yöneticiler",
+      "subtitle": "Eklenen yöneticiler her şeyi yönetebilir; yalnızca yönetici ekleyip çıkarmak site sahibine aittir.",
+      "addTitle": "Yönetici ekle",
+      "addHint": "Eklenen kişi şifre kullanmaz; her girişte e-postasına kod gider. Ücretsiz Cloudflare planında adresin Cloudflare panelinde doğrulanmış olması gerekir.",
+      "email": "E-posta",
+      "add": "Ekle",
+      "added": "Yönetici eklendi ve davet e-postası gönderildi.",
+      "addedNoMail": "Yönetici eklendi ama e-posta gönderilemedi. Adres Cloudflare'de doğrulanmamış olabilir; kişi yine de /admin-giris/kod sayfasından kod isteyebilir.",
+      "listTitle": "Hesaplar",
+      "roles": {
+        "owner": "Site sahibi",
+        "admin": "Yönetici"
+      },
+      "lastLogin": "Son giriş: {date}",
+      "neverLoggedIn": "Henüz giriş yapmadı",
+      "remove": "Kaldır",
+      "errors": {
+        "input": "Lütfen geçerli bir e-posta adresi girin.",
+        "exists": "Bu e-posta zaten yönetici.",
+        "not_allowed": "Bu işlem yalnızca site sahibine açık.",
+        "invalid_current": "",
+        "mismatch": ""
+      }
+    },
     "comments": {
       "title": "Yorumlar",
       "subtitle": "Ziyaretçi yorumları onaylanana kadar sitede görünmez.",
@@ -354,6 +437,9 @@
       "title": "Naif Mutfak · Yönetim"
     },
     "nav": {
+      "admins": "Yöneticiler",
+      "account": "Hesabım",
+      "signOut": "Çıkış yap",
       "comments": "Yorumlar",
       "author": "Yazar",
       "recipePage": "Tarif sayfası",

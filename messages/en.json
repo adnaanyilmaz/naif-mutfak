@@ -250,6 +250,89 @@
     "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
   },
   "Admin": {
+    "login": {
+      "metaTitle": "Admin sign-in",
+      "title": "Sign in to the admin panel",
+      "email": "Email",
+      "password": "Password",
+      "signIn": "Sign in",
+      "wait": "Please wait…",
+      "useCode": "Sign in with an email code",
+      "usePassword": "Sign in with password",
+      "forgot": "Forgot password",
+      "codeTitle": "Sign in with a code",
+      "codeIntro": "Enter your email; if you are an admin we will send a 6-digit code.",
+      "sendCode": "Send code",
+      "codeSent": "If this address belongs to an admin, a 6-digit code was sent. It is valid for 10 minutes.",
+      "code": "Sign-in code",
+      "codeHelp": "No code? Check spam or ask again in a minute.",
+      "resetTitle": "Reset password",
+      "resetIntro": "Enter the email of the password account; we will send a reset link.",
+      "sendReset": "Send link",
+      "resetSent": "If this address is registered, a reset link was sent. It is valid for 30 minutes.",
+      "backToSignIn": "Back to sign-in",
+      "newPasswordTitle": "New password",
+      "newPassword": "New password",
+      "confirmPassword": "Repeat new password",
+      "passwordRule": "At least 12 characters.",
+      "savePassword": "Save password",
+      "passwordChanged": "Password updated. Sign in with your new password.",
+      "errors": {
+        "invalid": "Wrong email, password or code.",
+        "locked": "Too many failed attempts. Try again in 15 minutes.",
+        "rate_limited": "Too many attempts. Try again in a minute.",
+        "input": "Please enter a valid email address.",
+        "mismatch": "Passwords do not match.",
+        "expired": "The link is invalid or expired. Ask for a new one."
+      }
+    },
+    "account": {
+      "title": "My account",
+      "passwordTitle": "Password",
+      "passwordHint": "Changing it signs out every device.",
+      "current": "Current password",
+      "newPassword": "New password",
+      "confirm": "Repeat new password",
+      "passwordRule": "At least 12 characters.",
+      "savePassword": "Change password",
+      "codeTitle": "Sign-in method",
+      "codeBody": "Your account has no password: each sign-in sends a one-time code to your email.",
+      "sessionsTitle": "Sessions",
+      "sessionsHint": "Lost a device? Sign out everywhere.",
+      "signOutEverywhere": "Sign out of all devices",
+      "errors": {
+        "invalid_current": "Current password is wrong.",
+        "mismatch": "New passwords do not match.",
+        "input": "The new password needs at least 12 characters.",
+        "not_allowed": "This account does not use a password.",
+        "exists": "This email already exists."
+      }
+    },
+    "admins": {
+      "title": "Admins",
+      "subtitle": "Added admins can manage everything; only the site owner adds or removes admins.",
+      "addTitle": "Add admin",
+      "addHint": "Added admins sign in with an emailed code. On the free Cloudflare plan the address must be verified in Cloudflare.",
+      "email": "Email",
+      "add": "Add",
+      "added": "Admin added and invited by email.",
+      "addedNoMail": "Admin added, but the email could not be sent (address may be unverified in Cloudflare).",
+      "listTitle": "Accounts",
+      "roles": {
+        "owner": "Site owner",
+        "admin": "Admin"
+      },
+      "lastLogin": "Last sign-in: {date}",
+      "neverLoggedIn": "Never signed in",
+      "remove": "Remove",
+      "errors": {
+        "input": "Please enter a valid email address.",
+        "exists": "This email is already an admin.",
+        "not_allowed": "Only the site owner can do this.",
+        "invalid_current": "",
+        "mismatch": ""
+      }
+    },
     "comments": {
       "title": "Comments",
       "subtitle": "Visitor comments stay hidden until approved.",
@@ -354,6 +437,9 @@
       "title": "Naif Mutfak · Admin"
     },
     "nav": {
+      "admins": "Admins",
+      "account": "My account",
+      "signOut": "Sign out",
       "comments": "Comments",
       "author": "Author",
       "recipePage": "Recipe page",

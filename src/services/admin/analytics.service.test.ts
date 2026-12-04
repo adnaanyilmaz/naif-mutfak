@@ -13,7 +13,7 @@ import {
 } from './analytics.service';
 
 const now = new Date('2026-11-12T15:30:00Z');
-const admin = { email: 'chef@naifmutfak.com', sub: 's', via: 'access' as const };
+const admin = { email: 'chef@naifmutfak.com', sub: 's', role: 'owner' as const };
 
 describe('resolveRange', () => {
   it('defaults to the last 30 days with daily buckets and an exclusive end', () => {

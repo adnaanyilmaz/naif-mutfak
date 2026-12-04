@@ -9,7 +9,7 @@ import type { ModelPayload } from '@/validators/admin/translation';
 import { translatePost, type PostTranslateDeps } from './post-translate.service';
 
 const POST = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-const admin: AdminIdentity = { email: 'chef@naifmutfak.com', sub: 's', via: 'access' };
+const admin: AdminIdentity = { email: 'chef@naifmutfak.com', sub: 's', role: 'owner' };
 const QUOTA = new Error('3036: You have used up your daily free allocation of 10,000 neurons.');
 const EN_BODY = '## Dough\n\nMix the flour with 500 g water.\n\n- Flour\n- Water';
 

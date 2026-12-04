@@ -247,6 +247,49 @@ export const comments = sqliteTable(
 
 /* ───────────── Admin ───────────── */
 
+/** Admin accounts: the owner signs in with a password, added admins with an emailed code. */
+export const adminUsers = sqliteTable('admin_users', {
+  id: text('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  role: text('role', { enum: ['owner', 'admin'] }).notNull().default('admin'),
+  passwordHash: text('password_hash'),
+  failedAttempts: integer('failed_attempts').notNull().default(0),
+  lockedUntil: integer('locked_until', { mode: 'timestamp' }),
+  lastLoginAt: integer('last_login_at', { mode: 'timestamp' }),
+  createdAt: createdAt(),
+});
+
+/** Signed-in browsers. Only the SHA-256 of the cookie token is stored. */
+export const adminSessions = sqliteTable(
+  'admin_sessions',
+  {
+    tokenHash: text('token_hash').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => [index('admin_sessions_user_idx').on(t.userId)],
+);
+
+/** One-time sign-in codes and password-reset tokens (hashed), one per user and purpose. */
+export const adminCodes = sqliteTable(
+  'admin_codes',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: 'cascade' }),
+    purpose: text('purpose', { enum: ['login', 'reset'] }).notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  },
+  (t) => [index('admin_codes_user_idx').on(t.userId, t.purpose), index('admin_codes_hash_idx').on(t.codeHash)],
+);
+
 /** Small site-wide settings edited in /admin, one JSON document per key (validated per key in validators/settings.ts). */
 export const siteSettings = sqliteTable('site_settings', {
   key: text('key').primaryKey(),

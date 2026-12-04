@@ -15,43 +15,29 @@ src/repositories/analytics.repo.ts  # read-only aggregate queries
 src/validators/admin/*.ts           # Zod for every action / upload payload
 ```
 
-## 1. Authentication — Cloudflare Access + JWT verification in the Worker
+## 1. Authentication — owner password, emailed codes, D1 sessions
 
-**Mechanism:** Cloudflare Access (Zero Trust) self-hosted application covering `naifmutfak.com/admin*` and `naifmutfak.com/api/admin*`. Identity via One-time PIN or Google, policy = explicit email allowlist. Access issues the `CF_Authorization` cookie and injects `Cf-Access-Jwt-Assertion` on every proxied request. **We store no passwords and run no session table.**
+No Cloudflare Access. Tables (migration 0008): `admin_users` (email, role `owner` | `admin`, PBKDF2 password hash for the owner, failure counter, lock), `admin_sessions` (SHA-256 of the cookie token, expiry), `admin_codes` (hashed one-time sign-in codes and reset tokens).
 
-The Worker independently verifies the JWT (Access can be misconfigured, routes renamed, or the Worker reached via `*.workers.dev`):
-
-```ts
-// src/services/admin/auth.service.ts
-import { createRemoteJWKSet, jwtVerify } from 'jose'; // Web Crypto based, Workers-compatible
-
-const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
-
-export async function verifyAccessJwt(token: string, env: AdminAuthEnv): Promise<AdminIdentity> {
-  const issuer = `https://${env.CF_ACCESS_TEAM_DOMAIN}`;           // <team>.cloudflareaccess.com
-  const jwks = jwksCache.get(issuer) ?? createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
-  jwksCache.set(issuer, jwks);
-  const { payload } = await jwtVerify(token, jwks, { issuer, audience: env.CF_ACCESS_AUD, algorithms: ['RS256'] });
-  const claims = accessClaimsSchema.parse(payload);                // Zod: { email, sub, exp, iat }
-  if (!env.ADMIN_EMAILS.includes(claims.email.toLowerCase())) throw new AdminForbiddenError();
-  return { email: claims.email.toLowerCase(), sub: claims.sub };
-}
-```
+| Flow | Rules |
+|---|---|
+| Owner sign-in `/admin-giris` | Email + password. PBKDF2-SHA256, 100,000 iterations (Workers maximum), per-user salt, constant-time compare. 10 failures → locked 15 min. Unknown emails run a dummy hash and get the same error. |
+| Code sign-in `/admin-giris/kod` | Any admin. 6 digits from the CSPRNG, hashed with the user id, 10 min, 5 tries, one resend per minute. Same answer whether or not the email exists. |
+| Password reset `/admin-giris/sifremi-unuttum` | Owner only. 32-byte token, SHA-256 stored, 30 min, single use; resetting ends every session and code. Page sends `Referrer-Policy: no-referrer`. |
+| Session | Cookie `nm_admin`: HttpOnly, Secure, SameSite=Lax, 7 days. Sign out deletes the row; "sign out everywhere" deletes all rows of the user. |
+| Rate limit | `LOGIN_LIMITER` (10/min per hashed IP) on every sign-in, code and reset request. |
+| Roles | Owner: everything + add/remove admins (`/admin/yoneticiler`, `requireOwner()`). Admin: everything else; never the owner, never themselves. |
+| Mail | `send_email` binding `EMAIL`, sender `EMAIL_FROM` (domain onboarded to Email Sending). Workers Free sends only to verified destination addresses. In development codes and links are logged to the server console. |
+| Bootstrap | `npm run admin:password -- --email … [--remote]` creates the owner or sets their password (hidden prompt or `ADMIN_PASSWORD`). |
 
 | Layer | Check |
 |---|---|
-| Edge | Cloudflare Access policy (allowlist, session 24h, require MFA-capable IdP). |
-| `middleware.ts` | Matcher `/admin/:path*`, `/api/admin/:path*` → verify JWT, 403 on failure. Fast reject only — **not** the security boundary. |
-| `requireAdmin()` | Called at the top of `admin/layout.tsx`, **every** Server Action, and **every** `/api/admin` handler. This is the boundary (middleware alone is bypassable by matcher drift). |
-| Worker config | `workers_dev: false` and `preview_urls: false` in `wrangler.jsonc` so Access cannot be sidestepped. |
+| `middleware.ts` | `/admin/*`, `/api/admin/*` without the cookie → redirect to `/admin-giris?next=…` (pages) or 401 (API). Fast path only. |
+| `requireAdmin()` | Looks the session up in D1 on the admin layout, **every** Server Action and **every** `/api/admin` handler. This is the boundary. |
 
-Env (Zod-validated): `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, `ADMIN_EMAILS` (comma list → `string[]`). Token source: `Cf-Access-Jwt-Assertion` header, falling back to `CF_Authorization` cookie.
+**CSRF:** Server Actions enforce same-origin (Next); `/api/admin/*` also requires `Origin` = site origin and JSON bodies. The `next` parameter accepts only `/admin…` paths (no open redirect).
 
-**Local dev:** Access is absent. `requireAdmin()` accepts `ADMIN_DEV_EMAIL` only when `ENVIRONMENT === 'development'` **and** the request host is `localhost`/`127.0.0.1`. Production config validation fails if `ADMIN_DEV_EMAIL` is set.
-
-**CSRF:** Server Actions enforce same-origin (`Origin` header check by Next). `/api/admin/*` handlers additionally require `Origin` = site origin and `Content-Type: application/json`.
-
-**Audit:** every mutation writes `admin_audit_log` (actor email, action, entity, minimal diff) in the same `db.batch` as the change.
+**Audit:** sign-ins, password changes, sign-out-everywhere and admin add/remove are written to `admin_audit_log` (never passwords or codes).
 
 ## 2. Multi-Language Content Editor
 

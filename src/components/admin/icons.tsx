@@ -102,3 +102,9 @@ export const UserIcon = (p: { className?: string }) => (
     <path d="M4 21a8 8 0 0 1 16 0" />
   </Icon>
 );
+export const KeyIcon = (p: { className?: string }) => (
+  <Icon {...p}>
+    <circle cx="8" cy="15" r="4" />
+    <path d="m10.8 12.2 8.2-8.2M17 6l2 2M14 9l2 2" />
+  </Icon>
+);

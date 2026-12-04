@@ -63,40 +63,6 @@ function optional<T extends z.ZodType>(schema: T) {
   return z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 }
 
-const emailListSchema = z
-  .string()
-  .transform((s) => s.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean))
-  .pipe(z.array(z.email()).min(1));
-
-/** `/admin` auth (admin.md §1). Access is mandatory outside local development. */
-export const adminEnvSchema = z
-  .object({
-    ENVIRONMENT: z.enum(['development', 'preview', 'production']),
-    SITE_URL: z.url(),
-    ADMIN_EMAILS: emailListSchema,
-    CF_ACCESS_TEAM_DOMAIN: optional(z.string().regex(/^[a-z0-9-]+\.cloudflareaccess\.com$/)),
-    CF_ACCESS_AUD: optional(z.string().min(16)),
-    ADMIN_DEV_EMAIL: optional(z.string().trim().toLowerCase().pipe(z.email())),
-  })
-  .superRefine((v, ctx) => {
-    if (v.ENVIRONMENT === 'production' && v.ADMIN_DEV_EMAIL) {
-      ctx.addIssue({ code: 'custom', path: ['ADMIN_DEV_EMAIL'], message: 'must not be set in production' });
-    }
-    if (v.ENVIRONMENT !== 'development' && (!v.CF_ACCESS_TEAM_DOMAIN || !v.CF_ACCESS_AUD)) {
-      ctx.addIssue({ code: 'custom', path: ['CF_ACCESS_AUD'], message: 'Cloudflare Access is required outside development' });
-    }
-  });
-
-export type AdminEnv = z.infer<typeof adminEnvSchema>;
-
-export function parseAdminEnv(source: Record<string, unknown>): AdminEnv {
-  const result = adminEnvSchema.safeParse(source);
-  if (!result.success) {
-    throw new EnvValidationError(result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
-  }
-  return result.data;
-}
-
 /** Presigned R2 uploads (admin.md §3). Without S3 credentials, development falls back to a local PUT route. */
 export const uploadEnvSchema = z
   .object({

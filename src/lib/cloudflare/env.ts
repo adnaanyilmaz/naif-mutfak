@@ -2,13 +2,11 @@ import { getCloudflareContext } from '@opennextjs/cloudflare';
 import {
   parseAiEnv,
   type AiEnv,
-  parseAdminEnv,
   parseEnv,
   parsePaymentEnv,
   parseUploadEnv,
   parseTurnstileEnv,
   type TurnstileEnv,
-  type AdminEnv,
   type AppEnv,
   type PaymentEnv,
   type UploadEnv,
@@ -29,11 +27,6 @@ export function getEnv(): AppEnv {
 /** Payment/delivery secrets. Throws EnvValidationError when the active provider is not configured. */
 export function getPaymentEnv(): PaymentEnv {
   return parsePaymentEnv({ ...getBindings() });
-}
-
-/** Admin auth config (Access team/audience, allowlist). */
-export function getAdminEnv(): AdminEnv {
-  return parseAdminEnv({ ...getBindings() });
 }
 
 /** R2 presign credentials and bucket names. */

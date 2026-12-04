@@ -8,7 +8,7 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // Admin is protected by Cloudflare Access on the custom domain; never expose *.workers.dev or preview URLs.
+  // Production runs on the custom domain only. Admin sign-in is built in (session cookie), see admin.md §1.
   "workers_dev": false,
   "preview_urls": false,
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "naif-mutfak" }],
@@ -29,16 +29,21 @@
   // Workers Rate Limiting (payments.md): checkout and comments keyed on a hashed client IP, downloads on the order id.
   // Workers AI (admin auto-translation, admin.md §2). Free allocation: 10,000 Neurons/day.
   "ai": { "binding": "AI" },
+  // Admin sign-in codes and password reset (Cloudflare Email Service). Free plan: verified destination addresses only.
+  "send_email": [{ "name": "EMAIL" }],
   "ratelimits": [
     { "name": "CHECKOUT_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "DOWNLOAD_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
-    { "name": "COMMENT_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }
+    { "name": "COMMENT_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LOGIN_LIMITER", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } }
   ],
   "vars": {
     "ENVIRONMENT": "development",
     "SITE_URL": "http://localhost:3000",
     "MEDIA_PUBLIC_URL": "http://localhost:3000/media",
     "PAYMENT_PROVIDER": "lemonsqueezy",
+    // Sender for admin emails; the domain must be onboarded to Email Sending.
+    "EMAIL_FROM": "noreply@naifmutfak.com",
     // R2 bucket names for presigned S3 PUTs (must match r2_buckets above).
     "R2_MEDIA_BUCKET": "naif-mutfak-media",
     "R2_EBOOKS_BUCKET": "naif-mutfak-ebooks",
@@ -49,9 +54,7 @@
   "observability": { "enabled": true },
   "env": {
     // Public site on workers.dev until a domain is bought: `npm run deploy:preview`.
-    // `/admin` and `/api/admin` MUST be behind a path-based Access self-hosted app on this hostname
-    // (Zero Trust → Access → Applications); the Worker still verifies the Access JWT itself
-    // (CF_ACCESS_TEAM_DOMAIN / CF_ACCESS_AUD secrets) and fails closed without them.
+    // Admin uses the built-in email + password / emailed-code sign-in (admin.md §1); no Access app is needed.
     // No Image Transformations here: media is served by the Worker's /media route, uploads go through /api/admin/uploads/dev.
     "preview": {
       "name": "naif-mutfak-preview",
@@ -71,10 +74,13 @@
         { "binding": "EBOOKS_PRIVATE", "bucket_name": "naif-mutfak-ebooks" }
       ],
       "ai": { "binding": "AI" },
+  // Admin sign-in codes and password reset (Cloudflare Email Service). Free plan: verified destination addresses only.
+  "send_email": [{ "name": "EMAIL" }],
       "ratelimits": [
         { "name": "CHECKOUT_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
         { "name": "DOWNLOAD_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
-    { "name": "COMMENT_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }
+    { "name": "COMMENT_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LOGIN_LIMITER", "namespace_id": "1004", "simple": { "limit": 10, "period": 60 } }
       ],
       "vars": {
         "ENVIRONMENT": "preview",
@@ -82,6 +88,7 @@
         "SITE_URL": "https://naif-mutfak-preview.naifmutfak.workers.dev",
         "MEDIA_PUBLIC_URL": "https://naif-mutfak-preview.naifmutfak.workers.dev/media",
         "PAYMENT_PROVIDER": "lemonsqueezy",
+        "EMAIL_FROM": "noreply@naifmutfak.com",
         "R2_MEDIA_BUCKET": "naif-mutfak-media",
         "R2_EBOOKS_BUCKET": "naif-mutfak-ebooks",
         "AI_TRANSLATE_MODEL": "@cf/google/gemma-4-26b-a4b-it",

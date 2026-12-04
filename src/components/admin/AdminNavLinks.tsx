@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import { BookIcon, CardIcon, ChartIcon, ChatIcon, HomeIcon, PostsIcon, ShareIcon, UserIcon, UsersIcon } from './icons';
+import { BookIcon, CardIcon, ChartIcon, ChatIcon, HomeIcon, KeyIcon, PostsIcon, ShareIcon, UserIcon, UsersIcon } from './icons';
 
 const GROUPS = [
   { key: null, items: [{ href: '/admin', key: 'overview', Icon: HomeIcon, exact: true }] },
@@ -30,11 +30,13 @@ const GROUPS = [
       { href: '/admin/social', key: 'social', Icon: ShareIcon, exact: false },
       { href: '/admin/recipe-page', key: 'recipePage', Icon: PostsIcon, exact: false },
       { href: '/admin/author', key: 'author', Icon: UserIcon, exact: false },
+      { href: '/admin/yoneticiler', key: 'admins', Icon: UsersIcon, exact: false },
+      { href: '/admin/hesabim', key: 'account', Icon: KeyIcon, exact: false },
     ],
   },
 ] as const;
 
-export function AdminNavLinks() {
+export function AdminNavLinks({ isOwner }: { isOwner: boolean }) {
   const t = useTranslations('Admin.nav');
   const pathname = usePathname();
   const isActive = (href: string, exact: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -56,7 +58,7 @@ export function AdminNavLinks() {
           {group.key ? (
             <p className="hidden px-3 pb-1 text-[0.6875rem] font-semibold tracking-wide text-muted uppercase md:block">{t(group.key)}</p>
           ) : null}
-          {group.items.map(({ href, key, Icon, exact }) => {
+          {group.items.filter((item) => isOwner || item.key !== 'admins').map(({ href, key, Icon, exact }) => {
             const active = isActive(href, exact);
             return (
               <Link

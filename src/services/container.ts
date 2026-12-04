@@ -1,12 +1,15 @@
 // Composition root: binds request-scoped Cloudflare bindings to repositories and services.
 // `app/` imports deps from here; business services stay pure and receive deps as arguments.
-import { accessJwks } from '@/lib/cloudflare/access-jwks';
 import { getDb } from '@/lib/cloudflare/db';
 import { getTextModel } from '@/lib/cloudflare/ai';
-import { getAdminEnv, getAiEnv, getBindings, getEnv, getPaymentEnv, getTurnstileEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
+import { getAiEnv, getBindings, getEnv, getPaymentEnv, getTurnstileEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
 import { verifyTurnstile } from '@/lib/cloudflare/turnstile';
 import { createCommentsRepo } from '@/repositories/comments';
-import { clientKey, getCheckoutLimiter, getCommentLimiter, getDownloadLimiter } from '@/lib/cloudflare/rate-limit';
+import { randomToken } from '@/lib/cloudflare/crypto';
+import { sendEmail } from '@/lib/cloudflare/email';
+import { clientKey, getCheckoutLimiter, getCommentLimiter, getDownloadLimiter, getLoginLimiter } from '@/lib/cloudflare/rate-limit';
+import { createAdminAccountsRepo } from '@/repositories/admin-accounts';
+import type { AccountDeps } from './admin/account.service';
 import { getPrivateEbookStore, getPublicMediaObject, getUploadStores } from '@/lib/cloudflare/r2';
 import { createDevSigner, createR2Signer } from '@/lib/cloudflare/r2-presign';
 import { createAdminPostsRepo } from '@/repositories/admin-posts';
@@ -193,16 +196,29 @@ export function deliveryDeps(): RedeemDeps {
 /* ───────────── Admin ───────────── */
 
 export function adminAuthDeps(): AdminAuthDeps {
-  const env = getAdminEnv();
+  return { accounts: createAdminAccountsRepo(getDb()), now };
+}
+
+/** Six digits from the CSPRNG (rejection sampling keeps them uniform). */
+function randomCode(): string {
+  const buf = new Uint32Array(1);
+  do crypto.getRandomValues(buf);
+  while ((buf[0] ?? 0) >= 4_294_000_000);
+  return String((buf[0] ?? 0) % 1_000_000).padStart(6, '0');
+}
+
+export function accountDeps(): AccountDeps {
+  const env = getEnv();
   return {
-    config: {
-      environment: env.ENVIRONMENT,
-      teamDomain: env.CF_ACCESS_TEAM_DOMAIN,
-      audience: env.CF_ACCESS_AUD,
-      adminEmails: env.ADMIN_EMAILS,
-      devEmail: env.ADMIN_DEV_EMAIL,
-    },
-    getKey: accessJwks,
+    accounts: createAdminAccountsRepo(getDb()),
+    sendMail: sendEmail,
+    limiter: getLoginLimiter(),
+    siteUrl: env.SITE_URL,
+    now,
+    newId,
+    randomToken: () => randomToken(32),
+    randomCode,
+    ...(env.ENVIRONMENT === 'development' ? { devLog: (line: string) => console.info(line) } : {}),
   };
 }
 
