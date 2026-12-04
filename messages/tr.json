@@ -26,7 +26,8 @@
     "ctaSecondary": "E-kitapları keşfet",
     "featured": "Öne çıkan tarif",
     "readRecipe": "Tarifi oku",
-    "videoTitle": "Video tarifler"
+    "videoTitle": "Video tarifler",
+    "introSkip": "Geç"
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",

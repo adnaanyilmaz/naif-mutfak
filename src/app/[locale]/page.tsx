@@ -3,6 +3,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { StoryCard } from '@/components/blog/StoryCard';
 import { EbookCallout } from '@/components/commerce/EbookCallout';
+import { HomeIntro } from '@/components/intro/HomeIntro';
+import { IntroScript } from '@/components/intro/IntroScript';
 import { VideoRecipeBlock } from '@/components/recipe/VideoRecipeBlock';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
@@ -49,6 +51,8 @@ export default async function HomePage({ params }: HomePageProps) {
   return (
     <>
       <JsonLd json={organizationJsonLd} />
+      <IntroScript />
+      <HomeIntro skipLabel={t('introSkip')} />
       {/* Hero */}
       <section className="mx-auto grid max-w-page items-center gap-10 px-4 pt-10 pb-16 sm:px-6 md:pt-16 lg:grid-cols-12 lg:gap-14 lg:pb-24">
         <div className="lg:col-span-6">

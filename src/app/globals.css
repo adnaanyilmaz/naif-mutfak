@@ -331,3 +331,21 @@
     break-inside: avoid;
   }
 }
+
+/* Home intro (src/components/intro/HomeIntro.tsx). Hidden unless <html data-intro> is set by IntroScript.tsx (first
+   visit only, before hydration), so it never flashes for returning visitors and stays off without JS. Before GSAP
+   takes over, "play" shows the first scene and "still" (reduced motion) only the final frame. */
+.nm-intro {
+  display: none;
+}
+:root[data-intro] {
+  overflow: hidden;
+}
+:root[data-intro] .nm-intro {
+  display: flex;
+}
+:root[data-intro='play'] .nm-intro [data-scene]:not([data-scene='field']),
+:root[data-intro='play'] .nm-intro [data-intro-logo],
+:root[data-intro='still'] .nm-intro [data-scene]:not([data-scene='final']) {
+  opacity: 0;
+}

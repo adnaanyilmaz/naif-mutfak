@@ -577,6 +577,7 @@ Hareket bilgi verir, gösteri yapmaz. Bütün animasyonlar şu kurallara uyar:
 3. **Özellikler:** yalnızca `transform` (`translate`, `scale`) ve `opacity`. `width`, `height`, `top`, `left`, `margin`, `padding` ve `box-shadow` animasyonla değiştirilmez. Gölge değişimi, kartın altındaki bir sahte öğenin (`::after`) `opacity`'si ile yapılır.
 4. **`will-change`** yalnızca animasyon sürerken eklenir, kalıcı bırakılmaz.
 5. **İçerik JS'siz de görünür olmalıdır.** Giriş animasyonları başlangıçta gizli durumu yalnızca `<html class="js">` varken uygular; JS çalışmazsa kartlar doğrudan görünür.
+6. **İstisna — ana sayfa açılışı:** ilk ziyarette oynayan buğdaydan ekmeğe giriş animasyonu (`HomeIntro`) toplamda en fazla 6 saniye sürer; tek tek her tween 1 saniyenin altında, ease-out/sine eğrili ve yalnızca transform/opacity'dir. "Geç" düğmesi ve Esc ile atlanır; reduced-motion'da yalnız son kare görünür ve 150ms opacity ile kapanır.
 
 ### Tokens
 
