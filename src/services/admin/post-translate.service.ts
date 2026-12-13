@@ -29,10 +29,10 @@ export interface PostTranslateDeps {
   now: () => Date;
 }
 
-export type TranslateError = 'not_found' | 'source_missing' | 'needs_confirm' | 'quota' | 'ai_unavailable' | 'model_output' | 'slug';
+export type TranslateError = 'conflict' | 'not_found' | 'source_missing' | 'needs_confirm' | 'quota' | 'ai_unavailable' | 'model_output' | 'slug';
 
 export type TranslateResult =
-  | { ok: true; translation: AdminTranslation; status: TranslationStatus; revalidate: string[] }
+  | { ok: true; updatedAt: number; translation: AdminTranslation; status: TranslationStatus; revalidate: string[] }
   | { ok: false; error: TranslateError };
 
 const TOKENS = { payload: 8_000, body: 8_000, review: 1_500 } as const;
@@ -106,6 +106,7 @@ async function review(deps: PostTranslateDeps, input: TranslateInput, source: Ad
 export async function translatePost(deps: PostTranslateDeps, actor: AdminIdentity, input: TranslateInput): Promise<TranslateResult> {
   const post = await deps.posts.find(input.postId);
   if (!post) return { ok: false, error: 'not_found' };
+  if (post.updatedAt.getTime() !== input.expectedUpdatedAt * 1000) return { ok: false, error: 'conflict' };
   const source = post.translations.find((t) => t.locale === 'tr');
   if (!source || !source.title.trim()) return { ok: false, error: 'source_missing' };
   const existing = post.translations.find((t) => t.locale === input.locale);
@@ -127,7 +128,10 @@ export async function translatePost(deps: PostTranslateDeps, actor: AdminIdentit
     const checks = [...merged.checks, ...runChecks(source, translation)].slice(0, MAX_CHECKS);
     const report: TranslationReport = { checks, ...(await review(deps, input, source, translation, checks)) };
 
+    const updatedAt = Math.max(Math.floor(deps.now().getTime() / 1000), input.expectedUpdatedAt + 1);
     const saved = await deps.posts.saveAiTranslation({
+      expectedUpdatedAt: post.updatedAt,
+      nextUpdatedAt: new Date(updatedAt * 1000),
       postId: input.postId,
       translation,
       meta: { sourceHash: await contentHash(source), contentHash: await contentHash(translation), report, translatedAt: deps.now() },
@@ -139,10 +143,12 @@ export async function translatePost(deps: PostTranslateDeps, actor: AdminIdentit
         diff: { locale: input.locale, checks: checks.length, review: report.review.length, reviewed: report.reviewed, overwrite: input.overwrite },
       },
     });
+    if (saved === 'conflict') return { ok: false, error: 'conflict' };
     if (saved === 'slug_taken') return { ok: false, error: 'slug' };
 
     return {
       ok: true,
+      updatedAt,
       translation,
       status: { origin: 'ai', outdated: false, report },
       revalidate: existing?.isPublished ? pathsFor(input.locale, existing.slug) : [],

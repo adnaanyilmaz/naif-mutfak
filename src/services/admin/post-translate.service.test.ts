@@ -43,7 +43,7 @@ const json = (v: unknown): Reply => ({ choices: [{ message: { content: JSON.stri
 const text = (v: string): Reply => ({ choices: [{ message: { content: v } }] });
 const REVIEW_OK = json({ issues: [] });
 
-function setup(post: AdminPostRecord | null, replies: (Reply | Error)[], opts: { taken?: string[]; outcome?: 'saved' | 'slug_taken' } = {}) {
+function setup(post: AdminPostRecord | null, replies: (Reply | Error)[], opts: { taken?: string[]; outcome?: 'conflict' | 'saved' | 'slug_taken' } = {}) {
   const calls: TextModelRequest[] = [];
   const writes: AiTranslationWrite[] = [];
   const deps: PostTranslateDeps = {
@@ -69,10 +69,18 @@ function setup(post: AdminPostRecord | null, replies: (Reply | Error)[], opts: {
   return { deps, calls, writes };
 }
 
-const run = (deps: PostTranslateDeps, locale: 'en' | 'ar' = 'en', overwrite = false) => translatePost(deps, admin, { postId: POST, locale, overwrite });
+const run = (deps: PostTranslateDeps, locale: 'en' | 'ar' = 'en', overwrite = false) => translatePost(deps, admin, { postId: POST, expectedUpdatedAt: 0, locale, overwrite });
 const happy = (p: Partial<ModelPayload> = {}): (Reply | Error)[] => [json(enPayload(p)), text(EN_BODY), REVIEW_OK];
 
 describe('translatePost', () => {
+  it('rejects stale confirmations before AI and stale writes after AI', async () => {
+    const { deps, calls } = setup(record([trSource]), happy(), { outcome: 'conflict' });
+    const conflict = { ok: false, error: 'conflict' };
+    expect(await translatePost(deps, admin, { postId: POST, expectedUpdatedAt: 1, locale: 'en', overwrite: true })).toEqual(conflict);
+    expect(calls).toHaveLength(0);
+    expect(await run(deps)).toEqual(conflict);
+  });
+
   it('translates to an unpublished draft with source numbers and a generated slug', async () => {
     const { deps, calls, writes } = setup(record([trSource]), happy());
     const result = await run(deps);

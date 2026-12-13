@@ -1,7 +1,7 @@
 // Admin sign-in without Cloudflare Access: owner password, emailed one-time codes for every admin,
 // password reset by email, sessions and admin management. Pure: storage, mail and clock are injected.
 import { sha256Hex } from '@/lib/cloudflare/crypto';
-import type { AdminAccountsRepo, AdminUserRecord } from '@/repositories/admin-accounts';
+import type { AdminAccountsRepo, AdminUserRecord, CodeRecord } from '@/repositories/admin-accounts';
 import type { AdminIdentity } from './auth.service';
 import { codeEmail, inviteEmail, resetEmail, type OutgoingEmail } from './auth-emails';
 import { hashPassword, verifyPassword } from './password';
@@ -40,17 +40,18 @@ const dummy = () => (dummyHash ??= hashPassword('naif-mutfak-dummy-password'));
 
 const codeHash = (userId: string, code: string) => sha256Hex(`${userId}:${code}`);
 
-async function startSession(deps: AccountDeps, user: AdminUserRecord, method: 'password' | 'code'): Promise<SignIn> {
+async function startSession(deps: AccountDeps, user: AdminUserRecord, code?: CodeRecord): Promise<SignIn> {
   const token = deps.randomToken();
   const now = deps.now();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * MINUTE);
-  await deps.accounts.startSession({ tokenHash: await sha256Hex(token), userId: user.id, expiresAt }, now, {
+  const started = await deps.accounts.startSession({ tokenHash: await sha256Hex(token), userId: user.id, expiresAt }, now, {
     actorEmail: user.email,
-    action: `auth.login.${method}`,
+    action: `auth.login.${code ? 'code' : 'password'}`,
     entityType: 'admin_user',
     entityId: user.id,
     diff: null,
-  });
+  }, code ? { code, now: deps.now(), limit: CODE_MAX_ATTEMPTS } : undefined);
+  if (!started) return { ok: false, error: 'invalid' };
   return { ok: true, token, expiresAt };
 }
 
@@ -66,11 +67,10 @@ export async function passwordLogin(deps: AccountDeps, input: { email: string; p
   const now = deps.now();
   if (isLocked(user, now)) return { ok: false, error: 'locked' };
   if (!(await verifyPassword(input.password, user.passwordHash))) {
-    const lock = user.failedAttempts + 1 >= LOCK_AFTER_FAILURES ? new Date(now.getTime() + LOCK_MINUTES * MINUTE) : null;
-    await deps.accounts.recordFailure(user.id, lock);
+    const lock = await deps.accounts.recordFailure(user.id, now, new Date(now.getTime() + LOCK_MINUTES * MINUTE), LOCK_AFTER_FAILURES);
     return { ok: false, error: lock ? 'locked' : 'invalid' };
   }
-  return startSession(deps, user, 'password');
+  return startSession(deps, user);
 }
 
 /** Always answers the same way, whether or not the email belongs to an admin. */
@@ -105,11 +105,10 @@ export async function verifyLoginCode(deps: AccountDeps, input: { email: string;
   const code = await deps.accounts.latestCode(user.id, 'login');
   if (!code || code.expiresAt <= now || code.attempts >= CODE_MAX_ATTEMPTS) return { ok: false, error: 'invalid' };
   if (code.codeHash !== (await codeHash(user.id, input.code))) {
-    await deps.accounts.bumpCodeAttempts(code.id);
+    await deps.accounts.bumpCodeAttempts(code.id, CODE_MAX_ATTEMPTS);
     return { ok: false, error: 'invalid' };
   }
-  await deps.accounts.deleteCode(code.id);
-  return startSession(deps, user, 'code');
+  return startSession(deps, user, code);
 }
 
 /** Reset links go only to accounts that sign in with a password (the owner). Same answer either way. */
@@ -139,14 +138,14 @@ export async function resetPassword(deps: AccountDeps, input: { token: string; p
   if (!code) return { ok: false };
   const user = await deps.accounts.findById(code.userId);
   if (!user) return { ok: false };
-  await deps.accounts.setPassword(user.id, await hashPassword(input.password), {
+  const ok = await deps.accounts.setPassword(user.id, await hashPassword(input.password), {
     actorEmail: user.email,
     action: 'auth.password.reset',
     entityType: 'admin_user',
     entityId: user.id,
     diff: null,
-  });
-  return { ok: true };
+  }, { code, now: deps.now(), limit: 1 });
+  return { ok };
 }
 
 /** Signs out every session, including this one: the caller sends the admin back to sign in. */

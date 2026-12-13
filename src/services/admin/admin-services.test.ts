@@ -12,7 +12,7 @@ import { deletePost, getPostForEdit, savePost } from './posts-admin.service';
 import { contentHash } from '@/services/translation/content-hash';
 import { trSource } from '@/services/translation/fixtures';
 import { activationIssues, deleteProduct, saveProduct } from './products-admin.service';
-import { createUploadIntent, finalizeUpload, isDevUploadKey, type UploadDeps } from './upload.service';
+import { createUploadIntent, finalizeUpload, storeDevUpload, type UploadDeps } from './upload.service';
 import { isKeyForKind, sniffType } from './upload-policy';
 
 const admin: AdminIdentity = { email: 'chef@naifmutfak.com', sub: 's', role: 'owner' };
@@ -307,17 +307,22 @@ function memoryStore() {
   const objects = new Map<string, { bytes: Uint8Array; type: string | null }>();
   const deleted: string[] = [];
   const store: UploadObjectStore = {
-    head: async (k) => {
+    inspect: async (k) => {
       const o = objects.get(k);
-      return o ? { size: o.bytes.length, contentType: o.type } : null;
+      return o ? { prefix: o.bytes.slice(0, 16), version: "1", size: o.bytes.length, contentType: o.type } : null;
     },
-    readPrefix: async (k, n) => objects.get(k)?.bytes.slice(0, n) ?? null,
+    openVersion: async (k) => {
+      const o = objects.get(k);
+      return o ? new Response(o.bytes.slice()).body : null;
+    },
     sha256: async (k) => (objects.has(k) ? 'f'.repeat(64) : null),
     delete: async (k) => {
       objects.delete(k);
       deleted.push(k);
     },
-    put: async () => {},
+    put: async (key, body, type) => {
+      objects.set(key, { bytes: new Uint8Array(await new Response(body).arrayBuffer()), type });
+    },
   };
   return { store, objects, deleted };
 }
@@ -328,7 +333,26 @@ function uploadDeps(product = productRecord({ coverImageKey: `products/${PRODUCT
   const products = fakeProductsRepo(product);
   const deferred: Promise<unknown>[] = [];
   const signer: UploadSigner = { signPut: async (bucket, key, contentType) => ({ url: `https://r2/${bucket}/${key}`, method: 'PUT', headers: { 'Content-Type': contentType } }) };
+  let intent: Parameters<UploadDeps['intents']['issue']>[0] | undefined;
   const deps: UploadDeps = {
+    workerPut: false,
+    now: () => new Date(),
+    intents: {
+      issue: async (i) => { intent = i; },
+      claimPut: async (key, actorId, type, size) => {
+        if (!intent?.workerPut || intent.key !== key || intent.actorId !== actorId ||
+            intent.contentType !== type || intent.size !== size) return false;
+        intent.workerPut = false;
+        return true;
+      },
+      consume: async (target) => {
+        if (!intent || intent.key !== target.key || intent.actorId !== target.actorId || intent.workerPut ||
+            intent.entityId !== target.entityId || intent.kind !== target.kind) return null;
+        const row = intent;
+        intent = undefined;
+        return row;
+      },
+    },
     stores: { media: media.store, ebooks: ebooks.store },
     signer,
     posts: { exists: async (id) => id === POST, setHeroImage: async () => ({ previousKey: null }) },
@@ -356,51 +380,76 @@ describe('upload policy', () => {
     expect(isKeyForKind('post_hero', `posts/${POST}/${NEW_ID}.png`, `posts/${POST}/`)).toBe(true);
     expect(isKeyForKind('post_hero', `posts/${POST}/../x/${NEW_ID}.png`, `posts/${POST}/`)).toBe(false);
     expect(isKeyForKind('product_cover', `products/${PRODUCT}/${NEW_ID}.avif`, `products/${PRODUCT}/`)).toBe(false);
-    expect(isDevUploadKey('ebooks', `ebooks/${PRODUCT}/${VARIANT}/${NEW_ID}.pdf`)).toBe(true);
-    expect(isDevUploadKey('media', `ebooks/${PRODUCT}/${VARIANT}/${NEW_ID}.pdf`)).toBe(false);
   });
 });
 
 describe('upload intent + finalize', () => {
   it('signs a server-generated key and ignores the client filename', async () => {
     const { deps } = uploadDeps();
-    const r = await createUploadIntent(deps, { kind: 'ebook_pdf', entityId: VARIANT, contentType: 'application/pdf', size: 1000, filename: '../../evil.sh' });
-    expect(r).toMatchObject({ ok: true, key: `ebooks/${PRODUCT}/${VARIANT}/${NEW_ID}.pdf` });
+    const r = await createUploadIntent(deps, { kind: 'ebook_pdf', entityId: VARIANT, contentType: 'application/pdf', size: 1000, filename: '../../evil.sh' }, admin);
+    expect(r).toMatchObject({ ok: true, key: `staging/ebooks/${PRODUCT}/${VARIANT}/${NEW_ID}.pdf` });
     expect(r.ok && r.upload.headers['Content-Type']).toBe('application/pdf');
   });
 
   it('rejects disallowed types, oversized declarations and unknown entities', async () => {
     const { deps } = uploadDeps();
     const base = { entityId: POST, size: 10, filename: 'a' };
-    expect(await createUploadIntent(deps, { ...base, kind: 'post_hero', contentType: 'image/svg+xml' })).toEqual({ ok: false, error: 'type' });
-    expect(await createUploadIntent(deps, { ...base, kind: 'post_hero', contentType: 'image/png', size: 16 * 1024 * 1024 })).toEqual({ ok: false, error: 'size' });
-    expect(await createUploadIntent(deps, { ...base, kind: 'product_cover', contentType: 'image/png' })).toEqual({ ok: false, error: 'not_found' });
+    expect(await createUploadIntent(deps, { ...base, kind: 'post_hero', contentType: 'image/svg+xml' }, admin)).toEqual({ ok: false, error: 'type' });
+    expect(await createUploadIntent(deps, { ...base, kind: 'post_hero', contentType: 'image/png', size: 16 * 1024 * 1024 }, admin)).toEqual({ ok: false, error: 'size' });
+    expect(await createUploadIntent(deps, { ...base, kind: 'product_cover', contentType: 'image/png' }, admin)).toEqual({ ok: false, error: 'not_found' });
   });
 
   it('finalizes a cover, writes it, and deletes the previous object after responding', async () => {
-    const { deps, media, products, deferred } = uploadDeps();
+    const { deps, media, ebooks, products, deferred } = uploadDeps();
     const key = `products/${PRODUCT}/${NEW_ID}.png`;
-    media.objects.set(key, { bytes: PNG, type: 'image/png' });
-    const r = await finalizeUpload(deps, admin, { kind: 'product_cover', entityId: PRODUCT, key });
+    await createUploadIntent(deps, { kind: 'product_cover', entityId: PRODUCT, contentType: 'image/png', size: PNG.length, filename: 'a' }, admin);
+    ebooks.objects.set('staging/' + key, { bytes: PNG, type: 'image/png' });
+    const r = await finalizeUpload(deps, admin, { kind: 'product_cover', entityId: PRODUCT, key: 'staging/' + key });
     expect(r).toEqual({ ok: true, key, publicUrl: `https://media.naifmutfak.com/products/${PRODUCT}/${NEW_ID}.png` });
     await Promise.all(deferred);
     expect(media.deleted).toEqual([`products/${PRODUCT}/old.png`]);
     expect(products.audits[0]).toMatchObject({ action: 'upload.product_cover', diff: { key, type: 'image/png' } });
   });
 
-  it('deletes objects whose bytes do not match the declared type', async () => {
+  it('keeps preview images private until a matching admin finalizes verified bytes', async () => {
     const { deps, media } = uploadDeps();
-    const key = `products/${PRODUCT}/${NEW_ID}.png`;
-    media.objects.set(key, { bytes: new TextEncoder().encode('<html>not a png</html>'), type: 'image/png' });
-    expect(await finalizeUpload(deps, admin, { kind: 'product_cover', entityId: PRODUCT, key })).toEqual({ ok: false, error: 'type' });
-    expect(media.deleted).toEqual([key]);
+    deps.workerPut = true;
+    const target = { kind: 'author_photo' as const, entityId: '00000000-0000-4000-8000-00000000a001' };
+    const plan = await createUploadIntent(deps, { ...target, contentType: 'image/png', size: PNG.length, filename: 'a' }, admin);
+    if (!plan.ok) throw Error();
+    const put = (actor: AdminIdentity) => storeDevUpload(deps, actor, 'ebooks', plan.key, new Response(PNG).body, PNG.length, 'image/png');
+    expect(await put({ ...admin, sub: 'other' })).toBe(false);
+    expect(await put(admin)).toBe(true);
+    expect(media.objects.size).toBe(0);
+    const result = await finalizeUpload(deps, admin, { ...target, key: plan.key });
+    expect(result.ok && media.objects.get(result.key)?.bytes).toEqual(PNG);
+  });
+
+  it('deletes objects whose bytes do not match the declared type', async () => {
+    const { deps, media, ebooks } = uploadDeps();
+    deps.workerPut = true;
+    const bytes = new TextEncoder().encode('<html>not a png</html>');
+    const plan = await createUploadIntent(deps, { kind: 'product_cover', entityId: PRODUCT, contentType: 'image/png', size: bytes.length, filename: 'a' }, admin);
+    if (!plan.ok) throw Error();
+    const put = (type: string) => storeDevUpload(deps, admin, 'ebooks', plan.key, new Response(bytes).body, bytes.length, type);
+    expect(await put('text/html')).toBe(false);
+    expect(await put('image/png')).toBe(true);
+    expect(await put('image/png')).toBe(false);
+    expect(await finalizeUpload(deps, admin, { kind: 'product_cover', entityId: PRODUCT, key: plan.key })).toEqual({ ok: false, error: 'type' });
+    expect(ebooks.deleted).toEqual([plan.key]);
+    expect(media.objects.size).toBe(0);
   });
 
   it('records PDF size + SHA-256 and keeps old purchasers working until the swap', async () => {
     const { deps, ebooks, products } = uploadDeps();
     const key = `ebooks/${PRODUCT}/${VARIANT}/${NEW_ID}.pdf`;
-    ebooks.objects.set(key, { bytes: PDF, type: 'application/pdf' });
-    expect(await finalizeUpload(deps, admin, { kind: 'ebook_pdf', entityId: VARIANT, key })).toEqual({ ok: true, key, publicUrl: null });
+    await createUploadIntent(deps, { kind: 'ebook_pdf', entityId: VARIANT, contentType: 'application/pdf', size: PDF.length, filename: 'a' }, admin);
+    const staging = 'staging/' + key;
+    ebooks.objects.set(staging, { bytes: PDF, type: 'application/pdf' });
+    expect(await finalizeUpload(deps, admin, { kind: 'ebook_pdf', entityId: VARIANT, key: staging })).toEqual({ ok: true, key, publicUrl: null });
+    ebooks.objects.set(staging, { bytes: PNG, type: 'application/pdf' });
+    expect(await finalizeUpload(deps, admin, { kind: 'ebook_pdf', entityId: VARIANT, key: staging })).toEqual({ ok: false, error: 'bad_key' });
+    expect(ebooks.objects.get(key)?.bytes).toEqual(PDF);
     expect(products.audits[0]?.diff).toMatchObject({ sha256: 'f'.repeat(64), size: PDF.length });
   });
 

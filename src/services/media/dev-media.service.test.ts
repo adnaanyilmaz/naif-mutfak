@@ -28,6 +28,12 @@ describe('readDevMedia', () => {
     expect((await readDevMedia(deps('development').d, KEY))?.cacheControl).toBe('no-store');
   });
 
+  it.each(['text/html', 'image/png', 'image/jpeg; charset=utf-8', null])('rejects mismatched metadata %s', async (contentType) => {
+    const { d } = deps('preview');
+    d.getObject = async () => ({ body: new ReadableStream(), size: 1, contentType });
+    expect(await readDevMedia(d, KEY)).toBeNull();
+  });
+
   it('refuses in production and for non-media keys', async () => {
     expect(await readDevMedia(deps('production').d, KEY)).toBeNull();
     const { d, requested } = deps('development');

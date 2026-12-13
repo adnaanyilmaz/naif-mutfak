@@ -38,15 +38,19 @@ function memoryRepo(users: AdminUserRecord[]) {
       users.splice(users.findIndex((u) => u.id === id), 1);
       audit.push(a);
     },
-    recordFailure: async (id, lockedUntil) => {
+    recordFailure: async (id, _now, until, limit) => {
       const u = users.find((x) => x.id === id);
+      const lockedUntil = u && u.failedAttempts + 1 >= limit ? until : null;
       if (u) Object.assign(u, { failedAttempts: lockedUntil ? 0 : u.failedAttempts + 1, lockedUntil });
+      return !!lockedUntil;
     },
-    startSession: async (s, at, a) => {
+    startSession: async (s, at, a, claim) => {
+      if (claim) codes.splice(codes.indexOf(claim.code), 1);
       sessions.set(s.tokenHash, { userId: s.userId, expiresAt: s.expiresAt });
       const u = users.find((x) => x.id === s.userId);
       if (u) Object.assign(u, { failedAttempts: 0, lockedUntil: null, lastLoginAt: at });
       audit.push(a);
+      return true;
     },
     findSession: async (hash, now) => {
       const s = sessions.get(hash);
@@ -60,6 +64,7 @@ function memoryRepo(users: AdminUserRecord[]) {
       for (const [k, v] of sessions) if (v.userId === userId) sessions.delete(k);
       codes.splice(0, codes.length, ...codes.filter((c) => c.userId !== userId));
       audit.push(a);
+      return true;
     },
     deleteSessionsOf: async (userId) => {
       for (const [k, v] of sessions) if (v.userId === userId) sessions.delete(k);
@@ -73,7 +78,6 @@ function memoryRepo(users: AdminUserRecord[]) {
       const c = codes.find((x) => x.id === id);
       if (c) c.attempts += 1;
     },
-    deleteCode: async (id) => void codes.splice(codes.findIndex((c) => c.id === id), 1),
   };
   return { repo, sessions, codes, audit };
 }

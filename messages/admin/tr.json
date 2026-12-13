@@ -591,7 +591,7 @@
       "editionId": "Sağlayıcı baskısı ve teslimat kimliği",
       "minor": "En küçük para birimiyle tutar",
       "approve": "Teslimatı onayla",
-      "markRefunded": "İade edildi olarak işaretle",
+      "markRefunded": "İadeyi yalnızca kaydet (bu işlem ödeme sağlayıcısında para iadesi başlatmaz)",
       "unknown_variant": "Baskı bulunamadı",
       "variant_mismatch": "Baskı uyuşmuyor",
       "unsupported_currency": "Desteklenmeyen para birimi",
@@ -672,7 +672,8 @@
         "slug": "Bu dil için uygun bir URL adı bulunamadı.",
         "not_found": "Tarif bulunamadı.",
         "invalid": "Geçersiz istek.",
-        "needs_confirm": "Mevcut metin korunmak için çeviri yapılmadı."
+        "conflict": "Tarif değiştiği için çeviri kaydedilmedi. Sayfayı yenileyip güncel metni kontrol edin.",
+      "needs_confirm": "Mevcut metin korunmak için çeviri yapılmadı."
       },
       "checks": {
         "missing_item": "{field}: çeviri eksik, Türkçe metin bırakıldı",

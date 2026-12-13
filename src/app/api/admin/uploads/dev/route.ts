@@ -1,7 +1,7 @@
-// Local development only: stands in for the presigned R2 PUT when no S3 credentials are configured.
+// Development and preview without S3 credentials. Only private staging is writable.
 import { guardAdminApi } from '@/app/admin/_server/api-guard';
 import { storeDevUpload } from '@/services/admin/upload.service';
-import { devUploadsEnabled, devUploadStores } from '@/services/container';
+import { devUploadsEnabled, uploadDeps } from '@/services/container';
 import { devUploadQuerySchema } from '@/validators/admin/upload';
 
 export async function PUT(req: Request): Promise<Response> {
@@ -12,10 +12,12 @@ export async function PUT(req: Request): Promise<Response> {
   const query = devUploadQuerySchema.safeParse({ bucket: url.searchParams.get('bucket'), key: url.searchParams.get('key') });
   if (!query.success) return Response.json({ error: 'bad_key' }, { status: 400 });
   const stored = await storeDevUpload(
-    devUploadStores(),
+    uploadDeps(),
+    guard.admin,
     query.data.bucket,
     query.data.key,
-    await req.arrayBuffer(),
+    req.body,
+    Number(req.headers.get('content-length')),
     req.headers.get('content-type') ?? 'application/octet-stream',
   );
   return stored ? new Response(null, { status: 200 }) : Response.json({ error: 'bad_key' }, { status: 400 });

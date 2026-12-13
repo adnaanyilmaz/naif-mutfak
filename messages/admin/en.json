@@ -591,7 +591,7 @@
       "editionId": "Provider edition and delivery ID",
       "minor": "Charged in minor units",
       "approve": "Approve delivery",
-      "markRefunded": "Mark refunded",
+      "markRefunded": "Record refund only (no money returned by the payment provider)",
       "unknown_variant": "Unknown edition",
       "variant_mismatch": "Edition mismatch",
       "unsupported_currency": "Unsupported currency",
@@ -672,7 +672,8 @@
         "slug": "No free URL slug was found for this language.",
         "not_found": "Recipe not found.",
         "invalid": "Invalid request.",
-        "needs_confirm": "Not translated, to keep the existing text."
+        "conflict": "The recipe changed. Translation was not saved. Reload and review the latest text.",
+      "needs_confirm": "Not translated, to keep the existing text."
       },
       "checks": {
         "missing_item": "{field}: translation missing, Turkish text kept",

@@ -34,6 +34,7 @@ import type { AnalyticsDeps } from './admin/analytics.service';
 import type { AdminPostsDeps, DeletePostDeps } from './admin/posts-admin.service';
 import type { PostTranslateDeps } from './admin/post-translate.service';
 import type { AdminProductsDeps, DeleteProductDeps } from './admin/products-admin.service';
+import { createUploadIntents } from '@/repositories/upload-intents';
 import type { UploadDeps } from './admin/upload.service';
 import type { DevMediaDeps } from './media/dev-media.service';
 import type { ContentDeps } from './content/posts.service';
@@ -313,6 +314,9 @@ export function uploadDeps(): UploadDeps {
         })
       : createDevSigner(env.SITE_URL);
   return {
+    intents: createUploadIntents(db),
+    workerPut: devUploadsEnabled(),
+    now,
     stores: getUploadStores(),
     signer,
     posts: createAdminPostsRepo(db),
@@ -340,9 +344,6 @@ export function devMediaDeps(): DevMediaDeps {
   return { environment: getEnv().ENVIRONMENT, getObject: getPublicMediaObject };
 }
 
-export function devUploadStores(): UploadDeps['stores'] {
-  return getUploadStores();
-}
 
 export function overviewDeps(): OverviewDeps {
   return { posts: adminPostsDeps(), products: adminProductsDeps(), analytics: analyticsDeps() };

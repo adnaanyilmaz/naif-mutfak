@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/d1';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
+import { getUploadStores } from '@/lib/cloudflare/r2';
+import { sha256Hex } from '@/lib/cloudflare/crypto';
 import * as schema from '@/db/schema';
+import { createAdminAccountsRepo } from './admin-accounts';
+import { createUploadIntents } from './upload-intents';
 import { createAdminPostsRepo, type AdminPostsRepo, type SavePostWrite } from './admin-posts';
 import { createAdminProductsRepo } from './admin-products';
 import { createAnalyticsRepo } from './analytics.repo';
@@ -16,14 +20,14 @@ const VARIANT = '22222222-2222-4222-8222-222222222222';
 const T0 = new Date('2026-11-01T00:00:00Z');
 const audit = { actorEmail: 'chef@naifmutfak.com', action: 'post.save', entityType: 'post' as const, entityId: POST_A, diff: null };
 
-let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>>;
+let proxy: Awaited<ReturnType<typeof getPlatformProxy<Pick<CloudflareEnv, 'DB' | 'MEDIA_PUBLIC' | 'EBOOKS_PRIVATE'>>>>;
 let db: D1Database;
 let repo: AdminPostsRepo;
 
 beforeAll(async () => {
-  proxy = await getPlatformProxy<{ DB: D1Database }>({ persist: false, remoteBindings: false });
+  proxy = await getPlatformProxy<Pick<CloudflareEnv, 'DB' | 'MEDIA_PUBLIC' | 'EBOOKS_PRIVATE'>>({ persist: false, remoteBindings: false });
   db = proxy.env.DB;
-  for (const file of ['0000_init.sql', '0002_ai_translation_meta.sql', '0003_recipe_video.sql', '0005_recipe_extras.sql', '0006_recipe_diet.sql', '0007_comments.sql', '0008_admin_accounts.sql', '0009_sweet_luke_cage.sql']) {
+  for (const file of ['0000_init.sql', '0002_ai_translation_meta.sql', '0003_recipe_video.sql', '0005_recipe_extras.sql', '0006_recipe_diet.sql', '0007_comments.sql', '0008_admin_accounts.sql', '0009_sweet_luke_cage.sql', '0012_upload_intents.sql']) {
     const sql = readFileSync(new URL(`../../migrations/${file}`, import.meta.url), 'utf8');
     await db.batch(sql.split('--> statement-breakpoint').map((s) => s.trim()).filter(Boolean).map((s) => db.prepare(s)));
   }
@@ -126,24 +130,27 @@ describe('AdminPostsRepo on D1', () => {
     expect((await repo.find(POST_A))?.updatedAt).toEqual(before);
   });
 
-  it('saves an AI translation as an unpublished draft with metadata, keeping updated_at', async () => {
-    const before = (await repo.find(POST_A))?.updatedAt;
+  it('saves an AI translation as an unpublished draft with metadata, advancing updated_at', async () => {
+    const current = (await repo.find(POST_A))!.updatedAt;
+    const T2 = new Date(current.getTime() + 1000);
     const report = { checks: [{ code: 'numbers' as const, field: 'bodyMd' }], review: [], reviewed: true };
     const meta = { sourceHash: 'h1', contentHash: 'c1', report, translatedAt: new Date('2026-11-02T00:00:00Z') };
     const translation = { ...write(T0, T0, 'ai-bread', 'AI Bread').translations[0]!, locale: 'ar' as const, isPublished: false };
-    expect(await repo.saveAiTranslation({ postId: POST_A, translation, meta, audit: { ...audit, action: 'post.translate' } })).toBe('saved');
+    expect(await repo.saveAiTranslation({ expectedUpdatedAt: current, nextUpdatedAt: T2, postId: POST_A, translation, meta, audit: { ...audit, action: 'post.translate' } })).toBe('saved');
     const post = await repo.find(POST_A);
     expect(post?.translations.find((t) => t.locale === 'ar')).toMatchObject({ slug: 'ai-bread', isPublished: false });
     expect(post?.aiMeta.ar).toEqual(meta);
     expect(post?.aiMeta.en).toBeUndefined();
-    expect(post?.updatedAt).toEqual(before);
+    expect(post?.updatedAt).toEqual(T2);
+    expect(await repo.save(write(current, T2, 'stale', 'Stale'))).toBe('conflict');
+    expect(await repo.saveAiTranslation({ postId: POST_A, expectedUpdatedAt: T1, nextUpdatedAt: T2, translation, meta, audit })).toBe('conflict');
   });
 
   it('maps AI translation slug collisions to slug_taken', async () => {
     const report = { checks: [], review: [], reviewed: false };
     const meta = { sourceHash: 'h', contentHash: 'c', report, translatedAt: T0 };
     const translation = { ...write(T0, T0, 'taken-slug', 'Dup').translations[0]!, isPublished: false };
-    expect(await repo.saveAiTranslation({ postId: POST_A, translation, meta, audit })).toBe('slug_taken');
+    expect(await repo.saveAiTranslation({ postId: POST_A, expectedUpdatedAt: (await repo.find(POST_A))!.updatedAt, nextUpdatedAt: new Date(), translation, meta, audit })).toBe('slug_taken');
   });
 });
 
@@ -223,5 +230,76 @@ describe('deleting on D1', () => {
     expect(await products.remove(PRODUCT, del('product', PRODUCT))).toBe('has_orders');
     expect(await products.find(PRODUCT)).not.toBeNull();
     expect(await count('admin_audit_log')).toBe(before);
+  });
+});
+
+describe('atomic admin claims on local SQLite', () => {
+  const userId = 'owner';
+  const expiresAt = new Date(T0.getTime() + 600_000);
+  const entry = { ...audit, entityType: 'admin_user' as const, entityId: userId };
+
+  beforeAll(async () => {
+    await createAdminAccountsRepo(drizzle(db, { schema })).insert({ id: userId, role: 'owner', email: audit.actorEmail }, entry);
+  });
+
+  it('streams a pinned R2 version, detects replacement and hashes only the private final copy', async () => {
+    const store = getUploadStores(proxy.env).ebooks;
+    const key = 'staging/example.pdf';
+    const pdf = '%PDF-1.7\n' + 'a'.repeat(8 * 1024 * 1024);
+    const put = (data: string) => store.put(key, new Blob([data]).stream(), 'application/pdf', data.length);
+    await put(pdf);
+    const first = await store.inspect(key);
+    if (!first) throw Error('missing staging object');
+    expect(first.size).toBe(pdf.length);
+    expect(first.prefix.length).toBe(16);
+    const snapshot = await store.openVersion(key, first.version);
+    if (!snapshot) throw Error('missing snapshot');
+    await store.put('final.pdf', snapshot, 'application/pdf', first.size);
+    await put('%PDF-replacement');
+    expect(await store.openVersion(key, first.version)).toBeNull();
+    expect(await store.sha256('final.pdf')).toBe(await sha256Hex(pdf));
+  });
+
+  it('counts simultaneous failures, preserves the lock and rejects exhausted codes', async () => {
+    const accounts = createAdminAccountsRepo(drizzle(db, { schema }));
+    await Promise.all(Array.from({ length: 9 }, () => accounts.recordFailure(userId, T0, expiresAt, 10)));
+    expect((await accounts.findById(userId))?.failedAttempts).toBe(9);
+    await Promise.all(Array.from({ length: 4 }, () => accounts.recordFailure(userId, T0, expiresAt, 10)));
+    expect(await accounts.findById(userId)).toMatchObject({ failedAttempts: 0, lockedUntil: expiresAt });
+    const code = { id: 'a', userId, purpose: 'login' as const, codeHash: 'hash', attempts: 0, expiresAt, createdAt: T0 };
+    await accounts.putCode(code);
+    await Promise.all(Array.from({ length: 8 }, () => accounts.bumpCodeAttempts(code.id, 5)));
+    expect((await accounts.latestCode(userId, 'login'))?.attempts).toBe(5);
+    expect(await accounts.startSession({ tokenHash: 'bad', userId, expiresAt }, T0, entry, { code, now: T0, limit: 5 })).toBe(false);
+  });
+
+  it('admits a single session and a single reset from concurrent claims', async () => {
+    const accounts = createAdminAccountsRepo(drizzle(db, { schema }));
+    const code = { id: 'b', userId, purpose: 'login' as const, codeHash: 'hash', attempts: 0, expiresAt, createdAt: T0 };
+    await accounts.putCode(code);
+    const before = await count('admin_audit_log');
+    const sessions = await Promise.all(['a', 'b'].map(tokenHash =>
+      accounts.startSession({ tokenHash, userId, expiresAt }, T0, entry, { code, now: T0, limit: 5 })));
+    expect(sessions.filter(Boolean)).toHaveLength(1);
+    expect(await count('admin_sessions')).toBe(1);
+    const reset = { ...code, id: 'c', purpose: 'reset' as const };
+    await accounts.putCode(reset);
+    const results = await Promise.all(['first', 'second'].map(hash =>
+      accounts.setPassword(userId, hash, entry, { code: reset, now: T0, limit: 1 })));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect((await accounts.findById(userId))?.passwordHash).toBe(results[0] ? 'first' : 'second');
+    expect(await count('admin_sessions')).toBe(0);
+    expect(await count('admin_audit_log')).toBe(before + 2);
+  });
+
+  it('claims a Worker PUT and finalize once each for the issuing admin', async () => {
+    const intents = createUploadIntents(drizzle(db, { schema }));
+    const target = { key: 'staging/test', actorId: userId, kind: 'post_hero', entityId: POST_A };
+    await intents.issue({ ...target, size: 10, contentType: 'image/png', workerPut: true, expiresAt }, T0);
+    const put = (actor: string) => intents.claimPut(target.key, actor, 'image/png', 10, T0);
+    expect(await put('other')).toBe(false);
+    expect((await Promise.all([put(userId), put(userId)])).filter(Boolean)).toHaveLength(1);
+    expect(await intents.consume({ ...target, kind: 'step_image' }, T0)).toBeNull();
+    expect((await Promise.all([intents.consume(target, T0), intents.consume(target, T0)])).filter(Boolean)).toHaveLength(1);
   });
 });

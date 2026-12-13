@@ -7,7 +7,7 @@ import { TARGET_LOCALES, type TargetLocale } from '@/validators/admin/translatio
 import { AdminCard, secondaryButton } from './AdminPage';
 import { AlertIcon, CheckIcon } from './icons';
 
-export type TranslateBarError = 'quota' | 'ai_unavailable' | 'model_output' | 'source_missing' | 'slug' | 'not_found' | 'invalid' | 'needs_confirm';
+export type TranslateBarError = 'conflict' | 'quota' | 'ai_unavailable' | 'model_output' | 'source_missing' | 'slug' | 'not_found' | 'invalid' | 'needs_confirm';
 
 interface TranslateBarProps {
   statuses: Record<TargetLocale, TranslationStatus>;

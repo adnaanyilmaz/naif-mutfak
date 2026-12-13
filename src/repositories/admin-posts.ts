@@ -78,6 +78,8 @@ export interface AdminPostRecord extends AdminPostShared {
 }
 
 export interface AiTranslationWrite {
+  expectedUpdatedAt: Date;
+  nextUpdatedAt: Date;
   postId: string;
   translation: AdminTranslation;
   meta: AiTranslationMeta;
@@ -103,8 +105,8 @@ export interface AdminPostsRepo {
   createDraft(input: { id: string; category: string }, audit: AuditEntry): Promise<void>;
   isSlugTaken(locale: Locale, slug: string, excludePostId: string): Promise<boolean>;
   save(write: SavePostWrite): Promise<SavePostOutcome>;
-  /** Upserts one locale from auto-translation without touching `posts.updated_at` (editor concurrency token). */
-  saveAiTranslation(write: AiTranslationWrite): Promise<'saved' | 'slug_taken'>;
+  /** Upserts one locale and advances the shared editor version atomically. */
+  saveAiTranslation(write: AiTranslationWrite): Promise<SavePostOutcome>;
   /** Upload finalize: swaps the hero key without touching `updated_at` (editor concurrency token). */
   setHeroImage(postId: string, key: string, audit: AuditEntry): Promise<{ previousKey: string | null } | null>;
   exists(postId: string): Promise<boolean>;
@@ -270,7 +272,7 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
       }
     },
 
-    async saveAiTranslation({ postId, translation: t, meta, audit }) {
+    async saveAiTranslation({ postId, expectedUpdatedAt, nextUpdatedAt, translation: t, meta, audit }) {
       const values = {
         ...contentValues(t),
         aiSourceHash: meta.sourceHash,
@@ -280,14 +282,17 @@ export function createAdminPostsRepo(db: Db): AdminPostsRepo {
       };
       try {
         await db.batch([
+          guardUpdatedAt(db, 'posts', postId, expectedUpdatedAt),
+          db.update(posts).set({ updatedAt: nextUpdatedAt }).where(eq(posts.id, postId)),
           db
             .insert(postTranslations)
             .values({ postId, locale: t.locale, ...values })
-            .onConflictDoUpdate({ target: [postTranslations.postId, postTranslations.locale], set: { ...values, updatedAt: new Date() } }),
+            .onConflictDoUpdate({ target: [postTranslations.postId, postTranslations.locale], set: { ...values, updatedAt: nextUpdatedAt } }),
           auditInsert(db, audit),
         ]);
         return 'saved';
       } catch (err) {
+        if (isGuardViolation(err)) return 'conflict';
         if (isUniqueViolation(err, 'post_translations.locale')) return 'slug_taken';
         throw err;
       }

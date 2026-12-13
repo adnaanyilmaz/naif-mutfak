@@ -7,6 +7,7 @@ export type TargetLocale = (typeof TARGET_LOCALES)[number];
 export const translateInputSchema = z.object({
   postId: z.guid(),
   locale: z.enum(TARGET_LOCALES),
+  expectedUpdatedAt: z.number().int().nonnegative(),
   overwrite: z.boolean().default(false),
 });
 

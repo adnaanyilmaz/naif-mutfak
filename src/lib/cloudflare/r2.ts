@@ -23,43 +23,93 @@ export function getPrivateEbookStore(): PrivateFileStore {
 
 export type UploadBucket = 'media' | 'ebooks';
 
-export interface ObjectHead {
-  size: number;
-  contentType: string | null;
-}
-
-/** Operations the upload finalize step needs (admin.md §3). */
 export interface UploadObjectStore {
-  head(key: string): Promise<ObjectHead | null>;
-  /** First `length` bytes (magic-number sniffing). */
-  readPrefix(key: string, length: number): Promise<Uint8Array | null>;
+  inspect(key: string): Promise<{
+    size: number;
+    contentType: string | null;
+    prefix: Uint8Array;
+    version: string;
+  } | null>;
+  openVersion(key: string, version: string): Promise<ReadableStream | null>;
   /** Streams the object through SHA-256 (DigestStream on Workers). */
   sha256(key: string): Promise<string | null>;
   delete(key: string): Promise<void>;
-  /** Local development PUT fallback only. */
-  put(key: string, body: ReadableStream | ArrayBuffer, contentType: string): Promise<void>;
+  put(key: string, body: ReadableStream, contentType: string, size: number): Promise<void>;
+}
+
+function hasDigestStream(value: Crypto): value is Crypto & { DigestStream: typeof DigestStream } {
+  return 'DigestStream' in value && typeof value.DigestStream === 'function';
 }
 
 async function digest(body: ReadableStream): Promise<string> {
-  if (typeof DigestStream === 'function') {
-    const stream = new DigestStream('SHA-256');
+  if (hasDigestStream(crypto)) {
+    const stream = new crypto.DigestStream('SHA-256');
     await body.pipeTo(stream);
     return bytesToHex(new Uint8Array(await stream.digest));
   }
-  // `next dev` (Node + platform proxy) has no DigestStream; buffer instead (dev-sized files only).
-  const buf = await new Response(body).arrayBuffer();
-  return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', buf)));
+  // Node development has no Workers DigestStream. Keep its fallback incremental too.
+  const { Sha256 } = await import('@aws-crypto/sha256-js');
+  const hash = new Sha256();
+  await body.pipeTo(new WritableStream<Uint8Array>({ write(chunk) { hash.update(chunk); } }));
+  return bytesToHex(await hash.digest());
+}
+
+// Node's local binding proxy loses stream length. Send one bounded part at a time.
+async function putLocal(bucket: R2Bucket, key: string, body: ReadableStream<Uint8Array>, size: number, options: R2PutOptions) {
+  const partSize = 8 * 1024 * 1024;
+  const upload = size > partSize ? await bucket.createMultipartUpload(key, options) : null;
+  const parts: R2UploadedPart[] = [];
+  let received = 0;
+  let used = 0;
+  const buffer = new Uint8Array(Math.min(partSize, size));
+  try {
+    await body.pipeTo(new WritableStream<Uint8Array>({
+      async write(chunk) {
+        received += chunk.length;
+        if (received > size) throw Error('Upload exceeds declared length');
+        for (let offset = 0; offset < chunk.length;) {
+          const length = Math.min(buffer.length - used, chunk.length - offset);
+          buffer.set(chunk.subarray(offset, offset + length), used);
+          used += length;
+          offset += length;
+          if (upload && used === partSize) {
+            parts.push(await upload.uploadPart(parts.length + 1, buffer));
+            used = 0;
+          }
+        }
+      },
+    }));
+    if (received !== size) throw Error('Incomplete upload');
+    if (upload) {
+      if (used) parts.push(await upload.uploadPart(parts.length + 1, buffer.slice(0, used)));
+      await upload.complete(parts);
+    } else {
+      await bucket.put(key, buffer, options);
+    }
+  } catch (error) {
+    await upload?.abort();
+    throw error;
+  }
 }
 
 function storeFor(bucket: R2Bucket): UploadObjectStore {
   return {
-    async head(key) {
-      const obj = await bucket.head(key);
-      return obj ? { size: obj.size, contentType: obj.httpMetadata?.contentType ?? null } : null;
+    async inspect(key) {
+      const obj = await bucket.get(key, { range: { offset: 0, length: 16 } });
+      if (!obj) return null;
+      return {
+        size: obj.size, contentType: obj.httpMetadata?.contentType ?? null,
+        prefix: new Uint8Array(await obj.arrayBuffer()), version: obj.version,
+      };
     },
-    async readPrefix(key, length) {
-      const obj = await bucket.get(key, { range: { offset: 0, length } });
-      return obj ? new Uint8Array(await obj.arrayBuffer()) : null;
+    async openVersion(key, version) {
+      // R2 GET returns a snapshot. Never copy a replacement after checking the prefix.
+      const obj = await bucket.get(key);
+      if (!obj || obj.version !== version) {
+        await obj?.body.cancel();
+        return null;
+      }
+      return obj.body;
     },
     async sha256(key) {
       const obj = await bucket.get(key);
@@ -68,14 +118,22 @@ function storeFor(bucket: R2Bucket): UploadObjectStore {
     async delete(key) {
       await bucket.delete(key);
     },
-    async put(key, body, contentType) {
-      await bucket.put(key, body, { httpMetadata: { contentType } });
+    async put(key, body, contentType, size) {
+      const options = { httpMetadata: { contentType } };
+      // Next may wrap the incoming request, losing the length required by R2.
+      if (typeof FixedLengthStream !== 'function') {
+        await putLocal(bucket, key, body, size, options);
+      } else if (key.startsWith('staging/')) {
+        const stream = new FixedLengthStream(size);
+        await Promise.all([body.pipeTo(stream.writable), bucket.put(key, stream.readable, options)]);
+      } else {
+        await bucket.put(key, body, options);
+      }
     },
   };
 }
 
-export function getUploadStores(): Record<UploadBucket, UploadObjectStore> {
-  const env = getBindings();
+export function getUploadStores(env: Pick<CloudflareEnv, 'MEDIA_PUBLIC' | 'EBOOKS_PRIVATE'> = getBindings()): Record<UploadBucket, UploadObjectStore> {
   return { media: storeFor(env.MEDIA_PUBLIC), ebooks: storeFor(env.EBOOKS_PRIVATE) };
 }
 

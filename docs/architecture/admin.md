@@ -35,7 +35,9 @@ No Cloudflare Access. Tables (migration 0008): `admin_users` (email, role `owner
 | `middleware.ts` | `/admin/*`, `/api/admin/*` without the cookie → redirect to `/admin-giris?next=…` (pages) or 401 (API). Fast path only. |
 | `requireAdmin()` | Looks the session up in D1 on the admin layout, **every** Server Action and **every** `/api/admin` handler. This is the boundary. |
 
-**CSRF:** Server Actions enforce same-origin (Next); `/api/admin/*` also requires `Origin` = site origin and JSON bodies. The `next` parameter accepts only `/admin…` paths (no open redirect).
+Login and reset claims check the code id, user, purpose, hash, expiry and attempt limit inside the D1 batch that consumes the code and writes the session or password and audit. A failed check rolls back the batch. SQLite increments counters and applies the lock threshold in the same update. An active lock survives concurrent failures.
+
+**CSRF:** Server Actions enforce same-origin (Next); `/api/admin/*` also requires `Origin` = site origin and JSON bodies except for the binary Worker PUT. The `next` parameter accepts only `/admin…` paths (no open redirect).
 
 **Audit:** sign-ins, password changes, sign-out-everywhere and admin add/remove are written to `admin_audit_log` (never passwords or codes).
 
@@ -84,7 +86,7 @@ Design: `docs/superpowers/specs/2026-11-16-auto-translation-design.md`. Free too
 | Trigger | "Automatic translation" card above the content tabs. One button per target locale; disabled while the form has unsaved changes or the TR title is empty. One locale per request (`translatePostAction` → `services/admin/post-translate.service.ts`). |
 | Flow | Saved TR row → (1) strings-only JSON payload to `AI_TRANSLATE_MODEL` (1 retry on unusable JSON) → (2) body Markdown in ≤ 12,000-char chunks (fences / `:::` containers never split) → merge → deterministic checks → (3) review by `AI_REVIEW_MODEL` → `saveAiTranslation`. |
 | Numbers never leave the server | The model only sees and returns text keyed by ingredient/step `id`. Quantities, `unitGrams`, timers, image keys and structure are copied from TR by code (`services/translation/payload.ts`); unknown ids are ignored, missing ones keep the TR text and are reported. |
-| Write | Upsert of that locale with `is_published = 0`; `posts.updated_at` (editor token) is untouched. Slug: existing slug kept; else `slugify(title)`, fallback `{trSlug}-{locale}`, suffixes `-2…-9`. Audit `post.translate` with counts only. |
+| Write | Upsert of that locale with `is_published = 0`; The editor sends its saved version even on confirmation. A stale version fails before AI runs. The translation, audit and strictly increasing `posts.updated_at` share the same guarded batch as manual saves use. Success returns the new version. Both paths report `conflict` on stale writes. Editing pauses during translation and restored drafts retain their original version. Slug: existing slug kept; else `slugify(title)`, fallback `{trSlug}-{locale}`, suffixes `-2…-9`. Audit `post.translate` with counts only. |
 | Metadata | `post_translations.ai_source_hash`, `ai_content_hash`, `ai_report_json`, `ai_translated_at`. Hash = SHA-256 of a normalised text-only projection (`services/translation/content-hash.ts`), stable through the editor's form round-trip. |
 | Origin / out of date | No row → `none`; row without metadata → `manual`; content hash matches → `ai`; else `ai_edited`. `outdated` = TR hash ≠ `ai_source_hash`. |
 | Overwrite guard | `manual`, `ai_edited` or published rows need explicit confirmation (`overwrite: true`); confirming unpublishes the row and revalidates its old paths. |
@@ -95,34 +97,14 @@ Design: `docs/superpowers/specs/2026-11-16-auto-translation-design.md`. Free too
 | Local dev | `AI` is a remote-only binding. `next dev` connects remote bindings only with `CF_REMOTE_BINDINGS=true` in `.env.local` after `npx wrangler login` (real Neurons are spent); otherwise translation reports `ai_unavailable`. Integration tests use `remoteBindings: false`. |
 | Cost | Not yet measured. After the first real run, record "≈ N Neurons per recipe (EN + AR)" here from the Workers AI dashboard. |
 
-## 3. Direct R2 Uploads — presigned PUT
+## 3. Private staging and verified uploads
 
-R2 bindings cannot presign, so presigning uses R2's S3-compatible API with `aws4fetch` (Web Crypto, Workers-safe). The browser uploads directly to R2; file bytes never pass through the Worker.
+Migration 0012 adds `upload_intents`. Every intent expires after 15 minutes and binds a server-generated staging key to the admin, kind, target, type and exact size. Issuing an intent removes expired records.
 
-```mermaid
-sequenceDiagram
-  autonumber
-  actor A as Admin browser
-  participant W as Worker (/api/admin/uploads)
-  participant R as R2 (S3 API)
-  participant D as D1
-
-  A->>W: POST /intent {kind, entityId, contentType, size, filename}
-  W->>W: requireAdmin, Zod, policy check (type/size per kind)
-  W->>W: key = server-generated, presign PUT (TTL 300s, Content-Type signed)
-  W-->>A: {uploadUrl, key, headers}
-  A->>R: PUT uploadUrl (file body, Content-Type)
-  R-->>A: 200 ETag
-  A->>W: POST /finalize {kind, entityId, key}
-  W->>R: binding.head(key) → size, contentType
-  W->>W: verify size ≤ limit, type match, magic bytes (range get first 16 bytes)
-  alt PDF
-    W->>R: stream object through crypto.DigestStream('SHA-256')
-  end
-  W->>D: db.batch([UPDATE entity key/size/sha, INSERT admin_audit_log])
-  W->>R: delete previous object (ctx.waitUntil), or delete new object if invalid
-  W-->>A: {ok, key, publicUrl?}
-```
+1. The browser requests an intent. With S3 credentials the Worker signs a five-minute PUT to `EBOOKS_PRIVATE/staging/{destination pattern}` for every kind, including images. Without credentials, development and preview use the same-origin session-checked Worker PUT. It atomically claims the matching intent once and streams the declared length into private staging. Production disables this route.
+2. Finalize consumes the matching intent once. It checks the staged size, MIME type, extension and first 16 bytes, then streams the same R2 version to a fresh UUID key in the destination bucket with canonical metadata. A changed version fails. A replayed S3 URL can only replace private staging.
+3. For PDFs the Worker hashes the final object with native `crypto.DigestStream` before attaching it. Node development uses an incremental fallback. The browser uses the key returned by finalize. Staging and replaced objects are deleted after copying and swapping respectively. The daily sweep covers abandoned staging keys.
+4. The preview and development `/media` route only serves generated image paths with matching canonical MIME and extension and sends `nosniff`. Production disables this route. Previously cached responses and legacy objects require separate operational review.
 
 | Kind | Bucket | Key pattern | Types | Max size |
 |---|---|---|---|---|
@@ -131,26 +113,9 @@ sequenceDiagram
 | `author_photo` | `MEDIA_PUBLIC` | `site/author/{uuid}.{ext}` | jpeg, png, webp | 5 MB |
 | `ebook_pdf` | `EBOOKS_PRIVATE` | `ebooks/{productId}/{variantId}/{uuid}.pdf` | application/pdf (`%PDF-` magic) | 200 MB |
 
-```ts
-// src/lib/cloudflare/r2-presign.ts
-import { AwsClient } from 'aws4fetch';
-
-export async function presignPut(env: R2PresignEnv, bucket: string, key: string, contentType: string): Promise<string> {
-  const client = new AwsClient({ accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, service: 's3', region: 'auto' });
-  const url = new URL(`https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${bucket}/${encodeURI(key)}`);
-  url.searchParams.set('X-Amz-Expires', '300');
-  const signed = await client.sign(new Request(url, { method: 'PUT', headers: { 'Content-Type': contentType } }), { aws: { signQuery: true } });
-  return signed.url;
-}
-```
-
-Rules:
-- Keys are always server-generated (UUID); client filenames are used only for `Content-Disposition` metadata, never in keys.
-- R2 presigned PUT cannot enforce a size cap, so `finalize` enforces it and deletes oversized/mismatched objects.
-- Production requires all S3 credentials. Without them, development and preview use the admin-protected Worker PUT route `/api/admin/uploads/dev`.
 - At 03:17 UTC the daily Worker job pages through both buckets. Only server-generated keys older than 24 hours and absent from the full D1 reference inventory are eligible for deletion (see database.md). The same job purges expired admin sessions and codes. Each task can fail independently. Logs contain counts only. Preview inherits the trigger and currently shares the same D1 database and R2 buckets. Deploying both Workers schedules two runs against the same data.
 - R2 API token: **Object Read & Write scoped to `MEDIA_PUBLIC` and `EBOOKS_PRIVATE` only**. Secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_ACCOUNT_ID`.
-- Bucket CORS: `AllowedOrigins: [https://naifmutfak.com, http://localhost:3000]`, `AllowedMethods: [PUT]`, `AllowedHeaders: [content-type]`, `MaxAgeSeconds: 3600`. Public reads on `MEDIA_PUBLIC` go through its custom domain, not CORS.
+- Private staging bucket CORS: `AllowedOrigins: [https://naifmutfak.com, http://localhost:3000]`, `AllowedMethods: [PUT]`, `AllowedHeaders: [content-type]`, `MaxAgeSeconds: 3600`. Public reads on `MEDIA_PUBLIC` go through its custom domain, not CORS.
 - Replacing a PDF on an active variant keeps old purchasers working: the new key is written atomically, the old object deleted afterwards.
 - Images are stored as originals; optimized delivery is done by Cloudflare Image Transformations (editorial-system.md §3).
 
@@ -180,7 +145,7 @@ Source: D1 only (`orders`, `webhook_events`, `subscribers`). All queries in `rep
 | Confirmation rate | `confirmed_at IS NOT NULL / total` per source |
 | Table | paginated, masked emails, filters by status/locale/source |
 
-Exports: CSV download (`text/csv`, streamed) of the current filtered table; masked unless the export action is explicitly "unmasked", which is audited. No write actions on analytics pages; refunds and customer changes are performed in the MoR dashboard.
+Exports: CSV download (`text/csv`, streamed) of the current filtered table; masked unless the export action is explicitly "unmasked", which is audited. No write actions on analytics pages; refunds and customer changes are performed in the MoR dashboard. The payments action only records a refund locally and never sends money.
 
 Charts: server-rendered SVG components using the design tokens (no client charting library for v1).
 

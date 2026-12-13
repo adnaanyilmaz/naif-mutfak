@@ -52,7 +52,7 @@ interface PostEditorProps {
 
 /** Shape of translatePostAction's result (components never import app/). */
 type TranslateResultLike =
-  | { ok: true; locale: TargetLocale; form: TranslationForm; status: TranslationStatus }
+  | { ok: true; updatedAt: number; locale: TargetLocale; form: TranslationForm; status: TranslationStatus }
   | { ok: false; error: TranslateBarError };
 
 type Notice = { kind: 'saved' } | { kind: 'conflict' } | { kind: 'issues'; issues: AdminIssue[]; sent: Locale[] } | null;
@@ -134,6 +134,7 @@ export function PostEditor(props: PostEditorProps) {
   }, [notice, t]);
 
   function save(publish: boolean) {
+    if (translating) return;
     const next: PostForm = publish ? { ...form, shared: { ...form.shared, status: 'published' } } : form;
     if (publish) setForm(next);
     const sent = startedTranslations(next).map((tr) => tr.locale);
@@ -187,9 +188,9 @@ export function PostEditor(props: PostEditorProps) {
     setTranslating(locale);
     setTranslateErrors((e) => ({ ...e, [locale]: undefined }));
     try {
-      const result = await props.translateAction({ postId: props.postId, locale, overwrite });
+      const result = await props.translateAction({ postId: props.postId, expectedUpdatedAt: updatedAt, locale, overwrite });
       if (result.ok) {
-        // Functional updates: the user may have kept editing while the request ran.
+        setUpdatedAt(result.updatedAt);
         setForm((f) => withSavedTranslation(JSON.stringify(f), f, locale, result.form).form);
         setSavedJson((saved) => withSavedTranslation(saved, form, locale, result.form).savedJson);
         setSlugTouched((s) => ({ ...s, [locale]: true }));
@@ -255,7 +256,7 @@ export function PostEditor(props: PostEditorProps) {
   };
 
   return (
-    <div className="mx-auto max-w-wide">
+    <div inert={translating !== null} aria-busy={translating !== null} className="mx-auto max-w-wide">
       {/* Sticky action bar */}
       <header className="sticky top-0 z-20 -mx-4 border-b border-hairline bg-linen/90 px-4 py-3 backdrop-blur md:-mx-10 md:px-10">
         <div className="mx-auto flex max-w-wide flex-wrap items-center justify-between gap-3">
@@ -319,7 +320,10 @@ export function PostEditor(props: PostEditorProps) {
               type="button"
               className={primaryButton}
               onClick={() => {
-                if (stored.draft) setForm(stored.draft.form);
+                if (stored.draft) {
+                  setForm(stored.draft.form);
+                  setUpdatedAt(stored.draft.baseUpdatedAt);
+                }
                 setDraftDismissed(true);
               }}
             >

@@ -1,4 +1,5 @@
-import { and, asc, eq, gt, lt } from 'drizzle-orm';
+import { and, asc, eq, gt, lt, sql } from 'drizzle-orm';
+import { isGuardViolation } from './db-errors';
 import { adminCodes, adminSessions, adminUsers } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import type { AdminRole } from '@/validators/admin/account';
@@ -27,6 +28,12 @@ export interface CodeRecord {
   createdAt: Date;
 }
 
+interface Claim {
+  code: CodeRecord;
+  now: Date;
+  limit: number;
+}
+
 export interface AdminAccountsRepo {
   findByEmail(email: string): Promise<AdminUserRecord | null>;
   findById(id: string): Promise<AdminUserRecord | null>;
@@ -34,20 +41,19 @@ export interface AdminAccountsRepo {
   insert(user: { id: string; email: string; role: AdminRole }, audit: AuditEntry): Promise<'created' | 'exists'>;
   /** Deletes the user; sessions and codes go with it (FK cascade). */
   remove(id: string, audit: AuditEntry): Promise<void>;
-  recordFailure(id: string, lockedUntil: Date | null): Promise<void>;
+  recordFailure(id: string, now: Date, until: Date, limit: number): Promise<boolean>;
   /** Successful sign-in: clears failures, stores the session, writes the audit entry, in one batch. */
-  startSession(session: { tokenHash: string; userId: string; expiresAt: Date }, at: Date, audit: AuditEntry): Promise<void>;
+  startSession(session: { tokenHash: string; userId: string; expiresAt: Date }, at: Date, audit: AuditEntry, claim?: Claim): Promise<boolean>;
   findSession(tokenHash: string, now: Date): Promise<{ user: AdminUserRecord; expiresAt: Date } | null>;
   deleteSession(tokenHash: string): Promise<void>;
   /** New password: clears failures, every session and every pending code. */
-  setPassword(userId: string, hash: string, audit: AuditEntry): Promise<void>;
+  setPassword(userId: string, hash: string, audit: AuditEntry, claim?: Claim): Promise<boolean>;
   deleteSessionsOf(userId: string, audit: AuditEntry): Promise<void>;
   /** Replaces any earlier code of this purpose for the user. */
   putCode(code: CodeRecord): Promise<void>;
   latestCode(userId: string, purpose: CodePurpose): Promise<CodeRecord | null>;
   findCodeByHash(purpose: CodePurpose, codeHash: string, now: Date): Promise<CodeRecord | null>;
-  bumpCodeAttempts(id: string): Promise<void>;
-  deleteCode(id: string): Promise<void>;
+  bumpCodeAttempts(id: string, limit: number): Promise<void>;
 }
 
 const userColumns = {
@@ -62,6 +68,25 @@ const userColumns = {
 };
 
 export function createAdminAccountsRepo(db: Db): AdminAccountsRepo {
+  // The aggregate always returns a row, including after another request consumed the code.
+  // As in guardUpdatedAt, malformed JSON rolls back the entire D1 batch.
+  function guard(userId: string, purpose: CodePurpose, { code, now, limit }: Claim) {
+    return db.select({ ok: sql<string>`json(case when count(*) = 1 then '1' else 'conflict' end)` })
+      .from(adminCodes).where(and(eq(adminCodes.id, code.id), eq(adminCodes.userId, userId),
+        eq(adminCodes.purpose, purpose), eq(adminCodes.codeHash, code.codeHash),
+        gt(adminCodes.expiresAt, now), lt(adminCodes.attempts, limit)));
+  }
+
+  async function guardedBatch(run: () => Promise<unknown>) {
+    try {
+      await run();
+      return true;
+    } catch (err) {
+      if (isGuardViolation(err)) return false;
+      throw err;
+    }
+  }
+
   return {
     async findByEmail(email) {
       const [row] = await db.select(userColumns).from(adminUsers).where(eq(adminUsers.email, email)).limit(1);
@@ -88,20 +113,23 @@ export function createAdminAccountsRepo(db: Db): AdminAccountsRepo {
       await db.batch([db.delete(adminUsers).where(eq(adminUsers.id, id)), auditInsert(db, audit)]);
     },
 
-    async recordFailure(id, lockedUntil) {
-      const [row] = await db.select({ n: adminUsers.failedAttempts }).from(adminUsers).where(eq(adminUsers.id, id)).limit(1);
-      await db
-        .update(adminUsers)
-        .set({ failedAttempts: lockedUntil ? 0 : (row?.n ?? 0) + 1, lockedUntil })
-        .where(eq(adminUsers.id, id));
+    async recordFailure(id, now, until, limit) {
+      const n = adminUsers.failedAttempts;
+      const [row] = await db.update(adminUsers).set({
+        failedAttempts: sql`case when ${n} + 1 >= ${limit} then 0 else ${n} + 1 end`,
+        lockedUntil: sql`case when ${n} + 1 >= ${limit} then ${Math.floor(until.getTime() / 1000)} else null end`,
+      }).where(and(eq(adminUsers.id, id), sql`coalesce(${adminUsers.lockedUntil}, 0) <= ${Math.floor(now.getTime() / 1000)}`))
+        .returning({ lockedUntil: adminUsers.lockedUntil });
+      return row?.lockedUntil !== null;
     },
 
-    async startSession(s, at, audit) {
-      await db.batch([
+    async startSession(s, at, audit, claim) {
+      return guardedBatch(() => db.batch([
+        ...(claim ? [guard(s.userId, 'login', claim), db.delete(adminCodes).where(eq(adminCodes.id, claim.code.id))] as const : [] as const),
         db.insert(adminSessions).values(s),
         db.update(adminUsers).set({ failedAttempts: 0, lockedUntil: null, lastLoginAt: at }).where(eq(adminUsers.id, s.userId)),
         auditInsert(db, audit),
-      ]);
+      ]));
     },
 
     async findSession(tokenHash, now) {
@@ -120,13 +148,14 @@ export function createAdminAccountsRepo(db: Db): AdminAccountsRepo {
       await db.delete(adminSessions).where(eq(adminSessions.tokenHash, tokenHash));
     },
 
-    async setPassword(userId, hash, audit) {
-      await db.batch([
+    async setPassword(userId, hash, audit, claim) {
+      return guardedBatch(() => db.batch([
+        ...(claim ? [guard(userId, 'reset', claim)] as const : [] as const),
         db.update(adminUsers).set({ passwordHash: hash, failedAttempts: 0, lockedUntil: null }).where(eq(adminUsers.id, userId)),
         db.delete(adminSessions).where(eq(adminSessions.userId, userId)),
         db.delete(adminCodes).where(eq(adminCodes.userId, userId)),
         auditInsert(db, audit),
-      ]);
+      ]));
     },
 
     async deleteSessionsOf(userId, audit) {
@@ -158,13 +187,9 @@ export function createAdminAccountsRepo(db: Db): AdminAccountsRepo {
       return row ?? null;
     },
 
-    async bumpCodeAttempts(id) {
-      const [row] = await db.select({ n: adminCodes.attempts }).from(adminCodes).where(eq(adminCodes.id, id)).limit(1);
-      await db.update(adminCodes).set({ attempts: (row?.n ?? 0) + 1 }).where(eq(adminCodes.id, id));
-    },
-
-    async deleteCode(id) {
-      await db.delete(adminCodes).where(eq(adminCodes.id, id));
+    async bumpCodeAttempts(id, limit) {
+      await db.update(adminCodes).set({ attempts: sql`${adminCodes.attempts} + 1` })
+        .where(and(eq(adminCodes.id, id), lt(adminCodes.attempts, limit)));
     },
   };
 }

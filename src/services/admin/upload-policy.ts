@@ -73,7 +73,13 @@ const generated = {
 const embedded = new RegExp(`${uploadPaths.media}|${uploadPaths.ebooks}`, 'g');
 
 export function isGeneratedKey(bucket: KindPolicy['bucket'], key: string): boolean {
-  return generated[bucket].test(key);
+  return generated[bucket].test(key) || (bucket === 'ebooks' && isStagingKey(key));
+}
+
+export function isStagingKey(key: string): boolean {
+  if (!key.startsWith('staging/')) return false;
+  const path = key.slice('staging/'.length);
+  return generated.media.test(path) || generated.ebooks.test(path);
 }
 
 // Match absolute URLs, transformed image paths, Markdown and nested JSON too.

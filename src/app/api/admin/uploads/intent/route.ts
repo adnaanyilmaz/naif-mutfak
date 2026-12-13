@@ -11,7 +11,7 @@ export async function POST(req: Request): Promise<Response> {
   const input = uploadIntentSchema.safeParse(await req.json().catch(() => null));
   if (!input.success) return Response.json({ error: 'invalid' }, { status: 400, headers: noStore });
 
-  const result = await createUploadIntent(uploadDeps(), input.data);
+  const result = await createUploadIntent(uploadDeps(), input.data, guard.admin);
   if (!result.ok) return Response.json({ error: result.error }, { status: result.error === 'not_found' ? 404 : 422, headers: noStore });
   return Response.json({ key: result.key, upload: result.upload }, { headers: noStore });
 }

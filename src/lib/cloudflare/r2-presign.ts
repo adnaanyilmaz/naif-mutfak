@@ -33,7 +33,7 @@ export function createR2Signer(cfg: R2PresignConfig): UploadSigner {
       const url = new URL(`https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucketNames[bucket]}/${path}`);
       url.searchParams.set('X-Amz-Expires', String(cfg.ttlSeconds));
       const signed = await client.sign(new Request(url, { method: 'PUT', headers: { 'Content-Type': contentType } }), {
-        aws: { signQuery: true },
+        aws: { signQuery: true, allHeaders: true },
       });
       return { url: signed.url, method: 'PUT', headers: { 'Content-Type': contentType } };
     },

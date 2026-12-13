@@ -3,15 +3,19 @@ import type { SignedUpload, UploadSigner } from '@/lib/cloudflare/r2-presign';
 import type { UploadBucket, UploadObjectStore } from '@/lib/cloudflare/r2';
 import type { AdminPostsRepo } from '@/repositories/admin-posts';
 import type { AdminProductsRepo } from '@/repositories/admin-products';
+import type { UploadIntents } from '@/repositories/upload-intents';
 import type { AuditRepo } from '@/repositories/audit';
 import { mediaUrl } from '@/services/media/image-url';
 import { AUTHOR_ENTITY_ID, type UploadFinalizeInput, type UploadIntentInput, type UploadKind } from '@/validators/admin/upload';
 import type { AdminIdentity } from './auth.service';
-import { allowedType, EXTENSIONS, isGeneratedKey, isKeyForKind, keyPrefix, sniffType, UPLOAD_POLICY } from './upload-policy';
+import { allowedType, EXTENSIONS, isStagingKey, isKeyForKind, keyPrefix, sniffType, UPLOAD_POLICY } from './upload-policy';
 
 export interface UploadDeps {
   stores: Record<UploadBucket, UploadObjectStore>;
   signer: UploadSigner;
+  intents: UploadIntents;
+  workerPut: boolean;
+  now: () => Date;
   posts: Pick<AdminPostsRepo, 'exists' | 'setHeroImage'>;
   products: Pick<AdminProductsRepo, 'find' | 'findVariantOwner' | 'setCover' | 'setVariantPdf'>;
   audit: AuditRepo;
@@ -45,7 +49,7 @@ async function resolvePrefix(deps: UploadDeps, kind: UploadKind, entityId: strin
   }
 }
 
-export async function createUploadIntent(deps: UploadDeps, input: UploadIntentInput): Promise<IntentResult> {
+export async function createUploadIntent(deps: UploadDeps, input: UploadIntentInput, actor: AdminIdentity): Promise<IntentResult> {
   const policy = UPLOAD_POLICY[input.kind];
   const type = allowedType(input.kind, input.contentType);
   if (!type) return { ok: false, error: 'type' };
@@ -54,8 +58,13 @@ export async function createUploadIntent(deps: UploadDeps, input: UploadIntentIn
   if (!prefix) return { ok: false, error: 'not_found' };
 
   // Never derived from the client filename.
-  const key = `${prefix}${deps.newId()}.${EXTENSIONS[type]}`;
-  const upload = await deps.signer.signPut(policy.bucket, key, type);
+  const key = `staging/${prefix}${deps.newId()}.${EXTENSIONS[type]}`;
+  const upload = await deps.signer.signPut('ebooks', key, type);
+  const now = deps.now();
+  await deps.intents.issue({
+    key, actorId: actor.sub, kind: input.kind, entityId: input.entityId, size: input.size,
+    contentType: type, workerPut: deps.workerPut, expiresAt: new Date(now.getTime() + 15 * 60_000),
+  }, now);
   return { ok: true, key, upload };
 }
 
@@ -68,49 +77,59 @@ export async function finalizeUpload(
   const store = deps.stores[policy.bucket];
   const prefix = await resolvePrefix(deps, input.kind, input.entityId);
   if (!prefix) return { ok: false, error: 'not_found' };
-  if (!isKeyForKind(input.kind, input.key, prefix)) return { ok: false, error: 'bad_key' };
+  if (!isKeyForKind(input.kind, input.key, `staging/${prefix}`)) return { ok: false, error: 'bad_key' };
+  const intent = await deps.intents.consume({ ...input, actorId: actor.sub }, deps.now());
+  if (!intent) return { ok: false, error: 'bad_key' };
 
-  const head = await store.head(input.key);
+  const staging = deps.stores.ebooks;
+  const head = await staging.inspect(input.key);
   if (!head) return { ok: false, error: 'missing_object' };
-
-  const reject = async (error: UploadError): Promise<FinalizeResult> => {
-    await store.delete(input.key);
+  const discard = async (error: UploadError): Promise<FinalizeResult> => {
+    await staging.delete(input.key);
     return { ok: false, error };
   };
-  // Presigned PUTs cannot cap size: enforce here and delete offenders.
-  if (head.size > policy.maxBytes || head.size === 0) return reject('size');
-  const declared = head.contentType ? allowedType(input.kind, head.contentType) : null;
-  const prefixBytes = await store.readPrefix(input.key, 16);
-  const sniffed = prefixBytes ? sniffType(prefixBytes) : null;
-  if (!declared || sniffed !== declared || !input.key.endsWith(`.${EXTENSIONS[declared]}`)) return reject('type');
+  if (head.size !== intent.size || head.size > policy.maxBytes || head.size <= 0) return discard('size');
+  const declared = allowedType(input.kind, intent.contentType);
+  if (!declared || head.contentType !== declared || sniffType(head.prefix) !== declared ||
+      !input.key.endsWith(`.${EXTENSIONS[declared]}`)) return discard('type');
+
+  const body = await staging.openVersion(input.key, head.version);
+  if (!body) return discard('missing_object');
+  const key = `${prefix}${deps.newId()}.${EXTENSIONS[declared]}`;
+  await store.put(key, body, declared, head.size);
+  deps.defer(staging.delete(input.key));
+  const reject = async (error: UploadError): Promise<FinalizeResult> => {
+    await store.delete(key);
+    return { ok: false, error };
+  };
 
   const audit = {
     actorEmail: actor.email,
     action: `upload.${input.kind}`,
     entityType: 'upload' as const,
     entityId: input.entityId,
-    diff: { key: input.key, size: head.size, type: declared },
+    diff: { key, size: head.size, type: declared },
   };
 
   let previous: { previousKey: string | null } | null;
   switch (input.kind) {
     case 'post_hero':
-      previous = await deps.posts.setHeroImage(input.entityId, input.key, audit);
+      previous = await deps.posts.setHeroImage(input.entityId, key, audit);
       break;
     case 'product_cover':
-      previous = await deps.products.setCover(input.entityId, input.key, audit);
+      previous = await deps.products.setCover(input.entityId, key, audit);
       break;
     case 'ebook_pdf': {
-      const sha256 = await store.sha256(input.key);
-      if (!sha256) return { ok: false, error: 'missing_object' };
-      previous = await deps.products.setVariantPdf(input.entityId, { key: input.key, sizeBytes: head.size, sha256 }, {
+      const sha256 = await store.sha256(key);
+      if (!sha256) return reject('missing_object');
+      previous = await deps.products.setVariantPdf(input.entityId, { key, sizeBytes: head.size, sha256 }, {
         ...audit,
         diff: { ...audit.diff, sha256 },
       });
       break;
     }
     case 'author_photo':
-      previous = await deps.setAuthorPhoto(input.key, { ...audit, entityType: 'settings', entityId: 'author' });
+      previous = await deps.setAuthorPhoto(key, { ...audit, entityType: 'settings', entityId: 'author' });
       break;
     case 'step_image':
       // The key is stored in the translation's instructions JSON when the post is saved.
@@ -121,25 +140,26 @@ export async function finalizeUpload(
   if (!previous) return reject('not_found');
 
   const old = previous.previousKey;
-  if (old && old !== input.key) deps.defer(store.delete(old));
+  if (old && old !== key) deps.defer(store.delete(old));
   return {
     ok: true,
-    key: input.key,
-    publicUrl: policy.bucket === 'media' ? mediaUrl(deps.mediaBaseUrl, input.key) : null,
+    key,
+    publicUrl: policy.bucket === 'media' ? mediaUrl(deps.mediaBaseUrl, key) : null,
   };
 }
 
-export { isGeneratedKey as isDevUploadKey } from './upload-policy';
-
-/** Local PUT fallback: writes the body to the binding; finalize then verifies it like any R2 upload. */
+/** Worker PUT cannot write to either delivery namespace. Only finalize can publish bytes. */
 export async function storeDevUpload(
-  stores: UploadDeps['stores'],
+  deps: UploadDeps,
+  actor: AdminIdentity,
   bucket: UploadBucket,
   key: string,
-  body: ArrayBuffer,
+  body: ReadableStream | null,
+  size: number,
   contentType: string,
 ): Promise<boolean> {
-  if (!isGeneratedKey(bucket, key)) return false;
-  await stores[bucket].put(key, body, contentType);
+  if (!deps.workerPut || bucket !== 'ebooks' || !isStagingKey(key) || !body || !Number.isSafeInteger(size) || size <= 0) return false;
+  if (!(await deps.intents.claimPut(key, actor.sub, contentType, size, deps.now()))) return false;
+  await deps.stores.ebooks.put(key, body, contentType, size);
   return true;
 }

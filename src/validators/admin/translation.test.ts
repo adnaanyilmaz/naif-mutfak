@@ -5,8 +5,8 @@ const POST = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 describe('translateInputSchema', () => {
   it('only targets en/ar and defaults overwrite to false', () => {
-    expect(translateInputSchema.safeParse({ postId: POST, locale: 'tr' }).success).toBe(false);
-    expect(translateInputSchema.parse({ postId: POST, locale: 'ar' })).toEqual({ postId: POST, locale: 'ar', overwrite: false });
+    expect(translateInputSchema.safeParse({ postId: POST, expectedUpdatedAt: 0, locale: 'tr' }).success).toBe(false);
+    expect(translateInputSchema.parse({ postId: POST, expectedUpdatedAt: 0, locale: 'ar' })).toEqual({ postId: POST, expectedUpdatedAt: 0, locale: 'ar', overwrite: false });
   });
 });
 

@@ -312,3 +312,14 @@ export const adminAuditLog = sqliteTable(
   },
   (t) => [index('admin_audit_entity_idx').on(t.entityType, t.entityId)],
 );
+
+export const uploadIntents = sqliteTable('upload_intents', {
+  key: text('key').primaryKey(),
+  actorId: text('actor_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  entityId: text('entity_id').notNull(),
+  contentType: text('content_type').notNull(),
+  size: integer('size').notNull(),
+  workerPut: integer('worker_put', { mode: 'boolean' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+}, (t) => [index('upload_intents_expiry').on(t.expiresAt)]);

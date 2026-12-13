@@ -8,7 +8,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   if (!obj) return new Response(null, { status: 404 });
   return new Response(obj.body, {
     headers: {
-      'content-type': obj.contentType ?? 'application/octet-stream',
+      'content-type': obj.contentType,
       'content-length': String(obj.size),
       'cache-control': obj.cacheControl,
       'x-content-type-options': 'nosniff',

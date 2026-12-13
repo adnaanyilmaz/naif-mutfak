@@ -63,7 +63,7 @@ export async function checkSlugAction(raw: unknown): Promise<SlugCheck> {
 }
 
 export type TranslateActionResult =
-  | { ok: true; locale: TargetLocale; form: TranslationForm; status: TranslationStatus }
+  | { ok: true; updatedAt: number; locale: TargetLocale; form: TranslationForm; status: TranslationStatus }
   | { ok: false; error: TranslateError | 'invalid' };
 
 /** Translates the saved Turkish version into one target locale as an unpublished draft. */
@@ -75,5 +75,5 @@ export async function translatePostAction(raw: unknown): Promise<TranslateAction
   if (!result.ok) return result;
   for (const path of result.revalidate) revalidatePath(path);
   revalidatePath('/admin/posts');
-  return { ok: true, locale: parsed.data.locale, form: translationToForm(result.translation), status: result.status };
+  return { ok: true, updatedAt: result.updatedAt, locale: parsed.data.locale, form: translationToForm(result.translation), status: result.status };
 }

@@ -48,6 +48,7 @@ export default function middleware(req: NextRequest) {
 }
 
 export const config = {
+  // uploads/dev is excluded: middleware truncates bodies over 10 MiB, and the route checks the session itself.
   // Public pages: skip API, admin, Next internals, and files with an extension. Admin: fast gate above.
-  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/:locale(tr|en|ar)/library/:path*', '/admin/:path*', '/admin-giris/:path*', '/api/admin/:path*'],
+  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/:locale(tr|en|ar)/library/:path*', '/admin/:path*', '/admin-giris/:path*', '/api/admin/((?!uploads/dev).*)'],
 };
