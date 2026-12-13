@@ -206,6 +206,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           <VideoRecipeBlock
             id="video"
             youtubeId={recipe.video.youtubeId}
+            ingredients={recipe.ingredients}
             title={post.title}
             summary={post.dek}
             totalMinutes={post.totalMinutes}
@@ -225,7 +226,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
       {recipe && (
         <div className="px-4 sm:px-6 print:px-0">
-          <RecipeCard recipe={recipe} showTimers={show.timers} showCookMode={show.cookMode} showDiet={show.diet} showNutrition={show.nutrition} />
+          <RecipeCard slug={post.slug} recipe={recipe} showTimers={show.timers} showCookMode={show.cookMode} showDiet={show.diet} showNutrition={show.nutrition} />
         </div>
       )}
 

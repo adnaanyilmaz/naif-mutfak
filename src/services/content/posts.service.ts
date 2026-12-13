@@ -238,6 +238,18 @@ export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null
   };
 }
 
+/** Single published recipe for the print view and the home video, without article parsing or checkout data. */
+export async function getPublishedRecipe(deps: Pick<ContentDeps, 'posts' | 'mediaBaseUrl' | 'siteUrl'>, locale: Locale, slug: string) {
+  const post = await deps.posts.findPublishedBySlug(locale, slug);
+  const recipe = post && toRecipe(post, deps.mediaBaseUrl);
+  if (!post || !recipe) return null;
+  return { recipe, canonicalUrl: new URL(blogPath(locale, post.slug), deps.siteUrl).href };
+}
+
+export function featuredIngredients(groups: Ingredients): string[] {
+  return [...new Set(groups.flatMap((group) => group.items.map((item) => item.name.trim())).filter(Boolean))].slice(0, 4);
+}
+
 export async function getArticle(
   deps: ContentDeps,
   locale: Locale,

@@ -7,6 +7,8 @@ import { routing } from '@/i18n/routing';
 import { CATEGORY_KEYS } from '@/services/content/category';
 import type { SocialPlatform } from '@/services/settings/social-links';
 import { Logo } from './Logo';
+import { LegalLinks } from './LegalLinks';
+import { ThemeSwitch } from './ThemeSwitch';
 import { SocialIcon } from './SocialIcons';
 
 export async function SiteFooter({ profiles, showEbooks }: { profiles: { platform: SocialPlatform; url: string }[]; showEbooks: boolean }) {
@@ -106,7 +108,11 @@ export async function SiteFooter({ profiles, showEbooks }: { profiles: { platfor
               </ul>
             </nav>
           </div>
-          <p className="mt-10 text-[0.8125rem] text-muted">
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
+            <LegalLinks showEbooks={showEbooks} />
+            <ThemeSwitch />
+          </div>
+          <p className="mt-4 text-[0.8125rem] text-muted">
             © {new Date().getFullYear()} Naif Mutfak. {t('rights')}
           </p>
         </div>

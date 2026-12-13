@@ -2,13 +2,14 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
-import { usePathname } from '@/i18n/navigation';
+import { Link, usePathname } from '@/i18n/navigation';
 
 type Source = 'footer' | 'recipe_card' | 'ebook_callout' | 'popup';
 type State = 'idle' | 'submitting' | 'success' | 'error' | 'invalid' | 'rateLimited';
 
 export function NewsletterForm({ source }: { source: Source }) {
   const t = useTranslations('Newsletter');
+  const legal = useTranslations('Legal');
   const locale = useLocale();
   const pathname = usePathname();
   const id = useId();
@@ -71,7 +72,10 @@ export function NewsletterForm({ source }: { source: Source }) {
         </button>
       </div>
       <p id={`${id}-consent`} className="mt-3 px-2 text-[0.8125rem] text-stone">
-        {t('consent')}
+        {t('consent')}{' '}
+        <Link href="/privacy" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          {legal('privacyLink')}
+        </Link>
       </p>
       <p id={`${id}-msg`} role="alert" className="mt-1 px-2 text-[0.8125rem] text-danger">
         {message}

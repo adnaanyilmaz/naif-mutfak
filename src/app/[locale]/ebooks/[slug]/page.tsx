@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { MarkdownBody } from '@/components/blog/MarkdownBody';
 import { BuyButton } from '@/components/commerce/BuyButton';
+import { LegalLinks } from '@/components/layout/LegalLinks';
 import { DeliveryNote } from '@/components/commerce/DeliveryNote';
 import { EbookCover } from '@/components/commerce/EbookCover';
 import { PaymentMethods } from '@/components/commerce/PaymentMethods';
@@ -80,6 +81,7 @@ export default async function EbookPage({ params }: EbookPageProps) {
               <BuyButton variantId={ebook.variantId} productTitle={ebook.title} placement="storefront" fullWidth />
             </div>
             <DeliveryNote className="mt-3" />
+            <LegalLinks showEbooks />
           </div>
           <div className="mt-5">
             <PaymentMethods />

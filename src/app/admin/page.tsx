@@ -5,7 +5,8 @@ import { AdminCard, AdminPageHeader, StatusBadge, primaryButton, secondaryButton
 import { AlertIcon, BookIcon, ChartIcon, PlusIcon, PostsIcon, UsersIcon } from '@/components/admin/icons';
 import { ADMIN_LOCALE } from '@/i18n/config';
 import { getAdminOverview } from '@/services/admin/overview.service';
-import { overviewDeps } from '@/services/container';
+import { legalDeps, overviewDeps } from '@/services/container';
+import { getLegal } from '@/services/settings/legal.service';
 import { requireAdmin } from './_server/require-admin';
 import { createPostAction } from './posts/actions';
 import { createProductAction } from './products/actions';
@@ -29,7 +30,8 @@ function Stat({ href, icon, label, value, lines }: { href: string; icon: ReactNo
 
 export default async function AdminOverviewPage() {
   await requireAdmin();
-  const [o, t, format] = await Promise.all([
+  const [legal, o, t, format] = await Promise.all([
+    getLegal(legalDeps()),
     getAdminOverview(overviewDeps()),
     getTranslations({ locale: ADMIN_LOCALE, namespace: 'Admin' }),
     getFormatter({ locale: ADMIN_LOCALE }),
@@ -59,6 +61,15 @@ export default async function AdminOverviewPage() {
           </>
         }
       />
+
+      {!legal && (
+        <div role="alert" className="rounded-2xl border border-danger bg-paper p-4 text-danger">
+          <p>{t('legal.warning')}</p>
+          <Link href="/admin/legal" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            {t('nav.legal')}
+          </Link>
+        </div>
+      )}
 
       {o.failedWebhooks > 0 ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#f5c2bd] bg-[#fdecea] px-4 py-3 text-danger">

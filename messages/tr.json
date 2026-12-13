@@ -136,7 +136,12 @@
     "count": "{count, plural, other {# tarif bulundu}}",
     "pages": "Sayfalar",
     "prev": "Önceki",
-    "next": "Sonraki"
+    "next": "Sonraki",
+    "invalid": "Arama bilgileri geçersiz.",
+    "invalidHint": "En fazla 100 karakter yazın ve listedeki filtrelerden seçim yapın.",
+    "retry": "Daha kısa bir sözcükle arayın veya bir filtreyi kaldırın.",
+    "clear": "Aramayı temizle",
+    "browse": "Tüm tarifler"
   },
   "Favorites": {
     "title": "Favorilerim",
@@ -221,7 +226,13 @@
     "closeVideo": "Kapat",
     "videoTitle": "{title} videosu",
     "videoBadge": "Video tarif",
-    "playVideo": "{title} videosunu oynat"
+    "playVideo": "{title} videosunu oynat",
+    "units": "Ölçü birimi",
+    "cups": "Bardak",
+    "gramsLabel": "Gram",
+    "unitsChanged": "Ölçü birimi değişti. Yeni birim {unit}.",
+    "featured": "Öne çıkan malzemeler",
+    "gramSymbol": "g"
   },
   "NewsletterLinks": {
     "subject": "Naif Mutfak bültenine aboneliğinizi onaylayın",
@@ -492,7 +503,8 @@
       "signedIn": "Oturum açık",
       "settings": "Ayarlar",
       "payments": "Ödeme ayarları",
-      "social": "Sosyal medya"
+      "social": "Sosyal medya",
+      "legal": "Yasal bilgiler"
     },
     "auth": {
       "unauthorizedTitle": "Oturum gerekli",
@@ -977,6 +989,18 @@
         "youtube": "https://www.youtube.com/@kanal · @kanal",
         "tiktok": "https://www.tiktok.com/@kullaniciadi · @kullaniciadi"
       }
+    },
+    "legal": {
+      "hint": "Girdiğiniz bilgiler üç dilde de yayımlanır. Metinleri bir avukata inceletin.",
+      "warning": "Yasal metinler taslaktır. Site sahibinin adını veya ticaret unvanını, adresini ve iletişim e-postasını ekleyin. Metinleri bir avukata inceletin.",
+      "details": "Site sahibinin bilgileri",
+      "name": "Ad soyad veya ticaret unvanı",
+      "address": "Adres",
+      "email": "İletişim e-postası",
+      "taxOffice": "Vergi dairesi (isteğe bağlı)",
+      "taxNumber": "Vergi numarası (isteğe bağlı)",
+      "updated": "Son güncelleme tarihi (isteğe bağlı)",
+      "invalid": "Kaydedilemedi. Zorunlu alanları, e-postayı, vergi numarasını ve tarihi kontrol edin."
     }
   },
   "About": {
@@ -1056,5 +1080,81 @@
       "notFoundTitle": "Test ödemesi bulunamadı",
       "notFoundBody": "Bu ödeme tamamlanmış ya da başka bir tarayıcıda başlatılmış olabilir. Satın alma işlemini yeniden başlatın."
     }
+  },
+  "Legal": {
+    "privacyLink": "Gizlilik ve KVKK",
+    "termsLink": "Satış koşulları",
+    "refundLink": "İade politikası",
+    "privacy": "Gizlilik ve KVKK aydınlatma metni",
+    "terms": "E-kitaplar için mesafeli satış koşulları",
+    "refund": "E-kitap iade politikası",
+    "controller": "Veri sorumlusu",
+    "owner": "Site sahibi",
+    "taxOffice": "Vergi dairesi",
+    "taxNumber": "Vergi numarası",
+    "updated": "Son güncelleme",
+    "sections": {
+      "newsletter": {
+        "title": "Bülten",
+        "body": "Bülten formundan e-posta adresinizi, dilinizi, kayıt kaynağını, varsa sayfa yolunu ve onay zamanını alırız. Aboneliğiniz, size gönderdiğimiz bağlantıyı açıp kaydınızı onayladığınızda etkinleşir. Bülteni izninizle göndeririz. E-postadaki bağlantıdan istediğiniz zaman ayrılabilirsiniz."
+      },
+      "comments": {
+        "title": "Yorumlar ve puanlar",
+        "body": "Yorumlarınızı incelemek ve onaylananları yayımlamak için formda belirttiğiniz adı, yorum metnini ve varsa puanı işleriz. Bu bilgiler onaydan sonra herkese açık olabilir. Yorum için e-posta adresi istemeyiz."
+      },
+      "orders": {
+        "title": "E-kitap siparişleri",
+        "body": "Satış sözleşmesini yerine getirmek, PDF’yi teslim etmek ve iadeleri takip etmek için ödeme sağlayıcısından e-posta adresi, sipariş referansı, tutar, para birimi ve ödeme durumu alırız. Kart bilgilerinizi yalnızca satış işlemini kendi adına yürüten Lemon Squeezy veya Paddle’ın ödeme ekranına girersiniz. Bu bilgiler sitemize ulaşmaz."
+      },
+      "security": {
+        "title": "Barındırma ve güvenlik",
+        "body": "Siteyi Cloudflare üzerinde barındırır, e-postaları Cloudflare üzerinden göndeririz. Siteyi kötüye kullanımdan korumak için istek sayısını IP adresinden tuzlanmış bir özet üreterek sınırlarız. Etkinse Cloudflare Turnstile yorum formunda otomatik gönderimleri denetler."
+      },
+      "storage": {
+        "title": "Çerezler ve tarayıcı depolaması",
+        "body": "nm_admin çerezi yönetici oturumunu, nm_ord çerezi sipariş durumunu görüntülemeyi ve indirmeyi sağlar. Favoriler, tarifte işaretlediğiniz malzeme ve adımlar, ölçü birimi, tema ve açılış animasyonunu görüp görmediğiniz tarayıcınızda (localStorage) saklanır. Kategori sekmesinin konumu oturum boyunca sessionStorage içinde tutulur."
+      },
+      "video": {
+        "title": "Videolar",
+        "body": "Kapak resmi YouTube’dan önceden yüklenebilir. YouTube oynatıcısı ancak oynat düğmesine bastığınızda youtube-nocookie.com üzerinden açılır. Bu isteklerde tarayıcınız YouTube’a bağlanır."
+      },
+      "rights": {
+        "title": "KVKK kapsamındaki haklarınız",
+        "body": "KVKK’nın 11. maddesi uyarınca veri sorumlusuna başvurarak verilerinizin işlenip işlenmediğini, işleme amacını, amacına uygun kullanılıp kullanılmadığını ve yurt içi veya dışındaki alıcıları öğrenebilirsiniz. Bilgi, düzeltme, şartları varsa silme veya yok etme ve bu işlemlerin alıcılara bildirilmesini isteyebilirsiniz. Yalnızca otomatik analizle aleyhinize bir sonuç doğmasına itiraz edebilir, hukuka aykırı işleme nedeniyle uğradığınız zararın giderilmesini talep edebilirsiniz."
+      },
+      "product": {
+        "title": "Dijital ürün",
+        "body": "E-kitap, ürün sayfasında belirtilen dilde indirilebilir bir PDF’dir. Basılı kitap gönderilmez. Satın almadan önce baskı dilini kontrol edin."
+      },
+      "payment": {
+        "title": "Satıcı ve ödeme",
+        "body": "Satışı, ödeme ekranında belirtilen Lemon Squeezy veya Paddle kendi adına gerçekleştirir (Merchant of Record). Ödemeyi onaylamadan önce bu ekrandaki para birimini, vergileri ve toplam tutarı kontrol edin. Kart bilgilerinizi yalnızca bu sağlayıcıya iletirsiniz."
+      },
+      "delivery": {
+        "title": "Teslimat ve indirme",
+        "body": "Ödeme onaylandığında PDF’yi sipariş sayfasından indirebilirsiniz. Sipariş adresinize ayrıca kitaplık bağlantısı gönderilir. İndirme bağlantıları süreli, indirme sayısı sınırlıdır. Kitaplık bağlantısının süresi dolarsa ve indirme hakkınız varsa aynı adrese yeni bir bağlantı isteyebilirsiniz."
+      },
+      "request": {
+        "title": "İade talebi",
+        "body": "İade için ödeme belgenizde adı geçen satıcıya (Lemon Squeezy veya Paddle) sipariş referansınız ve sorunun açıklamasıyla başvurun. Kart bilgilerinizi paylaşmayın. Site üzerinden otomatik iade yapılmaz."
+      },
+      "access": {
+        "title": "İade sonrası erişim",
+        "body": "Satıcı iadeyi bildirdiğinde sipariş durumu güncellenir ve o siparişle yeni indirme yapılamaz."
+      },
+      "withdrawal": {
+        "title": "Cayma hakkı",
+        "body": "Türkiye’de tüketiciye anında teslim edilen dijital ürünler cayma hakkı istisnasına girebilir. Bu durum, teslim edilmeyen veya ayıplı ürünlere ilişkin yasal haklarınızı ortadan kaldırmaz."
+      }
+    }
+  },
+  "Theme": {
+    "label": "Görünüm",
+    "auto": "Sistem",
+    "light": "Açık",
+    "dark": "Koyu"
+  },
+  "Loading": {
+    "label": "Yükleniyor…"
   }
 }

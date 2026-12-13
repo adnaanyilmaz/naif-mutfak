@@ -25,15 +25,25 @@ export function scaleFactor(servings: number, baseServings: number): number {
   return baseServings > 0 ? servings / baseServings : 1;
 }
 
-export function formatIngredient(item: Ingredient, factor: number, locale: Locale): IngredientLine {
-  const f = item.scalable ? factor : 1;
+export type RecipeUnit = 'cups' | 'g';
+
+export function supportsGrams(groups: Ingredients): boolean {
+  const scalable = groups.flatMap((group) => group.items).filter((item) => item.scalable);
+  return scalable.some((item) => item.quantity !== null) && scalable.every((item) => item.unitGrams !== undefined && item.unitGrams > 0);
+}
+
+/** One authored unit weighs unitGrams grams. Round only after converting and scaling. */
+export function formatIngredient(item: Ingredient, factor: number, locale: Locale, mode: RecipeUnit = 'cups'): IngredientLine {
+  const weight = mode === 'g' && item.scalable ? item.unitGrams : undefined;
+  const unit = weight === undefined ? item.unit : 'g';
+  const f = (item.scalable ? factor : 1) * (weight ?? 1);
   let amount: string | null = null;
   if (item.quantity !== null) {
-    const min = formatQuantity(item.quantity * f, { locale, unit: item.unit });
+    const min = formatQuantity(item.quantity * f, { locale, unit });
     amount =
-      item.quantityMax !== undefined ? `${min}–${formatQuantity(item.quantityMax * f, { locale, unit: item.unit })}` : min;
+      item.quantityMax !== undefined ? `${min}–${formatQuantity(item.quantityMax * f, { locale, unit })}` : min;
   }
-  return { id: item.id, amount, unit: item.unit ?? null, name: item.name, note: item.note ?? null };
+  return { id: item.id, amount, unit: amount === null ? null : unit ?? null, name: item.name, note: item.note ?? null };
 }
 
 export function ingredientLineText(line: IngredientLine): string {
@@ -46,9 +56,19 @@ export interface IngredientGroupView {
   items: IngredientLine[];
 }
 
-export function formatIngredientGroups(groups: Ingredients, factor: number, locale: Locale): IngredientGroupView[] {
+export function formatIngredientGroups(
+  groups: Ingredients,
+  factor: number,
+  locale: Locale,
+  mode: RecipeUnit = 'cups',
+  gramSymbol = 'g',
+): IngredientGroupView[] {
+  const unit = mode === 'g' && supportsGrams(groups) ? 'g' : 'cups';
   return groups.map((g) => ({
     title: g.title ?? null,
-    items: g.items.map((i) => formatIngredient(i, factor, locale)),
+    items: g.items.map((item) => {
+      const line = formatIngredient(item, factor, locale, unit);
+      return line.unit === 'g' ? { ...line, unit: gramSymbol } : line;
+    }),
   }));
 }

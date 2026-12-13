@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import type { EbookView } from '@/services/catalog/catalog.service';
 import type { EbookCalloutVariant } from '@/services/content/markdown';
 import { BuyButton } from './BuyButton';
+import { LegalLinks } from '@/components/layout/LegalLinks';
 import { DeliveryNote } from './DeliveryNote';
 import { EbookCover } from './EbookCover';
 import { PaymentMethods } from './PaymentMethods';
@@ -41,7 +42,7 @@ export async function EbookCallout({ ebook, variant, eyebrow }: EbookCalloutProp
       <aside
         {...data}
         aria-label={t('calloutLabel', { title: ebook.title })}
-        className="my-10 flex items-center gap-4 rounded-card border border-hairline bg-paper p-4 shadow-card print:hidden"
+        className="my-10 flex flex-wrap items-center gap-4 rounded-card border border-hairline bg-paper p-4 shadow-card print:hidden"
       >
         <Link href={href} tabIndex={-1} aria-hidden>
           <EbookCover ebook={ebook} size="sm" />
@@ -56,6 +57,7 @@ export async function EbookCallout({ ebook, variant, eyebrow }: EbookCalloutProp
           <p className="mt-0.5 text-ui font-semibold tabular-nums">{ebook.price.formatted}</p>
         </div>
         <BuyButton variantId={ebook.variantId} productTitle={ebook.title} placement="callout" size="sm" />
+        <div className="basis-full"><LegalLinks showEbooks /></div>
       </aside>
     );
   }
@@ -94,6 +96,7 @@ export async function EbookCallout({ ebook, variant, eyebrow }: EbookCalloutProp
             <BuyButton variantId={ebook.variantId} productTitle={ebook.title} placement="callout" fullWidth />
           </div>
           <DeliveryNote className="mt-3" />
+          <LegalLinks showEbooks />
           <div className="mt-5">
             <PaymentMethods />
           </div>

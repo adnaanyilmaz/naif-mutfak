@@ -11,7 +11,7 @@ import { CATEGORY_KEYS } from '@/services/content/category';
 import { hasCriteria, searchRecipes } from '@/services/content/search';
 import { DIET_TAGS } from '@/services/recipe/diet';
 import { DIFFICULTIES } from '@/validators/admin/post';
-import { MAX_MINUTES_OPTIONS, searchQuerySchema } from '@/validators/search';
+import { MAX_MINUTES_OPTIONS, searchFormSchema, searchQuerySchema } from '@/validators/search';
 import { loadRecipePageSettings } from '../_server/recipe-page';
 
 export const dynamic = 'force-dynamic';
@@ -37,13 +37,14 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
   if (!(await loadRecipePageSettings()).search) notFound();
 
   const raw = await searchParams;
+  const invalid = !searchFormSchema.safeParse(raw).success;
   const { page, ...filters } = searchQuerySchema.parse(raw);
   const [t, tr, td, label, result] = await Promise.all([
     getTranslations({ locale, namespace: 'Search' }),
     getTranslations({ locale, namespace: 'Recipe' }),
     getTranslations({ locale, namespace: 'Diet' }),
     getCategoryLabeler(locale),
-    searchRecipes(contentDeps(), locale, filters, page),
+    invalid ? null : searchRecipes(contentDeps(), locale, filters, page),
   ]);
 
   const pageLink = (n: number) => {
@@ -70,7 +71,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
             defaultValue={filters.q ?? ''}
             maxLength={100}
             placeholder={t('placeholder')}
-            className="min-h-12 flex-1 rounded-pill border border-edge bg-cream px-5 text-ui outline-none placeholder:text-muted focus-visible:border-terracotta"
+            className="min-h-12 min-w-0 flex-1 rounded-pill border border-edge bg-cream px-5 text-ui outline-none placeholder:text-muted focus-visible:border-terracotta"
           />
           <button type="submit" className="min-h-12 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent hover:bg-terracotta-deep">
             {t('submit')}
@@ -129,10 +130,21 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
       </form>
 
       <div aria-live="polite">
-        {!hasCriteria(filters) ? (
+        {!result || (hasCriteria(filters) && result.results.length === 0) ? (
+          <section className="mt-10 rounded-card border border-hairline bg-paper p-6">
+            <h2 className="font-display text-h3 font-bold">{t(!result || result.total > 0 ? 'invalid' : 'none')}</h2>
+            <p className="mt-2 text-stone">{t(!result || result.total > 0 ? 'invalidHint' : 'retry')}</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a href={`/${locale}/ara`} className="inline-flex min-h-11 items-center rounded-pill bg-terracotta px-5 font-semibold text-on-accent hover:bg-terracotta-deep">
+                {t('clear')}
+              </a>
+              <Link href="/blog" className="inline-flex min-h-11 items-center rounded-pill border border-edge px-5 font-semibold hover:bg-linen">
+                {t('browse')}
+              </Link>
+            </div>
+          </section>
+        ) : !hasCriteria(filters) ? (
           <p className="mt-10 text-stone">{t('hint')}</p>
-        ) : result.total === 0 ? (
-          <p className="mt-10 text-stone">{t('none')}</p>
         ) : (
           <>
             <p className="mt-8 text-ui font-semibold text-stone">{t('count', { count: result.total })}</p>
@@ -145,7 +157,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
         )}
       </div>
 
-      {(result.page > 1 || result.hasNext) && (
+      {result && result.results.length > 0 && (result.page > 1 || result.hasNext) && (
         <nav aria-label={t('pages')} className="mt-10 flex justify-between gap-4">
           {result.page > 1 ? (
             <Link href={pageLink(result.page - 1)} className="inline-flex min-h-11 items-center rounded-pill border border-edge px-5 font-semibold">

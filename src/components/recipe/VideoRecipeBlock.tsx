@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
+import { featuredIngredients } from '@/services/content/posts.service';
+import type { Ingredients } from '@/validators/content';
 import { RecipeMeta } from '@/components/blog/RecipeMeta';
 import { VideoFacade } from './VideoFacade';
 
 interface VideoRecipeBlockProps {
   youtubeId: string;
+  ingredients: Ingredients;
   title: string;
   summary: string | null;
   totalMinutes: number | null;
@@ -20,9 +23,10 @@ interface VideoRecipeBlockProps {
  * Video recipe block (DESIGN.md › Video Recipe Block): click-to-play player beside a short recipe summary.
  * Stacks on phones (player first), 7/5 columns from `lg`. Fades in gently once on entering the viewport.
  */
-export async function VideoRecipeBlock({ youtubeId, title, summary, totalMinutes, difficulty, headingLevel = 'h2', action, id }: VideoRecipeBlockProps) {
+export async function VideoRecipeBlock({ ingredients, youtubeId, title, summary, totalMinutes, difficulty, headingLevel = 'h2', action, id }: VideoRecipeBlockProps) {
   const t = await getTranslations('Recipe');
   const Heading = headingLevel;
+  const names = featuredIngredients(ingredients);
   return (
     <section
       id={id}
@@ -40,6 +44,12 @@ export async function VideoRecipeBlock({ youtubeId, title, summary, totalMinutes
         <div className="mt-4">
           <RecipeMeta totalMinutes={totalMinutes} difficulty={difficulty} tone="chip" />
         </div>
+        {names.length > 0 && (
+          <p className="mt-4 text-ui text-stone wrap-anywhere">
+            <span className="sr-only">{t('featured')} </span>
+            {names.join(' · ')}
+          </p>
+        )}
         <div className="mt-5">{action}</div>
       </div>
     </section>

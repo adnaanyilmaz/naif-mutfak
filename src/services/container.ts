@@ -51,6 +51,7 @@ import type { PaymentProvider } from './payments/provider';
 import { withTestCheckout, type TestCheckoutDeps } from './payments/test-checkout.service';
 import type { WebhookDeps } from './payments/webhook.service';
 
+import type { LegalDeps } from './settings/legal.service';
 const now = () => new Date();
 const newId = () => crypto.randomUUID();
 
@@ -61,6 +62,10 @@ export function storeSettingsDeps(): StoreSettingsDeps {
 const ebooksEnabled = () => isEbookStoreOpen(storeSettingsDeps());
 
 export function authorDeps(): AuthorDeps {
+  return { settings: createSiteSettingsRepo(getDb()) };
+}
+
+export function legalDeps(): LegalDeps {
   return { settings: createSiteSettingsRepo(getDb()) };
 }
 

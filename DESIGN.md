@@ -869,9 +869,5 @@ Kırılım noktaları Tailwind'in varsayılan değerleriyle aynıdır. Bileşenl
 
 ## Known Gaps
 
-- **İskelet yükleme ekranları:** kart ve video bloğu için `{colors.surface-strong}` zeminli iskelet önerilir; animasyonlu parıltı (shimmer) tanımlanmadı. Eklenirse yalnızca `opacity` ile ve reduced-motion'da kapalı olmalı.
-- **Arama sonuç sayfası:** `search-pill` tanımlı, ancak sonuç yok / hatalı arama durumları henüz tasarlanmadı.
 - **Koyu tema görselleri:** e-kitap kapağı ve kategori görselsiz yüzeylerinin koyu temadaki tonları, gerçek görsellerle denenmedi.
 - **Arapça başlık ölçeği:** IBM Plex Sans Arabic ile `display-xl` satır yüksekliği (1.3) gerçek içerikle doğrulanmalı.
-- **Video bloğundaki malzeme özeti:** "en fazla 4 öne çıkan malzeme" satırı henüz uygulanmadı; blok şimdilik özet, süre ve zorluk gösteriyor.
-- **Koyu tema seçici:** koyu tema yalnızca işletim sistemi tercihini izliyor (`data-theme="auto"`); kullanıcının elle seçebileceği bir düğme yok.

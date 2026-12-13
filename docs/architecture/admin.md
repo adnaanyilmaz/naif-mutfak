@@ -187,3 +187,11 @@ Charts: server-rendered SVG components using the design tokens (no client charti
 ## 5. E-book store switch
 
 `site_settings` key `store` (`{ ebooksEnabled }`), toggled on `/admin/products` and audited. Missing or malformed row = closed. While closed the catalog service returns no e-book (nav links, pages, home block, article callouts) and `startCheckout` refuses; webhooks and downloads for existing orders keep working.
+
+## 6. Legal notices
+
+Authenticated admins edit the shared `site_settings` document `legal` at `/admin/legal`. The Zod schema requires a nonblank owner or trade name (`name`), postal `address` and contact `email`. Optional fields are `taxOffice`, `taxNumber` (text preserves leading zeros) and `updated` (ISO calendar date). These details are public in all three languages.
+
+A missing or invalid document hides the entire identity block. Both the overview and settings screen then warn that the texts are drafts requiring owner details and legal review. Completing the fields does not certify legal review. The settings write and `settings.legal.update` audit entry share a D1 batch. The diff records changed field names only.
+
+The localized notices live at `/privacy`, `/terms` and `/refund` under each locale. Closing the store removes links and sitemap entries for the latter two. Existing buyers can still open those URLs directly.

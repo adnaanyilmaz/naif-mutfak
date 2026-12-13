@@ -58,3 +58,13 @@ export type AuthorSettings = z.infer<typeof authorSettingsSchema>;
 
 export const authorInputSchema = authorSettingsSchema.omit({ photoKey: true });
 export type AuthorInput = z.infer<typeof authorInputSchema>;
+
+export const legalSettingsSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  address: z.string().trim().min(1).max(600),
+  email: z.string().trim().pipe(z.email().max(254)),
+  taxOffice: z.string().trim().max(120).default(''),
+  taxNumber: z.string().trim().max(32).regex(/^[\p{L}\p{N} -]*$/u).default(''),
+  updated: z.union([z.iso.date(), z.literal('')]).default(''),
+});
+export type LegalSettings = z.infer<typeof legalSettingsSchema>;

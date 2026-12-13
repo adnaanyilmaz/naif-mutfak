@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PostDetail, PostsRepo, PostSummary } from '@/repositories/posts';
-import { categoryPath, listActiveCategories, listCategoryTiles, listPosts, toRecipe, type ContentDeps } from './posts.service';
+import { featuredIngredients, getPublishedRecipe, categoryPath, listActiveCategories, listCategoryTiles, listPosts, toRecipe, type ContentDeps } from './posts.service';
 
 const summary: PostSummary = {
   id: 'p1',
@@ -110,6 +110,23 @@ describe('toRecipe', () => {
     youtubeVideoId: null,
     updatedAt: new Date('2026-01-02T00:00:00Z'),
   };
+
+  it('loads only published recipes and resolves the localized canonical URL', async () => {
+    const posts = fakeRepo();
+    const d = { ...deps(posts), siteUrl: 'https://example.com/' };
+    posts.findPublishedBySlug = async () => null;
+    expect(await getPublishedRecipe(d, 'tr', detail.slug)).toBeNull();
+    posts.findPublishedBySlug = async () => ({ ...detail, isRecipe: false });
+    expect(await getPublishedRecipe(d, 'tr', detail.slug)).toBeNull();
+    posts.findPublishedBySlug = async () => detail;
+    expect((await getPublishedRecipe(d, 'tr', detail.slug))?.canonicalUrl).toBe('https://example.com/tr/blog/' + detail.slug);
+  });
+
+  it('shows up to four distinct ingredient names in recipe order across groups', () => {
+    const group = (...names: string[]) => ({ items: names.map((name) => ({ id: name, quantity: null, name, scalable: false })) });
+    expect(featuredIngredients([group('Un', 'Su'), group(' Un ', 'Tuz', 'Maya', 'Yağ')])).toEqual(['Un', 'Su', 'Tuz', 'Maya']);
+    expect(featuredIngredients([])).toEqual([]);
+  });
 
   it('exposes the video only when a valid id is set', () => {
     expect(toRecipe(detail, 'https://media.example')?.video).toBeNull();

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { recipeCardsQuerySchema, searchQuerySchema } from './search';
+import { recipeCardsQuerySchema, searchFormSchema, searchQuerySchema } from './search';
 
 describe('searchQuerySchema', () => {
+  it('distinguishes blank form controls and multilingual text from invalid searches', () => {
+    for (const q of ['', 'çörek', 'خُبْز']) {
+      expect(searchFormSchema.safeParse({ q, sure: '', etiket: '', zorluk: '', kategori: '' }).success).toBe(true);
+    }
+    for (const raw of [{ q: 'x'.repeat(101) }, { q: '?!' }, { q: ['a', 'b'] }, { sure: '5' }, { sayfa: '51' }]) {
+      expect(searchFormSchema.safeParse(raw).success).toBe(false);
+    }
+  });
+
   it('reads the URL filters and drops unknown values', () => {
     expect(searchQuerySchema.parse({ q: '  poğaça ', sure: '30', zorluk: 'easy', etiket: 'nope', video: '1', sayfa: '2' })).toEqual({
       q: 'poğaça', maxMinutes: 30, difficulty: 'easy', video: true, page: 2,

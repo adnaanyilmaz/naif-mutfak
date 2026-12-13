@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { usePreference } from '@/components/use-preference';
 import { LOCALE_META } from '@/i18n/config';
 import {
   clampServings,
@@ -9,6 +10,7 @@ import {
   MAX_SERVINGS,
   MIN_SERVINGS,
   scaleFactor,
+  supportsGrams,
   SERVING_MULTIPLIERS,
 } from '@/services/recipe/scale';
 import { stepAnchor } from '@/services/seo/recipe-jsonld';
@@ -17,6 +19,7 @@ import { StepTimer } from './StepTimer';
 import { useRecipeProgress } from './use-recipe-progress';
 
 interface RecipeCardInteractiveProps {
+  slug: string;
   postId: string;
   baseServings: number;
   ingredients: Ingredients;
@@ -29,15 +32,20 @@ interface RecipeCardInteractiveProps {
 const chip =
   'min-h-11 min-w-11 rounded-pill px-3 text-ui font-semibold tabular-nums transition-colors duration-200 ease-editorial';
 
-export function RecipeCardInteractive({ postId, baseServings, ingredients, instructions, stepImageUrls, showTimers, yieldUnit }: RecipeCardInteractiveProps) {
+export function RecipeCardInteractive({ slug, postId, baseServings, ingredients, instructions, stepImageUrls, showTimers, yieldUnit }: RecipeCardInteractiveProps) {
   const t = useTranslations('Recipe');
   const locale = useLocale();
   const [servings, setServings] = useState(baseServings);
   const progress = useRecipeProgress(`nm:recipe:${postId}:${locale}`);
 
+  const [saved, save] = usePreference('nm:units');
+  const convertible = supportsGrams(ingredients);
+  const unit = convertible && saved === 'g' ? 'g' : 'cups';
+  const unitLabel = (value: string) => t(value === 'g' ? 'gramsLabel' : 'cups');
   const factor = scaleFactor(servings, baseServings);
-  const groups = useMemo(() => formatIngredientGroups(ingredients, factor, locale), [ingredients, factor, locale]);
-  const nf = useMemo(() => new Intl.NumberFormat(LOCALE_META[locale].intlTag), [locale]);
+  const gramSymbol = t('gramSymbol');
+  const groups = useMemo(() => formatIngredientGroups(ingredients, factor, locale, unit, gramSymbol), [ingredients, factor, locale, unit, gramSymbol]);
+  const nf = useMemo(() => new Intl.NumberFormat(LOCALE_META[locale].intlTag, { numberingSystem: LOCALE_META[locale].numberingSystem }), [locale]);
   const multiplierLabel = (m: number) => (m === 0.5 ? '½×' : `${nf.format(m)}×`);
 
   const sectionOffsets = instructions.map((_, si) => instructions.slice(0, si).reduce((n, s) => n + s.steps.length, 0));
@@ -46,7 +54,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
     <>
       {/* Servings controls */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline p-2 ps-3 print:hidden">
-        <div role="group" aria-label={t('multiplier')} className="flex flex-wrap gap-1 rounded-pill bg-linen p-1">
+        <div role="group" aria-label={t('multiplier')} className="flex flex-wrap gap-2 rounded-pill bg-linen p-1">
           {SERVING_MULTIPLIERS.map((m) => {
             const target = clampServings(baseServings * m);
             const active = servings === target;
@@ -63,7 +71,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
             );
           })}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-ui text-stone">{yieldUnit ? t('servingsOf', { unit: yieldUnit }) : t('servings')}</span>
           <button
             type="button"
@@ -87,6 +95,31 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
             +
           </button>
         </div>
+        {convertible && (
+          <div role="group" aria-label={t('units')} className="flex gap-2 rounded-pill bg-linen p-1">
+            {(['cups', 'g'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                className={`${chip} ${unit === value ? 'bg-paper text-terracotta-deep shadow-card' : 'text-stone'}`}
+                aria-pressed={unit === value}
+                onClick={() => save(value)}
+              >
+                {unitLabel(value)}
+              </button>
+            ))}
+            <span className="sr-only" aria-live="polite">{t('unitsChanged', { unit: unitLabel(unit) })}</span>
+          </div>
+        )}
+        <a
+          href={`/${locale}/blog/${encodeURIComponent(slug)}/print?s=${servings}&u=${unit}`}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-edge bg-paper px-4 text-ui font-semibold hover:border-charcoal"
+        >
+          <span aria-hidden>⎙</span>
+          {t('print')}
+        </a>
         <p className="sr-only" aria-live="polite">
           {servings !== baseServings ? t('announce', { count: servings }) : ''}
         </p>
@@ -97,7 +130,7 @@ export function RecipeCardInteractive({ postId, baseServings, ingredients, instr
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="font-display text-h3 font-extrabold">{t('ingredients')}</h3>
           {progress.hasProgress && (
-            <button type="button" onClick={progress.reset} className="text-ui text-terracotta-deep underline underline-offset-4 print:hidden">
+            <button type="button" onClick={progress.reset} className="min-h-11 min-w-11 text-ui text-terracotta-deep underline underline-offset-4 print:hidden">
               {t('reset')}
             </button>
           )}

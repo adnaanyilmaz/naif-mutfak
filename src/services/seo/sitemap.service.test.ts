@@ -30,7 +30,9 @@ describe('sitemap', () => {
     const entries = await buildSitemap(deps);
     const urls = entries.map((entry) => entry.url);
     expect(editions).not.toHaveBeenCalled();
-    expect(urls).toHaveLength(9 + 4 + 2);
+    expect(urls).toHaveLength(12 + 4 + 2);
+    expect(urls).toContain(siteUrl + 'ar/privacy');
+    expect(urls.some((url) => /\/(terms|refund)$/.test(url))).toBe(false);
     expect(urls).toContain(siteUrl + 'ar/about');
     expect(urls.filter((url) => url.includes('/kategori/'))).toEqual([
       siteUrl + 'tr/blog/kategori/ekmekler', siteUrl + 'en/blog/kategori/ekmekler',
@@ -44,6 +46,7 @@ describe('sitemap', () => {
 
   it('includes the open store and only detail URLs with both translated copy and an edition, including fallback', async () => {
     const entries = await buildSitemap(setup(true));
+    expect(entries.filter(({ url }) => /\/(terms|refund)$/.test(url))).toHaveLength(6);
     const books = entries.filter(({ url }) => url.includes('/ebooks'));
     expect(books).toHaveLength(3 + 3 + 1 + 1);
     expect(books.find(({ url }) => url.endsWith('/arabic'))?.alternates.languages).toEqual({ ar: siteUrl + 'ar/ebooks/arabic' });

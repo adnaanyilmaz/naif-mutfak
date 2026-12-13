@@ -9,7 +9,14 @@ Next.js App Router, [OpenNext](https://opennext.js.org/cloudflare) aracılığı
 **Site**
 - `/tr`, `/en`, `/ar` önekli yerelleştirilmiş sayfalar (`next-intl`); Arapçada `dir="rtl"`, Arapça yazı tipleri ve Arap-Hint rakamları.
 - Markdown makaleler; eval kullanmayan bir işleyici ve `::ebook{product="…"}` yönergesiyle e-kitap kutuları.
-- Tarif kartı: 1×/2×/3× porsiyon çarpanı, işaretlenebilir malzeme ve adımlar, yazdırma görünümü, Google uyumlu Recipe JSON-LD.
+- Tarif kartında porsiyon ayarı, işaretlenebilir malzeme ve adımlar, Google uyumlu Recipe JSON-LD.
+- Ölçü karşılıkları tam olan tariflerde bardak ve gram arasında geçiş, tarayıcıda kayıtlı birim tercihi.
+- Seçilen porsiyon ve ölçüyle yalnızca tarif kartını yazdırma.
+- Üç dilde gizlilik ve KVKK aydınlatma metni, e-kitap satış koşulları ve iade politikası.
+- Alt menüde kalıcı sistem, açık ve koyu tema seçimi.
+- Tarif listesi, tarif sayfası ve e-kitap listesinde hareket tercihine duyarlı yükleme iskeletleri.
+- Videolu tariflerde öne çıkan en fazla dört malzeme.
+- Sonuçsuz veya geçersiz aramalarda öneriler ve aramayı temizleme bağlantısı.
 - Bülten kaydı (`POST /api/subscribers`), e-postayla abonelik onayı ve abonelikten ayrılma.
 
 **E-kitap mağazası**
@@ -30,6 +37,7 @@ Next.js App Router, [OpenNext](https://opennext.js.org/cloudflare) aracılığı
   - Para birimleri ayrı tutulur ve birbirine eklenmez.
   - E-postalar maskelidir; açık gösterim kayda geçer.
   - CSV dışa aktarma.
+- `/admin/legal` sayfasında site sahibi bilgileri, taslak uyarısı ve değişiklik kaydı.
 - Her değişiklik `admin_audit_log` tablosuna yazılır.
 
 ## Gereksinimler

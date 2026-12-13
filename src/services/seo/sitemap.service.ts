@@ -22,8 +22,10 @@ export async function buildSitemap({ siteUrl, repo, ebooksEnabled }: SitemapDeps
 
   const open = await ebooksEnabled();
   for (const locale of LOCALES) {
-    for (const path of ['', '/blog', '/about']) add(path, locale, `/${locale}${path}`);
-    if (open) add('/ebooks', locale, `/${locale}/ebooks`);
+    for (const path of ['', '/blog', '/about', '/privacy']) add(path, locale, `/${locale}${path}`);
+    if (open) {
+      for (const path of ['/ebooks', '/terms', '/refund']) add(path, locale, `/${locale}${path}`);
+    }
   }
 
   for (const { id, slug, category, locale } of await repo.publishedPosts()) {

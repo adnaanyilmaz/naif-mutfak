@@ -30,6 +30,7 @@ const GROUPS = [
       { href: '/admin/social', key: 'social', Icon: ShareIcon, exact: false },
       { href: '/admin/recipe-page', key: 'recipePage', Icon: PostsIcon, exact: false },
       { href: '/admin/author', key: 'author', Icon: UserIcon, exact: false },
+      { href: '/admin/legal', key: 'legal', Icon: PostsIcon, exact: false },
       { href: '/admin/yoneticiler', key: 'admins', Icon: UsersIcon, exact: false },
       { href: '/admin/hesabim', key: 'account', Icon: KeyIcon, exact: false },
     ],
@@ -65,7 +66,7 @@ export function AdminNavLinks({ isOwner }: { isOwner: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-[0.9375rem] md:gap-3 font-medium whitespace-nowrap transition-colors ${
+                className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-[0.9375rem] md:gap-3 font-medium whitespace-nowrap transition-colors ${
                   active ? 'bg-terracotta-tint text-terracotta-deep' : 'text-stone hover:bg-linen hover:text-charcoal'
                 }`}
               >

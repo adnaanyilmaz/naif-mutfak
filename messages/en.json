@@ -136,7 +136,12 @@
     "count": "{count, plural, one {# recipe found} other {# recipes found}}",
     "pages": "Pages",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "invalid": "This search is invalid.",
+    "invalidHint": "Use up to 100 characters and choose filters from the lists.",
+    "retry": "Try a shorter search term or remove a filter.",
+    "clear": "Clear search",
+    "browse": "Browse recipes"
   },
   "Favorites": {
     "title": "Saved recipes",
@@ -221,7 +226,13 @@
     "closeVideo": "Close",
     "videoTitle": "{title} video",
     "videoBadge": "Video recipe",
-    "playVideo": "Play the {title} video"
+    "playVideo": "Play the {title} video",
+    "units": "Measurement units",
+    "cups": "Cups",
+    "gramsLabel": "Grams",
+    "unitsChanged": "Units changed to {unit}.",
+    "featured": "Featured ingredients",
+    "gramSymbol": "g"
   },
   "NewsletterLinks": {
     "subject": "Confirm your Naif Mutfak newsletter subscription",
@@ -492,7 +503,8 @@
       "signedIn": "Signed in",
       "settings": "Settings",
       "payments": "Payment settings",
-      "social": "Social media"
+      "social": "Social media",
+      "legal": "Legal details"
     },
     "auth": {
       "unauthorizedTitle": "Sign-in required",
@@ -977,6 +989,18 @@
         "youtube": "https://www.youtube.com/@channel · @channel",
         "tiktok": "https://www.tiktok.com/@username · @username"
       }
+    },
+    "legal": {
+      "hint": "These details appear in all three languages. Have a lawyer review the texts.",
+      "warning": "The legal notices are drafts. Add the site owner’s full name or trading name, address and contact email, and have a lawyer review the texts.",
+      "details": "Site owner details",
+      "name": "Full name or trading name",
+      "address": "Address",
+      "email": "Contact email",
+      "taxOffice": "Tax office (optional)",
+      "taxNumber": "Tax number (optional)",
+      "updated": "Last updated (optional)",
+      "invalid": "Could not save. Check the required fields, email, tax number and date."
     }
   },
   "About": {
@@ -1056,5 +1080,81 @@
       "notFoundTitle": "Test payment not found",
       "notFoundBody": "It may already be completed or was started in another browser. Please start the purchase again."
     }
+  },
+  "Legal": {
+    "privacyLink": "Privacy & KVKK",
+    "termsLink": "Terms of sale",
+    "refundLink": "Refund policy",
+    "privacy": "Privacy and Turkish data protection notice (KVKK)",
+    "terms": "Distance sale terms for e-books",
+    "refund": "E-book refund policy",
+    "controller": "Data controller",
+    "owner": "Site operator",
+    "taxOffice": "Tax office",
+    "taxNumber": "Tax number",
+    "updated": "Last updated",
+    "sections": {
+      "newsletter": {
+        "title": "Newsletter",
+        "body": "The signup form records your email address, language, signup source, page path when available and consent time. Your subscription starts only after you open the link we email you and confirm your signup. We send the newsletter with your consent. You can unsubscribe at any time using the link in the email."
+      },
+      "comments": {
+        "title": "Comments and ratings",
+        "body": "We collect the name you enter, your comment and any rating to review submissions and publish approved comments. These details may become public after approval. The comment form does not ask for your email address."
+      },
+      "orders": {
+        "title": "E-book orders",
+        "body": "To fulfil the sale, deliver your PDF and track refunds, we receive your email address, order reference, amount, currency and payment status from the checkout provider. You enter card details only with the merchant of record, Lemon Squeezy or Paddle. Our site never receives them."
+      },
+      "security": {
+        "title": "Hosting and security",
+        "body": "Cloudflare hosts the site and handles email delivery. To prevent abuse, we limit requests using a salted hash of your IP address. When enabled, Cloudflare Turnstile checks the comment form for automated submissions."
+      },
+      "storage": {
+        "title": "Cookies and browser storage",
+        "body": "The nm_admin cookie keeps administrators signed in. The nm_ord cookie lets you check an order and download your purchase. Your browser saves favourites, checked ingredients and steps, measurement units, theme and whether you have seen the introduction in localStorage. It remembers the category tab position in sessionStorage for the session."
+      },
+      "video": {
+        "title": "Videos",
+        "body": "Your browser may fetch a thumbnail from YouTube before you press play. The YouTube player loads from youtube-nocookie.com only when you press play. These requests connect your browser to YouTube."
+      },
+      "rights": {
+        "title": "Your rights under the KVKK",
+        "body": "Under Article 11 of Türkiye’s data protection law, you may ask the data controller whether and how your data is processed, for what purpose, whether its use matches that purpose and who receives it in Türkiye or abroad. You may request corrections, deletion or destruction where the conditions are met, and notification of recipients. You may object to adverse outcomes based solely on automated analysis and seek compensation for damage caused by unlawful processing."
+      },
+      "product": {
+        "title": "Digital edition",
+        "body": "You are buying a downloadable PDF in the language shown on the product page. No printed copy is shipped. Check the edition language before buying."
+      },
+      "payment": {
+        "title": "Seller and payment",
+        "body": "Lemon Squeezy or Paddle, as identified at checkout, is the merchant of record for the sale. Review the currency, taxes and final total there before confirming payment. Only the checkout provider receives your card details."
+      },
+      "delivery": {
+        "title": "Delivery and downloads",
+        "body": "Once payment is confirmed, you can download the PDF from the order page. We also email a library link to the address used for the order. Download links expire and each order has a download limit. If your library link expires and you have downloads left, you can request a new link at the same email address."
+      },
+      "request": {
+        "title": "Requesting a refund",
+        "body": "Contact the seller listed on your receipt (Lemon Squeezy or Paddle) with your order reference and a description of the problem. Keep your card details private. The site does not issue automatic refunds."
+      },
+      "access": {
+        "title": "Access after a refund",
+        "body": "Once the seller reports a refund, the order status changes and further downloads for that order are blocked."
+      },
+      "withdrawal": {
+        "title": "Right of withdrawal",
+        "body": "In Türkiye, digital goods delivered immediately may be exempt from the right of withdrawal. This does not affect your statutory rights if the product is defective or is never delivered."
+      }
+    }
+  },
+  "Theme": {
+    "label": "Appearance",
+    "auto": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "Loading": {
+    "label": "Loading…"
   }
 }

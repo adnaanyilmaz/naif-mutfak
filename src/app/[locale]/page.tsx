@@ -11,7 +11,7 @@ import { routing } from '@/i18n/routing';
 import { listEbooks } from '@/services/catalog/catalog.service';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { contentDeps } from '@/services/container';
-import { listPosts } from '@/services/content/posts.service';
+import { getPublishedRecipe, listPosts } from '@/services/content/posts.service';
 import { buildOrganizationJsonLd } from '@/services/seo/organization-jsonld';
 import { loadSocialLinks } from './_server/social';
 import { loadEbookStoreOpen } from './_server/store';
@@ -47,6 +47,7 @@ export default async function HomePage({ params }: HomePageProps) {
   const [lead, ...latest] = posts;
   const featuredEbook = ebooks[0];
   const video = posts.find((p) => p.videoId !== null);
+  const videoRecipe = video && await getPublishedRecipe(deps, locale, video.slug);
 
   return (
     <>
@@ -116,6 +117,7 @@ export default async function HomePage({ params }: HomePageProps) {
           <div className="mt-8">
             <VideoRecipeBlock
               youtubeId={video.videoId}
+              ingredients={videoRecipe?.recipe.ingredients ?? []}
               title={video.title}
               summary={video.dek}
               totalMinutes={video.totalMinutes}

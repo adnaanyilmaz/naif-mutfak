@@ -73,55 +73,40 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Light values are the default everywhere (public site and admin). */
+/* Public auto follows the OS. Admin and explicit light always use the light palette. */
 :root {
-  --nm-canvas: #fbf7f0;
-  --nm-surface-soft: #f5eee3;
-  --nm-surface-card: #fffdf9;
-  --nm-surface-strong: #ede3d4;
-  --nm-ink: #2b2118;
-  --nm-body: #4a3f35;
-  --nm-muted: #6b5e52;
-  --nm-hairline: #e6dccd;
-  --nm-border-strong: #8f7f6d;
-  --nm-primary: #b45309;
-  --nm-primary-active: #92400e;
-  --nm-primary-tint: #f8e7d2;
-  --nm-on-primary: #ffffff;
-  --nm-olive: #4f5d27;
-  --nm-olive-tint: #e8ecd6;
-  --nm-earth: #7a5230;
-  --nm-error: #b42318;
-  --nm-shadow-card: 0 1px 2px rgb(43 33 24 / 0.05), 0 8px 24px -12px rgb(43 33 24 / 0.12);
-  --nm-shadow-lift: 0 2px 4px rgb(43 33 24 / 0.06), 0 20px 40px -16px rgb(43 33 24 / 0.24);
   color-scheme: light;
+  --nm-canvas: light-dark(#fbf7f0, #1c1612);
+  --nm-surface-soft: light-dark(#f5eee3, #221b16);
+  --nm-surface-card: light-dark(#fffdf9, #262019);
+  --nm-surface-strong: light-dark(#ede3d4, #2f2820);
+  --nm-ink: light-dark(#2b2118, #f3ece0);
+  --nm-body: light-dark(#4a3f35, #d9cfc2);
+  --nm-muted: light-dark(#6b5e52, #b3a696);
+  --nm-hairline: light-dark(#e6dccd, #3a3128);
+  --nm-border-strong: light-dark(#8f7f6d, #7d6d5c);
+  --nm-primary: light-dark(#b45309, #f0a35e);
+  --nm-primary-active: light-dark(#92400e, #f5b479);
+  --nm-primary-tint: light-dark(#f8e7d2, #3a2a1c);
+  --nm-on-primary: light-dark(#ffffff, #1c1612);
+  --nm-olive: light-dark(#4f5d27, #a9b87a);
+  --nm-olive-tint: light-dark(#e8ecd6, #2c3120);
+  --nm-earth: light-dark(#7a5230, #d2a47a);
+  --nm-error: light-dark(#b42318, #f28b7b);
+  --nm-shadow-card: 0 0 0 1px light-dark(transparent, #3a3128),
+    0 1px 2px light-dark(rgb(43 33 24 / 0.05), transparent),
+    0 8px 24px -12px light-dark(rgb(43 33 24 / 0.12), transparent);
+  --nm-shadow-lift: 0 0 0 1px light-dark(transparent, #4a3f35),
+    0 2px 4px light-dark(rgb(43 33 24 / 0.06), transparent),
+    0 20px 40px -16px light-dark(rgb(43 33 24 / 0.24), rgb(0 0 0 / 0.6));
 }
 
-/* Dark theme: public site only (admin keeps light). Same token names, values from DESIGN.md `colors-dark`. */
-@media (prefers-color-scheme: dark) {
-  :root[data-theme='auto'] {
-    --nm-canvas: #1c1612;
-    --nm-surface-soft: #221b16;
-    --nm-surface-card: #262019;
-    --nm-surface-strong: #2f2820;
-    --nm-ink: #f3ece0;
-    --nm-body: #d9cfc2;
-    --nm-muted: #b3a696;
-    --nm-hairline: #3a3128;
-    --nm-border-strong: #7d6d5c;
-    --nm-primary: #f0a35e;
-    --nm-primary-active: #f5b479;
-    --nm-primary-tint: #3a2a1c;
-    --nm-on-primary: #1c1612;
-    --nm-olive: #a9b87a;
-    --nm-olive-tint: #2c3120;
-    --nm-earth: #d2a47a;
-    --nm-error: #f28b7b;
-    /* Shadows vanish on dark canvas: a hairline ring carries the edge instead. */
-    --nm-shadow-card: 0 0 0 1px #3a3128;
-    --nm-shadow-lift: 0 0 0 1px #4a3f35, 0 20px 40px -16px rgb(0 0 0 / 0.6);
-    color-scheme: dark;
-  }
+:root[data-theme='auto'] {
+  color-scheme: light dark;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @layer base {
@@ -312,6 +297,34 @@
   }
 }
 
+/* The dedicated print route has no site chrome, even before opening the print dialog. */
+body:has(.recipe-print) > :is(header, footer, a[href='#main']) {
+  display: none;
+}
+:root:has(.recipe-print),
+body:has(.recipe-print),
+.recipe-print,
+.recipe-print * {
+  color-scheme: light;
+  background: #fff;
+  color: #000;
+  box-shadow: none;
+}
+.recipe-print .recipe-card {
+  margin-block-start: 0;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nm-skeleton {
+    animation: nm-shimmer 400ms var(--ease-standard) infinite alternate;
+  }
+}
+@keyframes nm-shimmer {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
 /* Print: only the Recipe Card (other regions carry `print:hidden`). Black on white. */
 @media print {
   @page {
@@ -322,7 +335,9 @@
     background: #fff !important;
     color: #000 !important;
   }
+  .recipe-card,
   .recipe-card * {
+    background: #fff !important;
     color: #000 !important;
     box-shadow: none !important;
   }

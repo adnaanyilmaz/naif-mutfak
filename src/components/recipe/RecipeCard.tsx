@@ -6,7 +6,8 @@ import { NUTRIENTS } from '@/services/recipe/diet';
 import type { RecipeView } from '@/services/content/posts.service';
 import { splitDuration } from '@/services/recipe/duration';
 import { CookModeButton } from './CookModeButton';
-import { PrintButton } from './PrintButton';
+import type { RecipeUnit } from '@/services/recipe/scale';
+import { PrintableDirections } from './PrintableDirections';
 import { RecipeCardInteractive } from './RecipeCardInteractive';
 
 const DIFFICULTY_KEY = {
@@ -17,12 +18,16 @@ const DIFFICULTY_KEY = {
 
 export async function RecipeCard({
   recipe,
+  slug,
+  print,
   showTimers,
   showCookMode,
   showDiet,
   showNutrition,
 }: {
   recipe: RecipeView;
+  slug: string;
+  print?: { servings: number; unit: RecipeUnit };
   showTimers: boolean;
   showCookMode: boolean;
   showDiet: boolean;
@@ -32,6 +37,7 @@ export async function RecipeCard({
   const locale = await getLocale();
   const nf = new Intl.NumberFormat(LOCALE_META[hasLocale(routing.locales, locale) ? locale : routing.defaultLocale].intlTag, { maximumFractionDigits: 1 });
 
+  const Heading = print ? 'h1' : 'h2';
   const duration = (minutes: number) => {
     const { h, m } = splitDuration(minutes);
     if (h === 0) return t('durationM', { m });
@@ -54,12 +60,12 @@ export async function RecipeCard({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[0.8125rem] font-semibold text-terracotta-deep">{t('eyebrow')}</p>
-          <h2 id="recipe-title" className="mt-1 font-display text-h2 font-extrabold">
+          <Heading id="recipe-title" className="mt-1 font-display text-h2 font-extrabold">
             {recipe.title}
-          </h2>
+          </Heading>
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          {recipe.video && (
+          {!print && recipe.video && (
             <a
               href="#video"
               className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-pill bg-terracotta px-4 text-ui font-semibold text-on-accent transition-colors duration-200 ease-editorial hover:bg-terracotta-deep print:hidden"
@@ -68,7 +74,6 @@ export async function RecipeCard({
               {t('watchVideo')}
             </a>
           )}
-          <PrintButton label={t('print')} />
         </div>
       </div>
 
@@ -116,15 +121,20 @@ export async function RecipeCard({
         </div>
       )}
 
-      <RecipeCardInteractive
-        postId={recipe.postId}
-        baseServings={recipe.baseServings}
-        ingredients={recipe.ingredients}
-        instructions={recipe.instructions}
-        stepImageUrls={recipe.stepImageUrls}
-        showTimers={showTimers}
-        yieldUnit={recipe.yieldUnit}
-      />
+      {print ? (
+        <PrintableDirections recipe={recipe} {...print} />
+      ) : (
+        <RecipeCardInteractive
+          slug={slug}
+          postId={recipe.postId}
+          baseServings={recipe.baseServings}
+          ingredients={recipe.ingredients}
+          instructions={recipe.instructions}
+          stepImageUrls={recipe.stepImageUrls}
+          showTimers={showTimers}
+          yieldUnit={recipe.yieldUnit}
+        />
+      )}
 
       {recipe.tips.length > 0 && (
         <div className="recipe-group mt-10 rounded-2xl bg-olive-tint p-5 print:bg-transparent print:p-0">

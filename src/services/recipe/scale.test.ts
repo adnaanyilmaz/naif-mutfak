@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ingredientSchema } from '@/validators/content';
 import { formatQuantity, roundMetric, toFraction } from './format-quantity';
-import { clampServings, formatIngredient, ingredientLineText, scaleFactor } from './scale';
+import { clampServings, formatIngredient, formatIngredientGroups, ingredientLineText, scaleFactor, supportsGrams } from './scale';
 
 describe('formatQuantity', () => {
   it('rounds to common Unicode fractions for volume units (TR/EN)', () => {
@@ -53,6 +53,22 @@ describe('ingredient scaling', () => {
     const line = formatIngredient(taste, 2, 'en');
     expect(line.amount).toBeNull();
     expect(ingredientLineText(line)).toBe('pepper (to taste)');
+  });
+
+  it('converts both bounds before rounding and leaves fixed measures alone', () => {
+    const cup = ingredientSchema.parse({ id: 'c', quantity: 0.5, quantityMax: 1.5, unit: 'cup', unitGrams: 123, name: 'flour' });
+    const groups = [{ items: [cup, pinch] }];
+    expect(supportsGrams(groups)).toBe(true);
+    expect(formatIngredientGroups(groups, 1.5, 'en', 'g')[0]?.items).toMatchObject([
+      { amount: '92–275', unit: 'g' }, { amount: '1', unit: 'pinch' },
+    ]);
+    expect(formatIngredientGroups(groups, 2, 'ar', 'g', 'غ')[0]?.items[0]).toMatchObject({ amount: '١٢٥–٣٧٠', unit: 'غ' });
+    expect(formatIngredient(cup, 1, 'tr')).toMatchObject({ amount: '½–1½', unit: 'cup' });
+    const incomplete = [...groups, { items: [eggs] }];
+    expect(supportsGrams(incomplete)).toBe(false);
+    expect(supportsGrams([{ items: [pinch] }])).toBe(false);
+    expect(formatIngredientGroups(incomplete, 2, 'en', 'g')[0]?.items[0]?.unit).toBe('cup');
+    expect(formatIngredient({ ...cup, quantity: null }, 2, 'en', 'g')).toMatchObject({ amount: null, unit: null });
   });
 
   it('clamps servings to 1–48', () => {

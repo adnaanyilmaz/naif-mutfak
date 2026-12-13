@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { ThemeScript } from '@/components/layout/ThemeScript';
 import { RevealScript } from '@/components/layout/RevealScript';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { LOCALE_META } from '@/i18n/config';
@@ -64,6 +65,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
       suppressHydrationWarning
     >
       <head>
+        <ThemeScript />
         <RevealScript />
       </head>
       <body className="flex min-h-dvh flex-col">
