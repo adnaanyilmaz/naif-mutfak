@@ -85,8 +85,8 @@ export function createPaddleProvider(cfg: PaddleConfig): PaymentProvider {
           providerOrderId: d.id,
           providerCustomerId: d.customer_id,
           providerVariantId: firstItem.price.id,
-          email: await fetchCustomerEmail(d.customer_id),
-          money: currency.success ? { currency: currency.data, ...d.details.totals } : null,
+          email: await fetchCustomerEmail(d.customer_id).catch(() => ''),
+          money: { currency: currency.success ? currency.data : null, chargedCurrency: d.currency_code.toUpperCase(), ...d.details.totals },
           occurredAt: new Date(parsed.data.occurred_at),
         };
       }

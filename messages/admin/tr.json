@@ -586,6 +586,16 @@
       "allPosts": "Tüm tarifler"
     },
     "payments": {
+      "review": "İnceleme bekleyen ödemeler",
+      "reviewHint": "Tahsilatı ve baskıyı sağlayıcıdan doğrulayın. Eksik kimliği düzeltip sayfayı yenileyin. İadeyi yalnızca sağlayıcı onayladıktan sonra işaretleyin.",
+      "editionId": "Sağlayıcı baskısı ve teslimat kimliği",
+      "minor": "En küçük para birimiyle tutar",
+      "approve": "Teslimatı onayla",
+      "markRefunded": "İade edildi olarak işaretle",
+      "unknown_variant": "Baskı bulunamadı",
+      "variant_mismatch": "Baskı uyuşmuyor",
+      "unsupported_currency": "Desteklenmeyen para birimi",
+      "missing_email": "Müşteri bilgisi bekleniyor",
       "title": "Ödeme ayarları",
       "subtitle": "Ödeme sağlayıcısının durumu ve kurulum adımları.",
       "provider": "Ödeme sağlayıcısı",

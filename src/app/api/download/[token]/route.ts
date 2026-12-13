@@ -28,3 +28,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     },
   });
 }
+
+export function HEAD() {
+  return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+}

@@ -31,10 +31,15 @@ export function productTitle(summary: Pick<OrderSummary, 'product'>, locale: Loc
 }
 
 export function toStatusView(summary: OrderSummary, locale: Locale): Exclude<OrderStatusView, { state: 'no_order' }> {
-  const total =
-    summary.currency && summary.amountTotal !== null
-      ? formatPrice(summary.amountTotal, summary.currency, locale)
-      : priceFor({ ...summary.variant, productId: '', sku: '', isActive: true }, locale).formatted;
+  let total: string;
+  if (summary.currency && summary.amountTotal !== null) {
+    total = formatPrice(summary.amountTotal, summary.currency, locale);
+  } else if (summary.chargedCurrency && summary.amountTotal !== null) {
+    const money = new Intl.NumberFormat(locale, { style: 'currency', currency: summary.chargedCurrency });
+    total = money.format(summary.amountTotal / 10 ** (money.resolvedOptions().maximumFractionDigits ?? 2));
+  } else {
+    total = priceFor({ ...summary.variant, productId: '', sku: '', isActive: true }, locale).formatted;
+  }
   return {
     state: summary.status,
     orderRef: summary.id,

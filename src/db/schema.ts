@@ -155,9 +155,10 @@ export const orders = sqliteTable(
     provider: text('provider', { enum: PROVIDERS }).notNull(),
     providerOrderId: text('provider_order_id'),
     providerCustomerId: text('provider_customer_id'),
-    variantId: text('variant_id')
-      .notNull()
-      .references(() => productVariants.id, { onDelete: 'restrict' }),
+    variantId: text('variant_id').references(() => productVariants.id, { onDelete: 'restrict' }),
+    providerVariantId: text('provider_variant_id'),
+    reviewReason: text('review_reason'),
+    chargedCurrency: text('charged_currency'),
     email: text('email'),
     customerLocale: text('customer_locale', { enum: LOCALES }).notNull(),
     currency: text('currency', { enum: CURRENCIES }),

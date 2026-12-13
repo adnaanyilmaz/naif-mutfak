@@ -126,16 +126,21 @@ describe('handleWebhook — paid orders', () => {
     const { send, orders, events, deps } = setup([pendingOrder({ variantId: VARIANT_TR })]);
     const res = await send(lsPayload({ variant: '100002' }));
     expect(res.body.outcome).toBe('failed');
-    expect(orders.get(ORDER_REF)).toMatchObject({ status: 'paid', variantId: VARIANT_EN });
+    expect(orders.get(ORDER_REF)).toMatchObject({ status: 'paid', variantId: VARIANT_EN, reviewReason: 'variant_mismatch' });
     expect(events[0]).toMatchObject({ outcome: 'failed', error: 'variant_mismatch' });
     expect(deps.queueReceipt).not.toHaveBeenCalled();
   });
 
-  it('logs unknown variants as failed without touching orders', async () => {
-    const { send, orders, events } = setup([pendingOrder()]);
-    await send(lsPayload({ variant: '999999' }));
-    expect(orders.get(ORDER_REF)?.status).toBe('pending');
-    expect(events[0]).toMatchObject({ outcome: 'failed', error: 'unknown_variant' });
+  it('holds unknown charges and accepts the same signed event after mapping repair', async () => {
+    const { send, orders, events, deps } = setup([pendingOrder()]);
+    const raw = lsPayload({ variant: '999999' });
+    expect((await send(raw)).status).toBe(500);
+    expect(orders.get(ORDER_REF)).toMatchObject({ status: 'paid', reviewReason: 'unknown_variant', amountTotal: 1416 });
+    expect(events[0]?.error).toBe('unknown_variant');
+    deps.products.findVariantIdByProviderRef = async () => VARIANT_EN;
+    expect((await send(raw)).body.outcome).toBe('processed');
+    expect((await send(raw)).body.duplicate).toBe(true);
+    expect(deps.queueReceipt).toHaveBeenCalledOnce();
   });
 
   it('falls back to USD totals for unsupported display currencies', async () => {
@@ -224,6 +229,13 @@ describe('handleWebhook — Paddle', () => {
     expect(fake.orders.get(ORDER_REF)).toMatchObject({ status: 'paid', currency: 'TRY', amountTotal: 41182, email: 'p@example.com' });
   });
 
+  it('preserves unsupported Paddle amounts for review', async () => {
+    const raw = txn.replace('TRY', 'EUR');
+    const { fake, result } = run(raw, await paddleHeaders(raw));
+    expect((await result).status).toBe(200);
+    expect(fake.orders.get(ORDER_REF)).toMatchObject({ reviewReason: 'unsupported_currency', chargedCurrency: 'EUR', amountTotal: 41182 });
+  });
+
   it('rejects stale timestamps (> 5 min) and bad signatures', async () => {
     const stale = run(txn, await paddleHeaders(txn, Math.floor(NOW.getTime() / 1000) - 301));
     expect((await stale.result).status).toBe(401);
@@ -232,8 +244,9 @@ describe('handleWebhook — Paddle', () => {
   });
 
   it('returns 500 (retry) when the customer lookup fails transiently', async () => {
-    const { result } = run(txn, await paddleHeaders(txn), paddle(false));
+    const { result, fake } = run(txn, await paddleHeaders(txn), paddle(false));
     expect((await result).status).toBe(500);
+    expect(fake.orders.get(ORDER_REF)).toMatchObject({ reviewReason: 'missing_email', amountTotal: 41182 });
   });
 
   it('parses multi-signature headers', () => {

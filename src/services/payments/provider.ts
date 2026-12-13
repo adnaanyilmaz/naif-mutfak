@@ -4,7 +4,8 @@ import type { Currency, Locale } from '@/validators/content';
 export type { PaymentProviderId };
 
 export interface Money {
-  currency: Currency;
+  currency: Currency | null;
+  chargedCurrency?: string;
   subtotal: number;
   tax: number;
   total: number;
@@ -20,8 +21,7 @@ export type OrderEvent =
       providerCustomerId: string;
       providerVariantId: string;
       email: string;
-      /** null when the MoR reports a currency outside TRY/USD/SAR (logged for review). */
-      money: Money | null;
+      money: Money;
       occurredAt: Date;
     }
   | {

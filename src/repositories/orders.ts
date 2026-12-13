@@ -1,9 +1,9 @@
-import { and, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or, lt, sql, type SQL } from 'drizzle-orm';
 import { orders, webhookEvents } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import type { Currency, Locale } from '@/validators/content';
 import type { PaymentProviderId } from './products';
-import { isUniqueViolation } from './db-errors';
+import { isGuardViolation, isUniqueViolation } from './db-errors';
 
 export { isUniqueViolation } from './db-errors';
 
@@ -14,7 +14,10 @@ export interface OrderRecord {
   id: string;
   provider: PaymentProviderId;
   providerOrderId: string | null;
-  variantId: string;
+  variantId: string | null;
+  reviewReason?: string | null;
+  providerVariantId?: string | null;
+  chargedCurrency?: string | null;
   customerLocale: Locale;
   status: OrderStatus;
   downloadCount: number;
@@ -24,7 +27,10 @@ export interface OrderRecord {
 export interface PaidValues {
   providerOrderId: string;
   providerCustomerId: string;
-  variantId: string;
+  variantId: string | null;
+  reviewReason?: string | null;
+  providerVariantId?: string | null;
+  chargedCurrency?: string | null;
   email: string;
   currency: Currency | null;
   amountSubtotal: number | null;
@@ -38,12 +44,15 @@ export interface NewOrder {
   id: string;
   provider: PaymentProviderId;
   customerLocale: Locale;
-  variantId: string;
+  variantId: string | null;
+  reviewReason?: string | null;
+  providerVariantId?: string | null;
+  chargedCurrency?: string | null;
   status: OrderStatus;
   providerOrderId?: string;
   providerCustomerId?: string;
   email?: string;
-  currency?: Currency;
+  currency?: Currency | null;
   amountSubtotal?: number;
   amountTax?: number;
   amountTotal?: number;
@@ -56,7 +65,7 @@ export interface NewOrder {
 /** Order write applied atomically with the webhook event row. Guards keep the state machine monotonic. */
 export type OrderMutation =
   | { kind: 'insert'; values: NewOrder }
-  | { kind: 'markPaid'; orderId: string; values: PaidValues }
+  | { kind: 'markPaid'; previousReview?: string; refunded?: boolean; orderId: string; values: PaidValues }
   | { kind: 'markRefunded'; orderId: string; eventName: string; occurredAt: Date };
 
 export interface WebhookEventRow {
@@ -78,9 +87,9 @@ export interface OrdersRepo {
   findById(id: string): Promise<OrderRecord | null>;
   findByProviderOrderId(provider: PaymentProviderId, providerOrderId: string): Promise<OrderRecord | null>;
   /** One D1 batch (single transaction). Returns 'duplicate' when the event id was already recorded. */
-  applyWebhook(input: ApplyWebhookInput): Promise<'applied' | 'duplicate' | 'unchanged'>;
+  applyWebhook(input: ApplyWebhookInput): Promise<'applied' | 'duplicate' | 'unchanged' | 'conflict'>;
   /** Atomic entitlement check + counter. Returns the variant id, or null when not entitled. */
-  consumeDownload(orderId: string): Promise<string | null>;
+  consumeDownload(orderId: string, variantId: string): Promise<string | null>;
 }
 
 const recordColumns = {
@@ -90,6 +99,8 @@ const recordColumns = {
   variantId: orders.variantId,
   customerLocale: orders.customerLocale,
   status: orders.status,
+  reviewReason: orders.reviewReason,
+  providerVariantId: orders.providerVariantId,
   downloadCount: orders.downloadCount,
   maxDownloads: orders.maxDownloads,
 };
@@ -103,7 +114,10 @@ export function createOrdersRepo(db: Db): OrdersRepo {
         return db
           .update(orders)
           .set({
-            status: 'paid',
+            status: m.refunded ? 'refunded' : 'paid',
+            reviewReason: m.values.reviewReason ?? null,
+            providerVariantId: m.values.providerVariantId,
+            chargedCurrency: m.values.chargedCurrency,
             providerOrderId: m.values.providerOrderId,
             providerCustomerId: m.values.providerCustomerId,
             variantId: m.values.variantId,
@@ -116,11 +130,17 @@ export function createOrdersRepo(db: Db): OrdersRepo {
             lastEventAt: m.values.occurredAt,
             paidAt: m.values.occurredAt,
           })
-          .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'failed']))).returning({ id: orders.id });
+          .where(and(
+            eq(orders.id, m.orderId),
+            m.refunded ? and(eq(orders.status, 'refunded'), isNull(orders.paidAt))
+              : m.previousReview ? and(eq(orders.status, 'paid'), eq(orders.reviewReason, m.previousReview))
+              : inArray(orders.status, ['pending', 'failed']),
+            or(isNull(orders.providerOrderId), eq(orders.providerOrderId, m.values.providerOrderId)),
+          )).returning({ id: orders.id });
       case 'markRefunded':
         return db
           .update(orders)
-          .set({ status: 'refunded', lastEventName: m.eventName, lastEventAt: m.occurredAt, refundedAt: m.occurredAt })
+          .set({ status: 'refunded', reviewReason: null, lastEventName: m.eventName, lastEventAt: m.occurredAt, refundedAt: m.occurredAt })
           .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'paid']))).returning({ id: orders.id });
     }
   }
@@ -145,10 +165,25 @@ export function createOrdersRepo(db: Db): OrdersRepo {
 
     async applyWebhook({ event, order }) {
       // Order write first: webhook_events.order_id references orders.id.
-      const eventInsert = db.insert(webhookEvents).values(event);
+      // If another payment claimed the pending reference, abort and re-plan.
+      const orderId = order?.kind === 'markPaid' ? sql`CASE WHEN EXISTS (
+        SELECT 1 FROM orders WHERE id = ${order.orderId} AND provider_order_id = ${order.values.providerOrderId}
+      ) THEN ${order.orderId} ELSE json('conflict') END` : event.orderId;
+      const eventInsert = db.insert(webhookEvents).values({ ...event, orderId });
       try {
         if (order) {
-          const [changed] = await db.batch([mutationQuery(order), eventInsert]);
+          // Only an unresolved event for this charge (or a pre-0011 unbound
+          // failure) may be replaced. A final event always rolls back a replay.
+          const [changed] = await db.batch([
+            mutationQuery(order),
+            db.delete(webhookEvents).where(and(
+              eq(webhookEvents.provider, event.provider), eq(webhookEvents.eventId, event.eventId),
+              eq(webhookEvents.outcome, 'failed'),
+              or(isNull(webhookEvents.orderId), eq(webhookEvents.orderId, event.orderId ?? '')),
+              sql`(instr(${webhookEvents.error}, 'unknown_variant') OR instr(${webhookEvents.error}, 'missing_email'))`,
+            )),
+            eventInsert,
+          ]);
           if (changed.length === 0) return 'unchanged';
         } else {
           await eventInsert;
@@ -156,15 +191,16 @@ export function createOrdersRepo(db: Db): OrdersRepo {
         return 'applied';
       } catch (err) {
         if (isUniqueViolation(err, 'webhook_events')) return 'duplicate';
+        if (isGuardViolation(err) || isUniqueViolation(err, 'orders.provider')) return 'conflict';
         throw err;
       }
     },
 
-    async consumeDownload(orderId) {
+    async consumeDownload(orderId, variantId) {
       const rows = await db
         .update(orders)
         .set({ downloadCount: sql`${orders.downloadCount} + 1` })
-        .where(and(eq(orders.id, orderId), eq(orders.status, 'paid'), lt(orders.downloadCount, orders.maxDownloads)))
+        .where(and(eq(orders.id, orderId), eq(orders.variantId, variantId), isNull(orders.reviewReason), eq(orders.status, 'paid'), lt(orders.downloadCount, orders.maxDownloads)))
         .returning({ variantId: orders.variantId });
       return rows[0]?.variantId ?? null;
     },

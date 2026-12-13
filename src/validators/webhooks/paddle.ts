@@ -13,7 +13,7 @@ export const paddleTransactionSchema = paddleEnvelopeSchema.extend({
   data: z.object({
     id: z.string().min(1),
     customer_id: z.string().min(1),
-    currency_code: z.string().length(3),
+    currency_code: z.string().regex(/^[a-z]{3}$/i),
     custom_data: z.object({ order_ref: z.string().optional() }).nullish(),
     items: z.array(z.object({ price: z.object({ id: z.string().min(1) }) })).min(1),
     details: z.object({

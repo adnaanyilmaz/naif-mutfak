@@ -103,6 +103,18 @@ describe('redeemDownloadToken', () => {
     expect((await redeemDownloadToken(expired.deps, await tokenFor())).status).toBe(401);
     const missing = deps([paid()], { present: false });
     expect((await redeemDownloadToken(missing.deps, await tokenFor())).status).toBe(404);
+    expect(missing.fake.orders.get(ORDER)?.downloadCount).toBe(0);
+  });
+
+  it('cancels the opened stream for held or stale editions without charging quota', async () => {
+    for (const row of [paid({ reviewReason: 'variant_mismatch' }), paid({ variantId: ORDER })]) {
+      const { fake, deps: d } = deps([row]);
+      let cancelled = false;
+      d.store.get = async () => ({ size: 1, body: new ReadableStream({ cancel() { cancelled = true; } }) });
+      expect((await redeemDownloadToken(d, await tokenFor())).status).toBe(403);
+      expect(cancelled).toBe(true);
+      expect(fake.orders.get(ORDER)?.downloadCount).toBe(0);
+    }
   });
 });
 

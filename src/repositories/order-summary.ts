@@ -8,6 +8,7 @@ import type { OrderStatus } from './orders';
 export interface OrderSummary {
   id: string;
   status: OrderStatus;
+  chargedCurrency?: string | null;
   currency: Currency | null;
   amountTotal: number | null;
   downloadCount: number;
@@ -35,6 +36,8 @@ export function createOrderSummaryRepo(db: Db): OrderSummaryRepo {
         .select({
           id: orders.id,
           status: orders.status,
+          review: orders.reviewReason,
+          chargedCurrency: orders.chargedCurrency,
           currency: orders.currency,
           amountTotal: orders.amountTotal,
           downloadCount: orders.downloadCount,
@@ -61,7 +64,8 @@ export function createOrderSummaryRepo(db: Db): OrderSummaryRepo {
         .where(eq(productTranslations.productId, row.productId));
       return {
         id: row.id,
-        status: row.status,
+        status: row.review && row.status === 'paid' ? 'pending' : row.status,
+        chargedCurrency: row.chargedCurrency,
         currency: row.currency,
         amountTotal: row.amountTotal,
         downloadCount: row.downloadCount,

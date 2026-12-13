@@ -1,3 +1,4 @@
+import { createPaymentReviews } from '@/repositories/payment-reviews';
 // Composition root: binds request-scoped Cloudflare bindings to repositories and services.
 // `app/` imports deps from here; business services stay pure and receive deps as arguments.
 import { getDb } from '@/lib/cloudflare/db';
@@ -125,7 +126,6 @@ function mailDeps(): MailDeps {
   const env = getEnv();
   return {
     siteUrl: env.SITE_URL, sendMail: sendEmail, defer: waitUntil,
-    ...(process.env.NODE_ENV !== 'production' && env.ENVIRONMENT === 'development' ? { devLog: (link: string) => console.info('[dev]', link) } : {}),
   };
 }
 
@@ -364,4 +364,8 @@ export function paymentSettingsDeps(): PaymentSettingsDeps {
     webhookOutcomes: (since) => createAnalyticsRepo(db).webhookOutcomes(since),
     now,
   };
+}
+
+export function paymentReviewDeps() {
+  return { ...webhookDeps(), reviews: createPaymentReviews(getDb()) };
 }

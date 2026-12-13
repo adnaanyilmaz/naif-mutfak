@@ -54,7 +54,7 @@ sequenceDiagram
   M->>W: POST /api/webhooks/payment (raw body + signature header)
   W->>W: crypto.subtle.verify(HMAC-SHA256) on raw bytes → 401 if invalid
   W->>W: JSON.parse → Zod → normalized OrderEvent
-  W->>D: db.batch([INSERT webhook_events, UPSERT orders → paid])  (atomic)
+  W->>D: Atomically record order and event (hold unresolved charges)
   alt Duplicate event (UNIQUE provider,event_id)
     D-->>W: constraint error → batch rolled back
     W-->>M: 200 {duplicate:true}
@@ -71,9 +71,9 @@ sequenceDiagram
   W-->>U: /api/download/{token}
   U->>W: GET /api/download/{token}
   W->>W: verify token sig + exp
-  W->>D: UPDATE orders SET download_count+1 WHERE id=? AND status='paid' AND download_count<max_downloads RETURNING variant_id
   W->>R: EBOOKS_PRIVATE.get(pdf_r2_key)
   R-->>W: ReadableStream
+  W->>D: Check order, edition, paid, no review and quota while incrementing
   W-->>U: 200 application/pdf (Content-Disposition: attachment, Cache-Control: private, no-store)
 ```
 
@@ -140,7 +140,7 @@ Provider payloads are Zod-parsed then mapped to one internal type:
 ```ts
 type OrderEvent =
   | { kind: 'paid'; eventId: string; orderRef: string | null; providerOrderId: string; providerCustomerId: string;
-      providerVariantId: string; email: string; currency: Currency; subtotal: number; tax: number; total: number; occurredAt: Date }
+      providerVariantId: string; email: string; money: Money; occurredAt: Date }
   | { kind: 'refunded'; eventId: string; providerOrderId: string; occurredAt: Date }
   | { kind: 'ignored'; eventId: string; eventName: string };
 ```
@@ -152,12 +152,11 @@ type OrderEvent =
 
 Apply rules (`webhook.service.ts`):
 
-1. **Single atomic batch** (D1 batches run in one transaction): `INSERT webhook_events` (no `ON CONFLICT`) + order mutation. A duplicate event violates `UNIQUE(provider, event_id)`, the whole batch rolls back, and the service returns `200 {duplicate:true}`. This guarantees an event is never marked processed without its order write, and vice versa.
-2. **Order matching:** by `order_ref` (custom data) → else by `(provider, provider_order_id)`. Custom data is client-influenced and therefore untrusted: the provider variant/price in the payload must map to the pending order's `variant_id`. On mismatch, the order is recorded from provider data (the payment is real) and the event is logged `outcome='failed'` with `error='variant_mismatch'` for manual review.
-3. **Monotonic state machine:** `pending → paid → refunded`; `failed` only from `pending`. Never move backwards. If a refund arrives before the paid event, create the row as `refunded` from the refund data; the later paid event becomes a no-op.
-4. **Amounts** are stored exactly as reported by the MoR (minor units, string → int via Zod `z.coerce.number().int()`).
-5. **Response codes:** `401` invalid signature/stale timestamp · `400` schema failure (logged, not retried usefully) · `200` processed/ignored/duplicate · `500` only for transient infrastructure errors so the MoR retries.
-6. **Receipts:** the order mutation uses `RETURNING` in the same batch as the unique event insert. Only a committed, successful paid transition schedules a receipt with `ctx.waitUntil`. Duplicate events, guarded no-ops (including races with another event ID), refunds and failures such as `variant_mismatch` send nothing. Test checkout follows the same path. Delivery is best-effort and cannot change the webhook response. A purchase alone provides no newsletter consent and creates no subscriber.
+1. Verify the signature against the raw body before parsing. Invalid signatures return 401, invalid payloads 400. Match the signed provider order ID first. Use a same-provider checkout UUID only if the charge is unbound. Retry planning once after a concurrent provider key collision.
+2. Write the order and unique event in one D1 batch. A final event conflict rolls back the write and returns 200 duplicate. A second event for a settled charge cannot send another receipt. Refunds are terminal. Even without a mapped edition, a refund creates a provider-keyed row. A late payment can fill missing financial details but cannot grant access. An unrelated pending reference remains eligible for normal cleanup.
+3. A real charge remains paid. A variant mismatch or unsupported Paddle currency sets `review_reason` and records the reported totals. Lemon Squeezy retains its provider-supplied USD fallback. A missing mapping or Paddle customer lookup failure also holds the charge and returns 500. Only retryable failed events for that order (or legacy unbound unknown variants) may be replaced in the atomic batch. Repair the provider ID and resend the signed event. A different edition still needs owner approval.
+4. Owners use `/admin/payments` to inspect provider references, amounts in minor units and reasons. After fixing an unknown ID, refresh to load the candidate. Approval requires a mapped edition and customer email. Mark refunded only after confirming the refund at the provider. This action records the decision locally and does not move money. Both decisions use a guarded transaction with an audit entry. Provider refunds also revoke held orders.
+5. Only the winning deliverable payment or approval queues a receipt. Within one `waitUntil`, try immediately and retry after 250 ms and 1 s on false or exception. Re-read payment and recipient each time. Exhaustion logs a fixed message. Retries do not survive Worker termination. Purchases do not subscribe customers.
 
 ## 4. PDF Delivery
 
@@ -175,9 +174,8 @@ The Worker streams PDFs from the private R2 binding. No public URL is issued.
 
 1. Verify signature (`crypto.subtle.verify`) and `exp`; `typ` must be `dl`.
 2. Apply `DOWNLOAD_LIMITER` by order id before incrementing the download counter.
-3. Atomic entitlement + counter in one statement:
-   `UPDATE orders SET download_count = download_count + 1 WHERE id = ? AND status = 'paid' AND download_count < max_downloads RETURNING variant_id` → no row = 403 (refunded, unpaid, or limit reached).
-4. Load `pdf_r2_key` for the returned variant; `EBOOKS_PRIVATE.get(key)` → 404 if missing.
+3. Resolve the signed edition and open its private R2 object. Missing files return 404 without consuming quota. HEAD returns 405 without entering GET.
+4. Immediately before streaming, atomically increment only where both IDs match, status is paid, review reason is null and quota remains. Cancel the opened stream on denial (403) or database failure. A later interrupted transfer still counts.
 5. Respond with `obj.body` stream and headers:
    `Content-Type: application/pdf` · `Content-Disposition: attachment; filename*=UTF-8''<product-slug>-<content-locale>.pdf` · `Content-Length` · `Cache-Control: private, no-store` · `X-Robots-Tag: noindex` · `Referrer-Policy: no-referrer`.
 
@@ -185,7 +183,7 @@ Refunds revoke access immediately because every download re-checks `status = 'pa
 
 ### Library and recovery
 
-The receipt uses the committed order address, customer locale, localized product title, charged total and order reference. Its link opens `/{locale}/library/{token}`. A GET verifies the HMAC, purpose, UUID and expiry, then reads the order without using a download. A valid link can be used repeatedly within the order limit. The button posts JSON `{ "libToken": "…" }` to `/api/download/token`. An explicit token takes precedence over a cookie, even if invalid. An empty request still uses `nm_ord`.
+The receipt uses the committed order address, customer locale, localized product title, charged total and order reference. Its link opens `/{locale}/library/{token}`. A GET verifies the HMAC, purpose, UUID and expiry, then reads the order without using a download. Held orders cannot mint tokens, open the library, recover links or redeem existing downloads. A valid link can be used repeatedly within the order limit. The button posts JSON `{ "libToken": "…" }` to `/api/download/token`. An explicit token takes precedence over a cookie, even if invalid. An empty request still uses `nm_ord`.
 
 Only a correctly signed, expired library token offers a recovery form. Its Server Action always acknowledges the request identically. The background job rechecks the signature and expiry, then atomically claims a five-minute window per paid order with downloads remaining. Only the stored order address receives the new link. No email address is returned to the browser.
 
@@ -194,7 +192,7 @@ Only a correctly signed, expired library token offers a recovery form. Its Serve
 - `POST /api/subscribers` requires explicit consent. Every eligible signup gets the same 202 response, including existing, suppressed and recently requested addresses. The independent IP limiter can return 429. A pending or unsubscribed address gets a fresh token after five minutes. A conditional upsert decides which caller sends.
 - `/{locale}/newsletter/confirm?token=…` and `/{locale}/newsletter/unsubscribe?token=…` only read on GET. A Server Action consumes the confirmation within seven days or unsubscribes idempotently. The SHA-256 lookups and token derivation are documented in [database.md](database.md#query-rules).
 - HTTPS newsletter messages include [Cloudflare-supported list headers](https://developers.cloudflare.com/email-service/reference/headers/). The one-click endpoint accepts an explicit RFC 8058 form POST. GET redirects to the localized button.
-- Library and newsletter pages are private, noindex and no-referrer, excluded from the sitemap and disallowed in robots. Invocation logs are disabled because URLs contain bearer tokens. Never log messages, addresses or tokens. Development alone prints links to the server console.
+- Library and newsletter pages are private, noindex and no-referrer, excluded from the sitemap and disallowed in robots. Invocation logs are disabled because URLs contain bearer tokens. Never log messages, addresses or tokens. Receipt and recovery links stay out of development logs too.
 - The `EMAIL` binding sends text and escaped HTML via `ctx.waitUntil`. Link flows validate `DOWNLOAD_SIGNING_SECRET` independently of provider credentials, including on preview. Set `SITE_URL` to the public HTTPS origin. [Workers Free only reaches verified recipients](https://developers.cloudflare.com/email-service/configuration/send-bindings/). Onboard the sending domain, set `EMAIL_FROM` and use Workers Paid for customers.
 
 ## 4b. Buyer Screens & Local Test Checkout

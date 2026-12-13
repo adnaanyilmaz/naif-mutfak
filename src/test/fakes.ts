@@ -21,16 +21,21 @@ export function createFakeOrdersRepo(initial: StoredOrder[] = []) {
       return [...orders.values()].find((o) => o.provider === provider && o.providerOrderId === providerOrderId) ?? null;
     },
     async applyWebhook({ event, order }) {
-      if (events.some((e) => e.provider === event.provider && e.eventId === event.eventId)) return 'duplicate';
+      const prior = events.findIndex(e => e.provider === event.provider && e.eventId === event.eventId);
+      if (prior >= 0) {
+        const old = events[prior];
+        if (!order || !old?.error?.match(/unknown_variant|missing_email/) || old.orderId !== event.orderId) return 'duplicate';
+        events.splice(prior, 1);
+      }
       let changed = true;
       if (order?.kind === 'insert') {
         const { providerOrderId = null, ...rest } = order.values;
         orders.set(order.values.id, { ...rest, providerOrderId, downloadCount: 0, maxDownloads: 10 });
       } else if (order?.kind === 'markPaid') {
         const o = orders.get(order.orderId);
-        if (o && (o.status === 'pending' || o.status === 'failed')) {
+        if (o && (o.status === 'pending' || o.status === 'failed' || (order.previousReview && o.reviewReason === order.previousReview) || (order.refunded && !o.paidAt))) {
           const { eventName: _e, occurredAt, ...v } = order.values;
-          orders.set(o.id, { ...o, ...v, status: 'paid', paidAt: occurredAt });
+          orders.set(o.id, { ...o, ...v, status: order.refunded ? 'refunded' : 'paid', paidAt: occurredAt });
         } else changed = false;
       } else if (order?.kind === 'markRefunded') {
         const o = orders.get(order.orderId);
@@ -39,9 +44,9 @@ export function createFakeOrdersRepo(initial: StoredOrder[] = []) {
       events.push(event);
       return changed ? 'applied' : 'unchanged';
     },
-    async consumeDownload(orderId) {
+    async consumeDownload(orderId, variantId) {
       const o = orders.get(orderId);
-      if (!o || o.status !== 'paid' || o.downloadCount >= o.maxDownloads) return null;
+      if (!o || o.reviewReason || o.variantId !== variantId || o.status !== 'paid' || o.downloadCount >= o.maxDownloads) return null;
       o.downloadCount += 1;
       return o.variantId;
     },

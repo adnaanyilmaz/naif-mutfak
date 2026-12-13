@@ -5,13 +5,16 @@ import { CopyField } from '@/components/admin/CopyField';
 import { AlertIcon, CheckIcon } from '@/components/admin/icons';
 import { ADMIN_LOCALE } from '@/i18n/config';
 import { getPaymentSettings } from '@/services/admin/payment-settings.service';
-import { paymentSettingsDeps } from '@/services/container';
+import { decidePayment } from './actions';
+import { paymentReviews } from '@/services/admin/payment-reviews';
+import { paymentReviewDeps, paymentSettingsDeps } from '@/services/container';
 import { requireAdmin } from '../_server/require-admin';
 
 const METHODS = ['card', 'paypal', 'applePay', 'googlePay'] as const;
 
 export default async function AdminPaymentsPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const reviews = admin.role === 'owner' ? await paymentReviews(paymentReviewDeps(), admin) : [];
   const [s, t, c, format] = await Promise.all([
     getPaymentSettings(paymentSettingsDeps()),
     getTranslations({ locale: ADMIN_LOCALE, namespace: 'Admin' }),
@@ -24,6 +27,26 @@ export default async function AdminPaymentsPage() {
   return (
     <div className="mx-auto max-w-wide space-y-6">
       <AdminPageHeader title={t('payments.title')} subtitle={t('payments.subtitle')} />
+
+      {reviews.length > 0 && (
+        <AdminCard title={t('payments.review')} hint={t('payments.reviewHint')}>
+          {reviews.map(row => (
+            <form key={row.id} action={decidePayment} className="space-y-2 border-b py-4 text-start">
+              <input type="hidden" name="id" value={row.id} />
+              <input type="hidden" name="reason" value={row.reason ?? ''} />
+              <input type="hidden" name="variant" value={row.candidate ?? ''} />
+              <p className="font-bold">{row.reasons.map(reason => t(`payments.${reason}`)).join(' ? ')}</p>
+              <p><bdi>{t(`analytics.providers.${row.provider}`)} ? {row.reference} ? {row.id}</bdi></p>
+              <p>{t('payments.editionId')} <bdi>{row.edition} ? {row.candidate}</bdi></p>
+              <p>{t('payments.minor')} <bdi>{row.currency} {row.amount === null ? '?' : format.number(row.amount)}</bdi></p>
+              <div className="flex flex-wrap gap-4">
+                {row.candidate && <button className="underline" name="action" value="approve">{t('payments.approve')}</button>}
+                <button className="underline" name="action" value="refund">{t('payments.markRefunded')}</button>
+              </div>
+            </form>
+          ))}
+        </AdminCard>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <AdminCard title={t('payments.provider')} hint={t('payments.switchHint')}>

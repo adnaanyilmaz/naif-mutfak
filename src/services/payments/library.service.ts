@@ -41,7 +41,19 @@ async function orderEmail(deps: LibraryMailDeps, id: string, recovery: boolean) 
 }
 
 export function queueReceipt(deps: LibraryMailDeps, orderId: string) {
-  queueEmail(deps, () => orderEmail(deps, orderId, false));
+  // Stay within waitUntil's lifetime. Re-read the entitlement before each send.
+  deps.defer((async () => {
+    for (const delay of [0, 250, 1000]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      try {
+        const message = await orderEmail(deps, orderId, false);
+        if (!message || await deps.sendMail(message.mail)) return;
+      } catch {
+        // Binding exceptions may contain the recipient or the signed URL.
+      }
+    }
+    console.error('Transactional email failed');
+  })());
 }
 
 /** Return immediately and identically, including for forged, fresh and throttled requests. */

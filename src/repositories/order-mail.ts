@@ -16,7 +16,7 @@ export interface OrderMailRepo {
 /** Keep email out of the public order summary and always source it from the committed order. */
 export function createOrderMailRepo(db: Db): OrderMailRepo {
   const columns = { email: orders.email, locale: orders.customerLocale };
-  const paid = (id: string) => and(eq(orders.id, id), eq(orders.status, 'paid'), isNotNull(orders.email));
+  const paid = (id: string) => and(eq(orders.id, id), eq(orders.status, 'paid'), isNull(orders.reviewReason), isNotNull(orders.email));
   return {
     async recipient(id) {
       const [row] = await db.select(columns).from(orders).where(paid(id)).limit(1);

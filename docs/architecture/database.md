@@ -24,7 +24,7 @@ erDiagram
   products ||--o{ product_translations : "has (1 per locale)"
   products ||--o{ product_variants : "sold as"
   products |o--o{ posts : "featured in (e-book callout)"
-  product_variants ||--o{ orders : "purchased as"
+  product_variants |o--o{ orders : "purchased as"
   orders ||--o{ webhook_events : "logged by"
 
   posts {
@@ -105,6 +105,9 @@ erDiagram
     text provider_order_id "UNIQUE(provider, provider_order_id)"
     text provider_customer_id
     text variant_id FK
+    text provider_variant_id
+    text charged_currency
+    text review_reason
     text email
     text customer_locale
     text currency "TRY|USD|SAR"
@@ -330,7 +333,10 @@ export const orders = sqliteTable('orders', {
   provider: text('provider', { enum: ['lemonsqueezy', 'paddle'] }).notNull(),
   providerOrderId: text('provider_order_id'),
   providerCustomerId: text('provider_customer_id'),
-  variantId: text('variant_id').notNull().references(() => productVariants.id, { onDelete: 'restrict' }),
+  providerVariantId: text('provider_variant_id'),
+  chargedCurrency: text('charged_currency'),
+  reviewReason: text('review_reason'),
+  variantId: text('variant_id').references(() => productVariants.id, { onDelete: 'restrict' }),
   email: text('email'),
   customerLocale: text('customer_locale', { enum: LOCALES }).notNull(),
   currency: text('currency', { enum: CURRENCIES }),
@@ -407,7 +413,8 @@ export const adminAuditLog = sqliteTable('admin_audit_log', {
 - **Slug lookup:** `(locale, slug)` unique index → single indexed read. Alternates for `hreflang` via `post_id`.
 - **Pricing:** locale → currency map (`tr→TRY`, `en→USD`, `ar→SAR`) in `src/i18n/currency.ts`; display price from `product_variants`. The amount actually charged is whatever the MoR reports in the webhook and is stored on `orders` — that is the financial record.
 - **Lemon Squeezy note:** a store has one settlement currency; multi-currency display is handled by LS localization. Our `price_*` columns are catalog/display values and must be kept in sync with provider configuration (Paddle: one price with `unit_price_overrides`).
-- **Idempotency.** The order mutation and unique event insert share one D1 batch. An event conflict rolls back the order. A guarded update returning no rows cannot trigger another receipt.
+- **Payment review (0011).** The rebuild retains existing orders and restores webhook foreign keys after SQLite's ON DELETE SET NULL. Historical paid orders with recorded variant or currency failures are held. Existing rows cannot recover missing provider details without a provider record. A nullable variant allows unmatched payments and early refunds. The provider variant is stored separately from the local edition. For unsupported Paddle currencies the catalog currency stays null and charged_currency preserves the reported code. A non-null review_reason blocks all delivery, including the conditional download UPDATE, which also matches the signed variant. Owner decisions and their admin_audit_log entries commit together.
+- **Idempotency.** Retryable unknown_variant and missing_email events can be replaced for the same charge on signed replay. Legacy unbound unknown_variant events can also be retried. Final events remain unique. The order mutation and unique event insert share one D1 batch. A final event conflict rolls back the order. A guarded update returning no rows cannot trigger another receipt.
 - **Library.** Migration 0010 adds nullable `orders.library_requested_at`. One guarded UPDATE checks payment, remaining downloads and a five-minute cooldown, returning only the stored recipient and locale to the mail service.
 - **Subscribers.** Checkout has no newsletter consent field. Historical checkout rows stay inactive until explicit signup and confirmation. A normalized email is unique. Only the winning pending upsert sends mail, at most once per five minutes. Each explicit accepted request sets `consent_at`, the start of the seven-day validity window. Confirmation atomically checks pending status, token hash and age, clears the hash and sets `confirmed_at`. Unsubscribe clears any pending confirmation and preserves the first `unsubscribed_at`. Rejoining requires confirmation again.
 - **Token storage.** Migration 0010 indexes both SHA-256 hashes. The confirmation secret is random. The unsubscribe token is hex HMAC-SHA256 of `newsletter:unsubscribe:v1:<subscriber id>` under `DOWNLOAD_SIGNING_SECRET`. This distinct, fixed purpose cannot be confused with signed payment payloads. It is stable across resends and contains no address. Future campaigns must call `prepareUnsubscribeToken` before sending and use `newsletterLinks` for body and headers. This also replaces legacy random hashes and refreshes them after secret rotation. Older links cease to work once a different hash replaces theirs.

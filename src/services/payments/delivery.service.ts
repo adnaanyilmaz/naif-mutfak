@@ -89,7 +89,7 @@ export async function issueDownloadToken(
   }
   if (!orderId) return { status: 'unauthorized' };
   const order = await deps.orders.findById(orderId);
-  if (!order || order.status !== 'paid' || order.downloadCount >= order.maxDownloads) return { status: 'not_paid' };
+  if (!order || order.reviewReason || !order.variantId || order.status !== 'paid' || order.downloadCount >= order.maxDownloads) return { status: 'not_paid' };
   return { status: 'ok', token: await mintDownloadToken({ secret: deps.secret, orderId, variantId: order.variantId, now }) };
 }
 
@@ -104,19 +104,22 @@ export type RedeemResult =
   | { status: 200; body: ReadableStream; size: number; filename: string }
   | { status: 401 | 403 | 404 | 429; error: string };
 
-/** Token check → atomic entitlement + counter (refunds revoke instantly) → stream from private R2. */
 export async function redeemDownloadToken(deps: RedeemDeps, token: string): Promise<RedeemResult> {
   const check = await verifyDownloadToken(deps.secret, token, deps.now());
   if (!check.valid) return { status: 401, error: check.reason };
   if (deps.limiter && !(await deps.limiter.allow(check.orderId))) return { status: 429, error: 'rate_limited' };
 
-  const variantId = await deps.orders.consumeDownload(check.orderId);
-  if (!variantId) return { status: 403, error: 'not_entitled' };
-
-  const file = await deps.products.findVariantFile(variantId);
+  const file = await deps.products.findVariantFile(check.variantId);
   if (!file?.pdfR2Key) return { status: 404, error: 'file_missing' };
   const obj = await deps.store.get(file.pdfR2Key);
   if (!obj) return { status: 404, error: 'file_missing' };
 
+  let entitled = false;
+  try {
+    entitled = (await deps.orders.consumeDownload(check.orderId, check.variantId)) === check.variantId;
+    if (!entitled) return { status: 403, error: 'not_entitled' };
+  } finally {
+    if (!entitled) await obj.body.cancel().catch(() => undefined);
+  }
   return { status: 200, body: obj.body, size: obj.size, filename: `${file.productSlug}-${file.contentLocale}.pdf` };
 }

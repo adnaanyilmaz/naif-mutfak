@@ -1,5 +1,9 @@
 // Integration: real D1 (Miniflare/workerd, in-memory) + generated migrations. Verifies the atomic
 // webhook batch, UNIQUE(provider, event_id) idempotency, monotonic guards and the download counter.
+import { createPaymentReviews } from './payment-reviews';
+import { resolvePayment } from '@/services/admin/payment-reviews';
+import { handleWebhook } from '@/services/payments/webhook.service';
+import type { OrderEvent, PaymentProvider } from '@/services/payments/provider';
 import { readFileSync } from 'node:fs';
 import { drizzle } from 'drizzle-orm/d1';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -44,7 +48,14 @@ beforeAll(async () => {
       .bind(VARIANT, PRODUCT),
   ]);
   repo = createOrdersRepo(drizzle(db, { schema }));
-  await repo.createPending({ id: ORDER, provider: 'lemonsqueezy', variantId: VARIANT, customerLocale: 'en' });
+  await db.prepare("INSERT INTO orders(id, provider, variant_id, customer_locale, library_requested_at) VALUES (?, 'lemonsqueezy', ?, 'en', 123)").bind(ORDER, VARIANT).run();
+  await db.prepare("INSERT INTO webhook_events(provider,event_id,event_name,order_id,outcome) VALUES ('lemonsqueezy','legacy','test',?,'ignored')").bind(ORDER).run();
+  const migration = readFileSync(new URL('../../migrations/0011_payment_review.sql', import.meta.url), 'utf8');
+  await db.batch(migration.split('--> statement-breakpoint').map((q) => db.prepare(q.trim())));
+  expect((await repo.findById(ORDER))?.variantId).toBe(VARIANT);
+  expect(await db.prepare('SELECT library_requested_at FROM orders').first('library_requested_at')).toBe(123);
+  expect(await db.prepare('SELECT order_id FROM webhook_events').first('order_id')).toBe(ORDER);
+  expect((await db.prepare('PRAGMA foreign_key_check').all()).results).toEqual([]);
 }, 60_000);
 
 afterAll(async () => {
@@ -80,7 +91,7 @@ describe('OrdersRepo on D1', () => {
   it('applies event + order atomically without newsletter consent', async () => {
     expect(await repo.applyWebhook(paidInput('evt-1'))).toBe('applied');
     expect(await repo.findById(ORDER)).toMatchObject({ status: 'paid', providerOrderId: '9001' });
-    expect(await count('webhook_events')).toBe(1);
+    expect(await count('webhook_events')).toBe(2);
     expect(await count('subscribers')).toBe(0);
   });
 
@@ -90,7 +101,7 @@ describe('OrdersRepo on D1', () => {
     expect(await repo.applyWebhook(replay)).toBe('duplicate');
     const row = await db.prepare('SELECT amount_total FROM orders WHERE id = ?').bind(ORDER).first<{ amount_total: number }>();
     expect(row?.amount_total).toBe(1416);
-    expect(await count('webhook_events')).toBe(1);
+    expect(await count('webhook_events')).toBe(2);
   });
 
   it('reports a guarded no-op for a second event and grants one recovery claim per window', async () => {
@@ -105,7 +116,7 @@ describe('OrdersRepo on D1', () => {
 
   it('counts downloads atomically up to max_downloads, then denies', async () => {
     await db.prepare('UPDATE orders SET max_downloads = 2 WHERE id = ?').bind(ORDER).run();
-    const results = await Promise.all([1, 2, 3].map(() => repo.consumeDownload(ORDER)));
+    const results = await Promise.all([1, 2, 3].map(() => repo.consumeDownload(ORDER, VARIANT)));
     expect(results.filter((r) => r === VARIANT)).toHaveLength(2);
     expect(results.filter((r) => r === null)).toHaveLength(1);
   });
@@ -116,7 +127,7 @@ describe('OrdersRepo on D1', () => {
       order: { kind: 'markRefunded', orderId: ORDER, eventName: 'order_refunded', occurredAt: new Date() },
     });
     await db.prepare('UPDATE orders SET max_downloads = 10 WHERE id = ?').bind(ORDER).run();
-    expect(await repo.consumeDownload(ORDER)).toBeNull();
+    expect(await repo.consumeDownload(ORDER, VARIANT)).toBeNull();
     expect(await repo.applyWebhook(paidInput('evt-3'))).toBe('unchanged'); // guarded update: no-op
     expect((await repo.findById(ORDER))?.status).toBe('refunded');
     const recipients = createOrderMailRepo(drizzle(db, { schema }));
@@ -131,7 +142,6 @@ it('runs a signed development purchase through D1, sends one receipt, and recove
   const webhookSecret = 'w'.repeat(40);
   const tasks: Promise<unknown>[] = [];
   const mail: OutgoingEmail[] = [];
-  const logs: string[] = [];
   let time = Date.now();
   const now = () => new Date(time);
   const summaries = createOrderSummaryRepo(store);
@@ -139,7 +149,6 @@ it('runs a signed development purchase through D1, sends one receipt, and recove
     now, secret, summaries, recipients: createOrderMailRepo(store),
     siteUrl: 'http://localhost:3000', defer: (task: Promise<unknown>) => tasks.push(task),
     sendMail: async (message: OutgoingEmail) => { mail.push(message); return true; },
-    devLog: (url: string) => logs.push(url),
   };
   await repo.createPending({ id, provider: 'lemonsqueezy', variantId: VARIANT, customerLocale: 'en' });
   const provider = createLemonSqueezyProvider({ webhookSecret });
@@ -154,7 +163,7 @@ it('runs a signed development purchase through D1, sends one receipt, and recove
   expect(mail).toHaveLength(1);
   expect(mail[0]?.to).toBe(`test+${id.slice(0, 8)}@naifmutfak.test`);
   expect(mail[0]?.text).toContain(id);
-  const token = logs[0]?.split('/en/library/')[1] ?? '';
+  const token = mail[0]?.text.split('/en/library/')[1] ?? '';
   expect((await getLibrary(deps, token, 'en')).state).toBe('ready');
   expect((await issueDownloadToken({ ...deps, orders: repo }, undefined, token)).status).toBe('ok');
   expect((await repo.findById(id))?.downloadCount).toBe(0);
@@ -165,8 +174,8 @@ it('runs a signed development purchase through D1, sends one receipt, and recove
   await Promise.all(tasks);
   expect(mail).toHaveLength(2);
   expect(mail[1]?.to).toBe(mail[0]?.to);
-  expect(logs[1]).not.toEqual(logs[0]);
-  const fresh = logs[1]?.split('/en/library/')[1] ?? '';
+  expect(mail[1]?.text).not.toEqual(mail[0]?.text);
+  const fresh = mail[1]?.text.split('/en/library/')[1] ?? '';
   expect((await getLibrary(deps, fresh, 'en')).state).toBe('ready');
   await repo.applyWebhook({
     event: { provider: 'lemonsqueezy', eventId: 'evt-refund', eventName: 'order_refunded', orderId: id, outcome: 'processed', error: null },
@@ -235,4 +244,86 @@ describe('Newsletter on D1', () => {
     expect(await applyNewsletterLink(deps, { action: 'confirm', token: again.confirmToken })).toBe(false);
     await Promise.all(tasks);
   });
+});
+
+it('prioritizes the refunded provider row over an existing pending reference under the real unique index', async () => {
+  const ref = crypto.randomUUID();
+  await repo.createPending({ id: ref, provider: 'lemonsqueezy', variantId: VARIANT, customerLocale: 'en' });
+  const providerOrderId = 'refund-first';
+  const common = { providerOrderId, occurredAt: new Date(), providerVariantId: '100002' };
+  const receipts: string[] = [];
+  const deps = {
+    orders: repo, products: createProductsRepo(drizzle(db, { schema })), now: () => new Date(),
+    newId: () => crypto.randomUUID(), queueReceipt: (id: string) => receipts.push(id),
+  };
+  const send = (event: OrderEvent) => {
+    const provider: PaymentProvider = {
+      ...createLemonSqueezyProvider({ webhookSecret: 'test' }),
+      verifyWebhook: async () => true, parseEvent: async () => event,
+    };
+    return handleWebhook({ deps, provider, raw: '', headers: new Headers() });
+  };
+  await send({ ...common, kind: 'refunded', eventId: 'first', eventName: 'order_refunded' });
+  const late = await send({
+    ...common, kind: 'paid', eventId: 'late', eventName: 'order_created', orderRef: ref,
+    providerCustomerId: '77', email: 'buyer@example.org',
+    money: { currency: 'USD', subtotal: 10, tax: 1, total: 11 },
+  });
+  expect(late.status).toBe(200);
+  expect(await repo.findByProviderOrderId('lemonsqueezy', providerOrderId)).toMatchObject({ status: 'refunded' });
+  expect(await db.prepare('SELECT amount_total FROM orders WHERE provider_order_id=?').bind(providerOrderId).first('amount_total')).toBe(11);
+  expect((await repo.findById(ref))?.providerOrderId).toBeNull();
+  expect(receipts).toEqual([]);
+});
+
+it.each(['approve', 'refund'])('guards held orders and audits owner decision once (%s)', async action => {
+  const id = crypto.randomUUID();
+  const store = drizzle(db, { schema });
+  const reviews = createPaymentReviews(store);
+  await db.prepare("INSERT INTO orders(id,provider,variant_id,customer_locale,email,status,review_reason) VALUES (?, 'lemonsqueezy', ?, 'en', 'buyer@example.org', 'paid', 'variant_mismatch')").bind(id, VARIANT).run();
+  expect(await repo.consumeDownload(id, VARIANT)).toBeNull();
+  expect(await createOrderMailRepo(store).claimRecovery(id, new Date(), new Date())).toBeNull();
+  expect((await createOrderSummaryRepo(store).find(id))?.status).toBe('pending');
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ id, action, variant: VARIANT, reason: 'variant_mismatch' })) form.set(key, value);
+  const sent: string[] = [];
+  const deps = { reviews, products: createProductsRepo(store), now: () => new Date(), queueReceipt: (key: string) => sent.push(key) };
+  const admin = { sub: 'owner', role: 'owner', email: 'owner@example.org' } as const;
+  await expect(resolvePayment(deps, { ...admin, role: 'admin' }, form)).rejects.toThrow();
+  const decide = () => resolvePayment(deps, admin, form);
+  await Promise.all([decide(), decide()]);
+  expect(await reviews.find(id)).toBeUndefined();
+  expect(await db.prepare('SELECT count(*) AS n FROM admin_audit_log WHERE entity_id=?').bind(id).first('n')).toBe(1);
+  expect(sent).toEqual(action === 'approve' ? [id] : []);
+  expect(await repo.consumeDownload(id, VARIANT)).toBe(action === 'approve' ? VARIANT : null);
+});
+
+it('replaces only a retryable event when a missing provider mapping is repaired', async () => {
+  const store = drizzle(db, { schema });
+  const sent: string[] = [];
+  const deps = {
+    orders: repo, products: createProductsRepo(store), now: () => new Date(),
+    newId: () => crypto.randomUUID(), queueReceipt: (id: string) => sent.push(id),
+  };
+  const provider: PaymentProvider = {
+    ...createLemonSqueezyProvider({ webhookSecret: 'test' }),
+    verifyWebhook: async () => true,
+    parseEvent: async () => ({
+      kind: 'paid', eventId: 'retry-unknown', eventName: 'order_created', orderRef: null,
+      providerOrderId: 'unmapped', providerCustomerId: '1', providerVariantId: '999',
+      email: 'buyer@example.org', money: { currency: 'USD', subtotal: 10, tax: 1, total: 11 },
+      occurredAt: new Date('2026-12-10T00:00:00Z'),
+    }),
+  };
+  const send = () => handleWebhook({ deps, provider, raw: '', headers: new Headers() });
+  expect((await send()).status).toBe(500);
+  expect((await send()).status).toBe(500);
+  const held = await repo.findByProviderOrderId(provider.id, 'unmapped');
+  expect(held).toMatchObject({ status: 'paid', variantId: null, reviewReason: 'unknown_variant' });
+  expect(sent).toEqual([]);
+  await db.prepare("UPDATE product_variants SET ls_variant_id='999' WHERE id=?").bind(VARIANT).run();
+  expect((await send()).body.outcome).toBe('processed');
+  expect((await send()).body.duplicate).toBe(true);
+  expect(sent).toEqual([held?.id]);
+  expect(await repo.findByProviderOrderId(provider.id, 'unmapped')).toMatchObject({ variantId: VARIANT, reviewReason: null });
 });

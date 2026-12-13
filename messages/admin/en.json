@@ -586,6 +586,16 @@
       "allPosts": "All recipes"
     },
     "payments": {
+      "review": "Payments awaiting review",
+      "reviewHint": "Check the charge and edition with the provider. Fix missing IDs and refresh. Only mark a refund after the provider confirms it.",
+      "editionId": "Provider edition and delivery ID",
+      "minor": "Charged in minor units",
+      "approve": "Approve delivery",
+      "markRefunded": "Mark refunded",
+      "unknown_variant": "Unknown edition",
+      "variant_mismatch": "Edition mismatch",
+      "unsupported_currency": "Unsupported currency",
+      "missing_email": "Customer lookup pending",
       "title": "Payment settings",
       "subtitle": "Payment provider status and setup steps.",
       "provider": "Payment provider",

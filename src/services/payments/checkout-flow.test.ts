@@ -103,7 +103,7 @@ describe('receipt and library', () => {
     return { deps, tasks, sends };
   }
 
-  it('renders escaped localized receipt from the stored order and logs links only with the dev logger', async () => {
+  it('renders escaped localized receipt from the stored order and keeps links out of logs', async () => {
     const { deps, tasks, sends } = setup();
     deps.summaries.find.mockResolvedValue(summary({
       status: 'paid', currency: 'USD', amountTotal: 1416,
@@ -114,7 +114,7 @@ describe('receipt and library', () => {
     expect(tasks).toHaveLength(1);
     await Promise.all(tasks);
     const url = 'https://example.org/en/library/' + await mintLibraryToken(SECRET, ORDER, NOW);
-    expect(devLog).toHaveBeenCalledWith(url);
+    expect(devLog).not.toHaveBeenCalled();
     expect(sends[0]?.html).toContain('&lt;Bread&gt; &amp; &quot;Jam&quot;');
     expect(sends[0]?.text).toContain('$14.16');
     expect(sends[0]?.text).toContain(ORDER);
@@ -160,12 +160,27 @@ describe('receipt and library', () => {
     expect(sends[0]?.text).toContain(await mintLibraryToken(SECRET, ORDER, NOW));
   });
 
+  it('retries rejected receipts and stops on success or revocation', async () => {
+    for (const revoked of [false, true]) {
+      const { deps, tasks } = setup();
+      const sendMail = vi.fn(async () => true).mockImplementationOnce(async () => {
+        if (revoked) deps.summaries.find.mockResolvedValue(summary({ status: 'refunded' }));
+        return false;
+      });
+      queueReceipt({ ...deps, sendMail }, ORDER);
+      await Promise.all(tasks);
+      expect(sendMail).toHaveBeenCalledTimes(revoked ? 1 : 2);
+    }
+  });
+
   it('contains async binding failures without logging recipient or token', async () => {
     const { deps, tasks } = setup();
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      queueReceipt({ ...deps, sendMail: async () => { throw new Error('buyer@example.org'); } }, ORDER);
+      const sendMail = vi.fn(async () => { throw new Error('buyer@example.org'); });
+      queueReceipt({ ...deps, sendMail }, ORDER);
       await Promise.all(tasks);
+      expect(sendMail).toHaveBeenCalledTimes(3);
       expect(log.mock.calls).toEqual([['Transactional email failed']]);
     } finally {
       log.mockRestore();
