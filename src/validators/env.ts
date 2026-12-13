@@ -28,13 +28,21 @@ export function parseEnv(source: Record<string, unknown>): AppEnv {
   return result.data;
 }
 
+const signingEnvSchema = z.object({ DOWNLOAD_SIGNING_SECRET: z.string().min(32) });
+
+export function parseSigningSecret(source: Record<string, unknown>): string {
+  const parsed = signingEnvSchema.safeParse(source);
+  if (!parsed.success) throw new EnvValidationError(['DOWNLOAD_SIGNING_SECRET']);
+  return parsed.data.DOWNLOAD_SIGNING_SECRET;
+}
+
 /** Payment/delivery secrets. Parsed lazily, only by payment routes. */
 export const paymentEnvSchema = z
   .object({
     ENVIRONMENT: z.enum(['development', 'preview', 'production']),
     SITE_URL: z.url(),
     PAYMENT_PROVIDER: z.enum(['lemonsqueezy', 'paddle']),
-    DOWNLOAD_SIGNING_SECRET: z.string().min(32),
+    ...signingEnvSchema.shape,
     LEMONSQUEEZY_API_KEY: z.string().min(1).optional(),
     LEMONSQUEEZY_STORE_ID: z.string().min(1).optional(),
     LEMONSQUEEZY_WEBHOOK_SECRET: z.string().min(16).optional(),

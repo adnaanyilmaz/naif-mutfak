@@ -24,7 +24,7 @@ src/lib/cloudflare/crypto.ts                        # hmacVerifyHex(), sha256Hex
 | `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `PADDLE_ENV` | var | Paddle.js init (`sandbox` \| `production`) |
 | `PADDLE_API_KEY` | secret | Fetch customer email on `transaction.completed` |
 | `PADDLE_WEBHOOK_SECRET` | secret | HMAC key for `Paddle-Signature` |
-| `DOWNLOAD_SIGNING_SECRET` | secret | HMAC key for checkout cookie + download tokens (≥ 32 random bytes) |
+| `DOWNLOAD_SIGNING_SECRET` | secret | HMAC key for checkout, library, download and purpose-separated unsubscribe tokens (≥ 32 random bytes) |
 
 ## End-to-End Sequence
 
@@ -157,7 +157,7 @@ Apply rules (`webhook.service.ts`):
 3. **Monotonic state machine:** `pending → paid → refunded`; `failed` only from `pending`. Never move backwards. If a refund arrives before the paid event, create the row as `refunded` from the refund data; the later paid event becomes a no-op.
 4. **Amounts** are stored exactly as reported by the MoR (minor units, string → int via Zod `z.coerce.number().int()`).
 5. **Response codes:** `401` invalid signature/stale timestamp · `400` schema failure (logged, not retried usefully) · `200` processed/ignored/duplicate · `500` only for transient infrastructure errors so the MoR retries.
-6. Receipt emails are not yet sent.
+6. **Receipts:** the order mutation uses `RETURNING` in the same batch as the unique event insert. Only a committed, successful paid transition schedules a receipt with `ctx.waitUntil`. Duplicate events, guarded no-ops (including races with another event ID), refunds and failures such as `variant_mismatch` send nothing. Test checkout follows the same path. Delivery is best-effort and cannot change the webhook response. A purchase alone provides no newsletter consent and creates no subscriber.
 
 ## 4. PDF Delivery
 
@@ -168,7 +168,8 @@ The Worker streams PDFs from the private R2 binding. No public URL is issued.
 | Token `typ` | Payload | TTL | Issued by |
 |---|---|---|---|
 | `ord` (cookie) | `{ typ, o, exp }` | 24 h | `POST /api/checkout` |
-| `dl` | `{ typ, o, v, exp }` | 15 min | `POST /api/download/token` (requires a valid `ord` cookie and a paid order) |
+| `lib` | `{ typ, o, exp }` | 72 h | Paid-order receipt or recovery email |
+| `dl` | `{ typ, o, v, exp }` | 15 min | `POST /api/download/token` (valid `ord` cookie or `lib`, paid order with downloads remaining) |
 
 `GET /api/download/{token}` (`delivery.service.ts`):
 
@@ -181,6 +182,20 @@ The Worker streams PDFs from the private R2 binding. No public URL is issued.
    `Content-Type: application/pdf` · `Content-Disposition: attachment; filename*=UTF-8''<product-slug>-<content-locale>.pdf` · `Content-Length` · `Cache-Control: private, no-store` · `X-Robots-Tag: noindex` · `Referrer-Policy: no-referrer`.
 
 Refunds revoke access immediately because every download re-checks `status = 'paid'`.
+
+### Library and recovery
+
+The receipt uses the committed order address, customer locale, localized product title, charged total and order reference. Its link opens `/{locale}/library/{token}`. A GET verifies the HMAC, purpose, UUID and expiry, then reads the order without using a download. A valid link can be used repeatedly within the order limit. The button posts JSON `{ "libToken": "…" }` to `/api/download/token`. An explicit token takes precedence over a cookie, even if invalid. An empty request still uses `nm_ord`.
+
+Only a correctly signed, expired library token offers a recovery form. Its Server Action always acknowledges the request identically. The background job rechecks the signature and expiry, then atomically claims a five-minute window per paid order with downloads remaining. Only the stored order address receives the new link. No email address is returned to the browser.
+
+### Newsletter and email delivery
+
+- `POST /api/subscribers` requires explicit consent. Every eligible signup gets the same 202 response, including existing, suppressed and recently requested addresses. The independent IP limiter can return 429. A pending or unsubscribed address gets a fresh token after five minutes. A conditional upsert decides which caller sends.
+- `/{locale}/newsletter/confirm?token=…` and `/{locale}/newsletter/unsubscribe?token=…` only read on GET. A Server Action consumes the confirmation within seven days or unsubscribes idempotently. The SHA-256 lookups and token derivation are documented in [database.md](database.md#query-rules).
+- HTTPS newsletter messages include [Cloudflare-supported list headers](https://developers.cloudflare.com/email-service/reference/headers/). The one-click endpoint accepts an explicit RFC 8058 form POST. GET redirects to the localized button.
+- Library and newsletter pages are private, noindex and no-referrer, excluded from the sitemap and disallowed in robots. Invocation logs are disabled because URLs contain bearer tokens. Never log messages, addresses or tokens. Development alone prints links to the server console.
+- The `EMAIL` binding sends text and escaped HTML via `ctx.waitUntil`. Link flows validate `DOWNLOAD_SIGNING_SECRET` independently of provider credentials, including on preview. Set `SITE_URL` to the public HTTPS origin. [Workers Free only reaches verified recipients](https://developers.cloudflare.com/email-service/configuration/send-bindings/). Onboard the sending domain, set `EMAIL_FROM` and use Workers Paid for customers.
 
 ## 4b. Buyer Screens & Local Test Checkout
 

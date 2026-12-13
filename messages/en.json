@@ -223,6 +223,34 @@
     "videoBadge": "Video recipe",
     "playVideo": "Play the {title} video"
   },
+  "NewsletterLinks": {
+    "subject": "Confirm your Naif Mutfak newsletter subscription",
+    "invitation": "Confirm within 7 days to receive our recipes and kitchen notes. If you didn’t sign up, you can ignore this email.",
+    "confirm": "Confirm my subscription",
+    "unsubscribe": "Unsubscribe",
+    "confirmTitle": "Ready to join the newsletter?",
+    "confirmBody": "Confirm below and we’ll send you recipes and kitchen notes twice a month.",
+    "unsubscribeTitle": "Leave the newsletter?",
+    "unsubscribeBody": "Select unsubscribe below to stop receiving our newsletter.",
+    "confirmed": "You’re subscribed. See you in the next issue!",
+    "unsubscribed": "You’ve unsubscribed from the newsletter.",
+    "invalid": "This link is no longer valid. Try the most recent email or sign up again."
+  },
+  "Library": {
+    "title": "My e-book library",
+    "receiptSubject": "Your Naif Mutfak receipt",
+    "thanks": "Thank you for your purchase. Your e-book is ready.",
+    "open": "Open my library",
+    "validity": "This personal link is valid for 72 hours. Please keep it private.",
+    "recoverySubject": "Your new library link",
+    "recoveryIntro": "Here’s the new link you requested for your e-book.",
+    "ready": "Your e-book is ready to download as a PDF.",
+    "limit": "You’ve used all the downloads for this order.",
+    "invalid": "This link is invalid. Please open the link in your receipt.",
+    "expired": "This link has expired. You can request a new one at the email address used for your order.",
+    "request": "Email me a new link",
+    "sent": "If your order is still eligible for downloads, a new link will arrive by email. Please check your inbox and spam folder."
+  },
   "Newsletter": {
     "rateLimited": "Too many attempts. Please try again in a minute.",
     "title": "New recipes in your inbox",
@@ -254,7 +282,7 @@
     "empty": "No e-books yet.",
     "calloutLabel": "E-book: {title}",
     "rateLimited": "Too many attempts. Please try again in a minute.",
-    "deliveryNote": "After payment, the PDF is sent to your email address. The download link is valid for {hours, number, digits} hours."
+    "deliveryNote": "After payment, we’ll email you a link to download the PDF. The link is valid for {hours, number, digits} hours."
   },
   "Admin": {
     "login": {

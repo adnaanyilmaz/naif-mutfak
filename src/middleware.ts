@@ -28,10 +28,18 @@ function adminGate(req: NextRequest): NextResponse {
 }
 
 export default function middleware(req: NextRequest) {
-  return isAdminPath(req.nextUrl.pathname) ? adminGate(req) : intl(req);
+  if (isAdminPath(req.nextUrl.pathname)) return adminGate(req);
+  const response = intl(req);
+  if (/^\/(tr|en|ar)\/(library|newsletter)\//.test(req.nextUrl.pathname)) {
+    response.headers.delete('link');
+    response.headers.set('referrer-policy', 'no-referrer');
+    response.headers.set('x-robots-tag', 'noindex, nofollow');
+    response.headers.set('cache-control', 'private, no-store');
+  }
+  return response;
 }
 
 export const config = {
   // Public pages: skip API, admin, Next internals, and files with an extension. Admin: fast gate above.
-  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/:locale(tr|en|ar)/library/:path*', '/admin/:path*', '/api/admin/:path*'],
 };

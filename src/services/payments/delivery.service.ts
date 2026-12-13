@@ -59,16 +59,37 @@ export interface IssueDeps {
   now: () => Date;
 }
 
-/** Exchanges a valid `nm_ord` cookie for a short-lived download token once the order is paid. */
+export const LIBRARY_LINK_HOURS = 72;
+const librarySchema = z.strictObject({ typ: z.literal('lib'), o: z.uuid(), exp: z.number().int() });
+
+export function mintLibraryToken(secret: string, orderId: string, now: Date) {
+  return signToken(secret, { typ: 'lib', o: orderId, exp: nowSeconds(now) + LIBRARY_LINK_HOURS * 3600 });
+}
+
+export async function readLibraryToken(secret: string, value: string, now: Date) {
+  if (!value || value.length > 1024) return null;
+  const parsed = librarySchema.safeParse(await verifyToken(secret, value));
+  if (!parsed.success) return null;
+  return { orderId: parsed.data.o, expired: parsed.data.exp <= nowSeconds(now) };
+}
+
+/** Exchanges a valid `nm_ord` cookie or library link for a short-lived download token once the order is paid. */
 export async function issueDownloadToken(
   deps: IssueDeps,
   orderCookie: string | undefined,
+  libToken?: string,
 ): Promise<{ status: 'ok'; token: string } | { status: 'unauthorized' | 'not_paid' }> {
   const now = deps.now();
-  const orderId = orderCookie ? await readOrderCookie(deps.secret, orderCookie, now) : null;
+  let orderId: string | null;
+  if (libToken !== undefined) {
+    const link = await readLibraryToken(deps.secret, libToken, now);
+    orderId = link && !link.expired ? link.orderId : null;
+  } else {
+    orderId = orderCookie ? await readOrderCookie(deps.secret, orderCookie, now) : null;
+  }
   if (!orderId) return { status: 'unauthorized' };
   const order = await deps.orders.findById(orderId);
-  if (!order || order.status !== 'paid') return { status: 'not_paid' };
+  if (!order || order.status !== 'paid' || order.downloadCount >= order.maxDownloads) return { status: 'not_paid' };
   return { status: 'ok', token: await mintDownloadToken({ secret: deps.secret, orderId, variantId: order.variantId, now }) };
 }
 

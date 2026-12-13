@@ -4,6 +4,7 @@ import {
   type AiEnv,
   parseEnv,
   parsePaymentEnv,
+  parseSigningSecret,
   parseUploadEnv,
   parseTurnstileEnv,
   type TurnstileEnv,
@@ -22,6 +23,10 @@ export function getBindings(): Bindings {
 /** Validated string vars/secrets. Throws EnvValidationError on misconfiguration. */
 export function getEnv(): AppEnv {
   return parseEnv({ ...getBindings() });
+}
+
+export function getSigningSecret(): string {
+  return parseSigningSecret({ ...getBindings() });
 }
 
 /** Payment/delivery secrets. Throws EnvValidationError when the active provider is not configured. */

@@ -1,11 +1,7 @@
 // Admin emails. The admin panel is Turkish-only (ADMIN_LOCALE), so the copy lives here.
 
-export interface OutgoingEmail {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-}
+import type { OutgoingEmail } from '@/lib/cloudflare/email';
+export type { OutgoingEmail } from '@/lib/cloudflare/email';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

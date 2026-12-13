@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvValidationError, parseAiEnv, parseEnv, parseUploadEnv } from './env';
+import { EnvValidationError, parseAiEnv, parseEnv, parseSigningSecret, parseUploadEnv } from './env';
 
 const valid = {
   ENVIRONMENT: 'development',
@@ -7,6 +7,12 @@ const valid = {
   MEDIA_PUBLIC_URL: 'http://localhost:3000/media',
   PAYMENT_PROVIDER: 'lemonsqueezy',
 };
+
+it('validates the preview signing secret independently of provider credentials', () => {
+  const secret = 's'.repeat(32);
+  expect(parseSigningSecret({ ENVIRONMENT: 'preview', DOWNLOAD_SIGNING_SECRET: secret })).toBe(secret);
+  expect(() => parseSigningSecret({ DOWNLOAD_SIGNING_SECRET: 'short' })).toThrow(EnvValidationError);
+});
 
 describe('parseEnv', () => {
   it('accepts a valid env', () => {

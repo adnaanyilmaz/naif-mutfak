@@ -10,7 +10,7 @@ Next.js App Router, [OpenNext](https://opennext.js.org/cloudflare) aracılığı
 - `/tr`, `/en`, `/ar` önekli yerelleştirilmiş sayfalar (`next-intl`); Arapçada `dir="rtl"`, Arapça yazı tipleri ve Arap-Hint rakamları.
 - Markdown makaleler; eval kullanmayan bir işleyici ve `::ebook{product="…"}` yönergesiyle e-kitap kutuları.
 - Tarif kartı: 1×/2×/3× porsiyon çarpanı, işaretlenebilir malzeme ve adımlar, yazdırma görünümü, Google uyumlu Recipe JSON-LD.
-- Bülten kaydı (`POST /api/subscribers`).
+- Bülten kaydı (`POST /api/subscribers`), e-postayla abonelik onayı ve abonelikten ayrılma.
 
 **E-kitap mağazası**
 - Yerel para birimiyle fiyatlar (TRY / USD / SAR), dil baskıları, ödeme katmanı.
@@ -147,10 +147,11 @@ Bağımlılık yönü tek yönlüdür: `app` → `services` → `repositories` �
 
 ## İşletim
 
+- Bülten onay bağlantısı 7 gün, makbuzdaki e-kitaplık bağlantısı 72 saat geçerlidir. Süresi dolan e-kitaplık bağlantısından siparişteki adrese yeni bir bağlantı istenebilir. Bülten onayı için adres başına, yeni e-kitaplık bağlantısı için sipariş başına 5 dakika beklenir. Geliştirme ortamında bağlantılar sunucu konsolunda da görünür.
 - Ödeme sonucu `/{locale}/checkout/success` sayfasında gösterilir. Ödeme ve bülten kaydı için IP özetine, indirme için sipariş kimliğine göre hız sınırı uygulanır. Bülten kaydı dakikada 5 istekle sınırlıdır.
 - `worker.ts` her gün 03:17 UTC’de sahipsiz yüklemeleri, süresi dolmuş yönetici oturumları ile kodlarını ve 48 saati aşmış, sağlayıcı kimliği ve webhook kaydı olmayan bekleyen siparişleri temizler. Yüklemeler için bekleme süresi 24 saattir.
 - `/sitemap.xml` yayındaki çevirileri ve içerik bulunan kategorileri listeler. E-kitaplar yalnızca mağaza açıkken eklenir.
 
 ## Bilinen eksikler
 
-- Bülten onay e-postası ve satın alma makbuzu e-postası gönderilmiyor.
+- [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/configuration/send-bindings/) ücretsiz planda yalnızca doğrulanmış alıcı adreslerine gönderim yapar. Müşterilere e-posta göndermek için gönderen alan adını hizmete ekleyin, `EMAIL_FROM` adresini ayarlayın ve Workers Paid planına geçin.

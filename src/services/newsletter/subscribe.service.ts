@@ -1,9 +1,12 @@
-import { randomToken, sha256Hex } from '@/lib/cloudflare/crypto';
+import { hmacSignHex, randomToken, sha256Hex } from '@/lib/cloudflare/crypto';
 import type { Limiter } from '@/lib/cloudflare/rate-limit';
 import type { SubscriberSource, SubscribersRepo } from '@/repositories/subscribers';
+import { newsletterEmail } from './newsletter-email';
+import { queueEmail, type MailDeps } from '../mail';
 import type { Locale, Utm } from '@/validators/content';
 
-export interface SubscribeDeps {
+export interface SubscribeDeps extends MailDeps {
+  secret: string;
   limiter: Limiter;
   subscribers: SubscribersRepo;
   now: () => Date;
@@ -13,18 +16,13 @@ export interface SubscribeDeps {
 export interface SubscribeInput {
   email: string;
   locale: Locale;
-  source: SubscriberSource;
+  source: Exclude<SubscriberSource, 'checkout'>;
   referrerPath: string | null;
   utm: Utm | null;
 }
 
-/**
- * `created`: new pending subscriber · `resubscribed`: unsubscribed → pending · `unchanged`: already known.
- * The route returns the same response for all three (no address enumeration).
- * `confirmToken` is the raw double-opt-in token for the confirmation email (only its hash is stored).
- */
 export type SubscribeResult =
-  | { outcome: 'created' | 'resubscribed'; confirmToken: string }
+  | { outcome: 'created' | 'resubscribed' | 'resent'; confirmToken: string }
   | { outcome: 'unchanged' | 'rate_limited'; confirmToken: null };
 
 export function normalizeEmail(email: string): string {
@@ -35,29 +33,31 @@ export async function subscribe(deps: SubscribeDeps, input: SubscribeInput, clie
   if (!(await deps.limiter.allow(clientKey))) return { outcome: 'rate_limited', confirmToken: null };
   const email = normalizeEmail(input.email);
   const existing = await deps.subscribers.findByEmail(email);
-  if (existing && existing.status !== 'unsubscribed') return { outcome: 'unchanged', confirmToken: null };
+  if (existing?.status === 'active' || existing?.status === 'bounced') return { outcome: 'unchanged', confirmToken: null };
 
+  const previousStatus = existing?.status;
+  const id = existing?.id ?? deps.newId();
   const confirmToken = randomToken();
-  const tokens = {
-    confirmTokenHash: await sha256Hex(confirmToken),
-    unsubscribeTokenHash: await sha256Hex(randomToken()),
-  };
+  const unsubscribeToken = await deriveUnsubscribeToken(deps.secret, id);
   const consentAt = deps.now();
+  const saved = await deps.subscribers.savePending({
+    ...input, id, email, consentAt,
+    confirmTokenHash: await sha256Hex(confirmToken),
+    unsubscribeTokenHash: await sha256Hex(unsubscribeToken),
+  }, new Date(consentAt.getTime() - 5 * 60_000));
+  if (!saved) return { outcome: 'unchanged', confirmToken: null };
 
-  if (existing) {
-    await deps.subscribers.resetToPending(existing.id, { ...tokens, locale: input.locale, source: input.source, consentAt });
-    return { outcome: 'resubscribed', confirmToken };
-  }
+  queueEmail(deps, async () => newsletterEmail(deps.siteUrl, input.locale, email, confirmToken, unsubscribeToken));
+  return { outcome: !previousStatus ? 'created' : previousStatus === 'pending' ? 'resent' : 'resubscribed', confirmToken };
+}
 
-  await deps.subscribers.insert({
-    id: deps.newId(),
-    email,
-    locale: input.locale,
-    source: input.source,
-    referrerPath: input.referrerPath,
-    utm: input.utm,
-    consentAt,
-    ...tokens,
-  });
-  return { outcome: 'created', confirmToken };
+export function deriveUnsubscribeToken(secret: string, id: string): Promise<string> {
+  return hmacSignHex(secret, `newsletter:unsubscribe:v1:${id}`);
+}
+
+/** For subsequent campaigns, including legacy rows and the first send after a key rotation. */
+export async function prepareUnsubscribeToken(deps: Pick<SubscribeDeps, 'secret' | 'subscribers'>, id: string) {
+  const token = await deriveUnsubscribeToken(deps.secret, id);
+  await deps.subscribers.setUnsubscribeHash(id, await sha256Hex(token));
+  return token;
 }

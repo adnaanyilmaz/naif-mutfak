@@ -2,7 +2,7 @@
 // `app/` imports deps from here; business services stay pure and receive deps as arguments.
 import { getDb } from '@/lib/cloudflare/db';
 import { getTextModel } from '@/lib/cloudflare/ai';
-import { getAiEnv, getBindings, getEnv, getPaymentEnv, getTurnstileEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
+import { getAiEnv, getBindings, getEnv, getPaymentEnv, getSigningSecret, getTurnstileEnv, getUploadEnv, isConfigured, waitUntil } from '@/lib/cloudflare/env';
 import { verifyTurnstile } from '@/lib/cloudflare/turnstile';
 import { createCommentsRepo } from '@/repositories/comments';
 import { randomToken } from '@/lib/cloudflare/crypto';
@@ -16,6 +16,9 @@ import { createAdminPostsRepo } from '@/repositories/admin-posts';
 import { createAdminProductsRepo } from '@/repositories/admin-products';
 import { createAnalyticsRepo } from '@/repositories/analytics.repo';
 import { createAuditRepo } from '@/repositories/audit';
+import { createOrderMailRepo } from '@/repositories/order-mail';
+import { queueReceipt, type LibraryMailDeps } from './payments/library.service';
+import type { MailDeps } from './mail';
 import { createOrderSummaryRepo } from '@/repositories/order-summary';
 import { createOrdersRepo } from '@/repositories/orders';
 import { createPostsRepo } from '@/repositories/posts';
@@ -113,12 +116,29 @@ export function socialDeps(): SocialDeps {
   return { settings: createSiteSettingsRepo(getDb()) };
 }
 
+function mailDeps(): MailDeps {
+  const env = getEnv();
+  return {
+    siteUrl: env.SITE_URL, sendMail: sendEmail, defer: waitUntil,
+    ...(env.ENVIRONMENT === 'development' ? { devLog: (link: string) => console.info('[dev]', link) } : {}),
+  };
+}
+
+export function newsletterLinkDeps() {
+  return { subscribers: createSubscribersRepo(getDb()), now };
+}
+
 export function subscribeDeps(): SubscribeDeps {
-  return { subscribers: createSubscribersRepo(getDb()), limiter: getSubscribeLimiter(), now, newId };
+  return { ...newsletterLinkDeps(), ...mailDeps(), secret: getSigningSecret(), limiter: getSubscribeLimiter(), newId };
+}
+
+export function libraryMailDeps(): LibraryMailDeps {
+  return { ...orderStatusDeps(), ...mailDeps(), recipients: createOrderMailRepo(getDb()) };
 }
 
 /** Local development without Lemon Squeezy API keys: checkout opens /{locale}/checkout/test instead of the overlay. */
 export function testCheckoutEnabled(): boolean {
+  if (getEnv().ENVIRONMENT !== 'development') return false;
   const env = getPaymentEnv();
   return (
     env.ENVIRONMENT === 'development' &&
@@ -148,7 +168,10 @@ export function paymentProvider(): PaymentProvider {
 
 export function webhookDeps(): WebhookDeps {
   const db = getDb();
-  return { orders: createOrdersRepo(db), products: createProductsRepo(db), now, newId };
+  return {
+    orders: createOrdersRepo(db), products: createProductsRepo(db), now, newId,
+    queueReceipt: (id) => queueReceipt(libraryMailDeps(), id),
+  };
 }
 
 export function checkoutDeps(): CheckoutDeps {
@@ -173,7 +196,7 @@ export function requestClientKey(headers: Headers): Promise<string> {
 }
 
 export function orderStatusDeps(): OrderStatusDeps {
-  return { summaries: createOrderSummaryRepo(getDb()), secret: getPaymentEnv().DOWNLOAD_SIGNING_SECRET, now };
+  return { summaries: createOrderSummaryRepo(getDb()), secret: getSigningSecret(), now };
 }
 
 /** null outside local development (the test checkout routes then 404). */
@@ -196,7 +219,7 @@ export function deliveryDeps(): RedeemDeps {
     orders: createOrdersRepo(db),
     products: createProductsRepo(db),
     store: getPrivateEbookStore(),
-    secret: getPaymentEnv().DOWNLOAD_SIGNING_SECRET,
+    secret: getSigningSecret(),
     limiter: getDownloadLimiter(),
     now,
   };

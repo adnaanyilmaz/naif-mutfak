@@ -223,6 +223,34 @@
     "videoBadge": "Video tarif",
     "playVideo": "{title} videosunu oynat"
   },
+  "NewsletterLinks": {
+    "subject": "Naif Mutfak bültenine aboneliğinizi onaylayın",
+    "invitation": "Tariflerimizi ve mutfak notlarımızı almak için 7 gün içinde aboneliğinizi onaylayın. Bu isteği siz yapmadıysanız e-postayı dikkate almayabilirsiniz.",
+    "confirm": "Aboneliğimi onayla",
+    "unsubscribe": "Abonelikten ayrıl",
+    "confirmTitle": "Bültene katılmak ister misiniz?",
+    "confirmBody": "Aşağıdaki düğmeyle aboneliğinizi onayladığınızda size ayda iki kez yazacağız.",
+    "unsubscribeTitle": "Bültenden ayrılmak istiyor musunuz?",
+    "unsubscribeBody": "Aşağıdaki düğmeye bastığınızda size bülten göndermeyi bırakacağız.",
+    "confirmed": "Aboneliğiniz onaylandı. Bir sonraki bültenimizde görüşmek üzere!",
+    "unsubscribed": "Bülten aboneliğiniz sona erdi.",
+    "invalid": "Bu bağlantı artık geçerli değil. E-postanızdaki en son bağlantıyı kullanın veya bültene yeniden kaydolun."
+  },
+  "Library": {
+    "title": "E-kitaplığım",
+    "receiptSubject": "Naif Mutfak siparişinizin makbuzu",
+    "thanks": "Teşekkürler, ödemenizi aldık. E-kitabınız hazır.",
+    "open": "E-kitaplığımı aç",
+    "validity": "Bu kişisel bağlantı 72 saat geçerlidir. Lütfen başkalarıyla paylaşmayın.",
+    "recoverySubject": "Yeni e-kitaplık bağlantınız",
+    "recoveryIntro": "İsteğiniz üzerine e-kitabınız için yeni bir bağlantı oluşturduk.",
+    "ready": "E-kitabınızı PDF olarak indirebilirsiniz.",
+    "limit": "Bu sipariş için indirme hakkınız kalmadı.",
+    "invalid": "Bu bağlantı geçersiz. Lütfen sipariş e-postanızdaki bağlantıyı açın.",
+    "expired": "Bu bağlantının süresi doldu. Siparişinizdeki e-posta adresine yeni bir bağlantı göndermemizi isteyebilirsiniz.",
+    "request": "Yeni bağlantı iste",
+    "sent": "Siparişiniz için hâlâ indirme hakkınız varsa yeni bağlantı e-postanıza gelecek. Lütfen gelen kutunuzu ve spam klasörünüzü kontrol edin."
+  },
   "Newsletter": {
     "rateLimited": "Çok fazla deneme yaptınız. Lütfen bir dakika sonra tekrar deneyin.",
     "title": "Yeni tarifler e-postanızda",
@@ -254,7 +282,7 @@
     "empty": "Henüz e-kitap yok.",
     "calloutLabel": "E-kitap: {title}",
     "rateLimited": "Çok fazla deneme yapıldı. Lütfen bir dakika sonra tekrar deneyin.",
-    "deliveryNote": "Ödemeden sonra PDF, e-posta adresinize gönderilir. İndirme bağlantısı {hours, number, digits} saat geçerlidir."
+    "deliveryNote": "Ödemeden sonra PDF’yi indirebileceğiniz bağlantıyı e-postayla göndeririz. Bağlantı {hours, number, digits} saat geçerlidir."
   },
   "Admin": {
     "login": {

@@ -37,4 +37,4 @@
 - Yazar kutusu; admin'den ad, fotoğraf, kısa yazı.
 
 ## Bağımlılık
-Bülten formu e-posta toplar ama onay e-postası henüz gönderilmiyor; e-posta altyapısı ayrı iş olarak yayın öncesi tamamlanmalı.
+Bülten formu artık 7 gün geçerli bir onay bağlantısı gönderiyor. Abonelik, okuyucu bağlantıdaki düğmeye bastığında başlıyor. Yayından önce gönderen alan adını Cloudflare Email Sending’e eklemek ve doğrulanmamış alıcılara ulaşmak için Workers Paid planına geçmek gerekiyor.

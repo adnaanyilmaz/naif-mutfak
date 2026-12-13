@@ -50,7 +50,7 @@ export async function buildSitemap({ siteUrl, repo, ebooksEnabled }: SitemapDeps
 
 export function buildRobots(env: Pick<AppEnv, 'ENVIRONMENT' | 'SITE_URL'>) {
   if (env.ENVIRONMENT !== 'production') return { rules: { userAgent: '*', disallow: '/' } };
-  const privatePaths = ['/checkout', '/ara', '/favoriler'];
+  const privatePaths = ['/checkout', '/newsletter', '/library', '/ara', '/favoriler'];
   const disallow = [
     '/admin', '/admin-giris', '/api', ...privatePaths,
     ...LOCALES.flatMap((locale) => privatePaths.map((path) => `/${locale}${path}`)),

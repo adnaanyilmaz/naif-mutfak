@@ -9,4 +9,5 @@ it('skips root metadata files without disabling locale routing', () => {
   expect(unstable_doesMiddlewareMatch({ config, url: '/sitemap.xml' })).toBe(false);
   expect(unstable_doesMiddlewareMatch({ config, url: '/robots.txt' })).toBe(false);
   expect(unstable_doesMiddlewareMatch({ config, url: '/blog' })).toBe(true);
+  expect(unstable_doesMiddlewareMatch({ config, url: '/ar/library/body.signature' })).toBe(true);
 });

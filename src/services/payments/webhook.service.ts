@@ -1,14 +1,13 @@
 import { DEFAULT_LOCALE } from '@/i18n/config';
-import { randomToken, sha256Hex } from '@/lib/cloudflare/crypto';
 import type { ApplyWebhookInput, OrderMutation, OrderRecord, OrdersRepo, WebhookOutcome } from '@/repositories/orders';
 import type { ProductsRepo } from '@/repositories/products';
-import type { NewSubscriber } from '@/repositories/subscribers';
 import { normalizeEmail } from '@/services/newsletter/subscribe.service';
 import type { Locale } from '@/validators/content';
 import { WebhookPayloadError, type OrderEvent, type PaymentProvider } from './provider';
 
 export interface WebhookDeps {
   orders: OrdersRepo;
+  queueReceipt: (orderId: string) => void;
   products: ProductsRepo;
   now: () => Date;
   newId: () => string;
@@ -24,20 +23,6 @@ export interface WebhookResult {
 type Plan = Omit<ApplyWebhookInput, 'event'> & { orderId: string | null; outcome: WebhookOutcome; error: string | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-async function buyerSubscriber(deps: WebhookDeps, email: string, locale: Locale, at: Date): Promise<NewSubscriber> {
-  return {
-    id: deps.newId(),
-    email: normalizeEmail(email),
-    locale,
-    source: 'checkout',
-    confirmTokenHash: await sha256Hex(randomToken()),
-    unsubscribeTokenHash: await sha256Hex(randomToken()),
-    referrerPath: null,
-    utm: null,
-    consentAt: at,
-  };
-}
 
 async function findOrder(
   deps: WebhookDeps,
@@ -57,7 +42,7 @@ async function findOrder(
 
 async function planPaid(deps: WebhookDeps, provider: PaymentProvider['id'], ev: Extract<OrderEvent, { kind: 'paid' }>): Promise<Plan> {
   const variantId = await deps.products.findVariantIdByProviderRef(provider, ev.providerVariantId);
-  if (!variantId) return { order: null, subscriber: null, orderId: null, outcome: 'failed', error: 'unknown_variant' };
+  if (!variantId) return { order: null, orderId: null, outcome: 'failed', error: 'unknown_variant' };
 
   const errors: string[] = [];
   if (!ev.money) errors.push('unsupported_currency');
@@ -112,9 +97,8 @@ async function planPaid(deps: WebhookDeps, provider: PaymentProvider['id'], ev: 
     };
   }
 
-  const subscriber = order ? await buyerSubscriber(deps, ev.email, locale, ev.occurredAt) : null;
   const outcome: WebhookOutcome = errors.length > 0 ? 'failed' : order ? 'processed' : 'ignored';
-  return { order, subscriber, orderId, outcome, error: errors.length > 0 ? errors.join(',') : null };
+  return { order, orderId, outcome, error: errors.length > 0 ? errors.join(',') : null };
 }
 
 async function planRefund(
@@ -128,7 +112,7 @@ async function planRefund(
       existing.status === 'pending' || existing.status === 'paid'
         ? { kind: 'markRefunded', orderId: existing.id, eventName: ev.eventName, occurredAt: ev.occurredAt }
         : null;
-    return { order, subscriber: null, orderId: existing.id, outcome: order ? 'processed' : 'ignored', error: null };
+    return { order, orderId: existing.id, outcome: order ? 'processed' : 'ignored', error: null };
   }
   // Refund before paid: create the row as refunded when the variant is known; the later paid event becomes a no-op.
   const variantId = ev.providerVariantId
@@ -151,7 +135,6 @@ async function planRefund(
         refundedAt: ev.occurredAt,
       },
     },
-    subscriber: null,
     orderId,
     outcome: 'processed',
     error: null,
@@ -179,7 +162,7 @@ export async function handleWebhook(args: {
 
     let plan: Plan;
     if (ev.kind === 'ignored') {
-      plan = { order: null, subscriber: null, orderId: null, outcome: 'ignored', error: null };
+      plan = { order: null, orderId: null, outcome: 'ignored', error: null };
     } else if (ev.kind === 'paid') {
       plan = await planPaid(deps, provider.id, ev);
     } else {
@@ -201,10 +184,18 @@ export async function handleWebhook(args: {
         error: plan.error,
       },
       order: plan.order,
-      subscriber: plan.subscriber,
     });
     if (applied === 'duplicate') return { status: 200, body: { ok: true, duplicate: true }, log: { ...log, detail: 'duplicate' } };
-    return { status: 200, body: { ok: true, outcome: plan.outcome }, log: { ...log, detail: plan.error ?? plan.outcome } };
+    const outcome = applied === 'unchanged' ? 'ignored' : plan.outcome;
+    if (ev.kind === 'paid' && outcome === 'processed' && plan.orderId) {
+      try {
+        deps.queueReceipt(plan.orderId);
+      } catch {
+        // The payment has committed. A scheduling failure must not cause a provider retry.
+        log.detail = 'receipt_schedule_failed';
+      }
+    }
+    return { status: 200, body: { ok: true, outcome }, log: { ...log, detail: log.detail ?? plan.error ?? outcome } };
   } catch (err) {
     if (err instanceof WebhookPayloadError) {
       return { status: 400, body: { ok: false, error: 'invalid_payload' }, log: { ...log, detail: err.message } };

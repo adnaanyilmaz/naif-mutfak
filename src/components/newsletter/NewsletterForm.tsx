@@ -26,7 +26,7 @@ export function NewsletterForm({ source }: { source: Source }) {
       const res = await fetch('/api/subscribers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, locale, source, consent: true, referrerPath: `/${locale}${pathname === '/' ? '' : pathname}` }),
+        body: JSON.stringify({ email, locale, source, consent: true, referrerPath: /^\/(library|newsletter)\//.test(pathname) ? null : `/${locale}${pathname === '/' ? '' : pathname}` }),
       });
       setState(res.ok ? 'success' : res.status === 429 ? 'rateLimited' : res.status === 400 ? 'invalid' : 'error');
     } catch {

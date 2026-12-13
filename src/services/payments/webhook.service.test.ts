@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hmacSignHex, sha256Hex } from '@/lib/cloudflare/crypto';
 import { createFakeOrdersRepo, createFakeProductsRepo, fakeId, VARIANT_EN, VARIANT_TR, type StoredOrder } from '@/test/fakes';
 import { createLemonSqueezyProvider } from './lemonsqueezy';
@@ -56,7 +56,7 @@ function pendingOrder(over: Partial<StoredOrder> = {}): StoredOrder {
 
 function setup(initial: StoredOrder[] = []) {
   const fake = createFakeOrdersRepo(initial);
-  const deps = { orders: fake.repo, products: createFakeProductsRepo(), now: () => NOW, newId: fakeId };
+  const deps = { orders: fake.repo, products: createFakeProductsRepo(), now: () => NOW, newId: fakeId, queueReceipt: vi.fn() };
   const provider = createLemonSqueezyProvider({ webhookSecret: LS_SECRET });
   const send = async (raw: string, headers?: Headers) =>
     handleWebhook({ provider, raw, headers: headers ?? (await lsHeaders(raw)), deps });
@@ -83,8 +83,8 @@ describe('handleWebhook — Lemon Squeezy signature (crypto.subtle.verify)', () 
 });
 
 describe('handleWebhook — paid orders', () => {
-  it('marks the pending order paid, records the event and adds the buyer as a pending subscriber', async () => {
-    const { send, orders, events, subscribers } = setup([pendingOrder()]);
+  it('marks the pending order paid, records the event and schedules a receipt', async () => {
+    const { send, orders, events, deps } = setup([pendingOrder()]);
     const raw = lsPayload();
     const res = await send(raw);
 
@@ -99,18 +99,19 @@ describe('handleWebhook — paid orders', () => {
     expect(events).toEqual([
       expect.objectContaining({ provider: 'lemonsqueezy', eventId: await sha256Hex(raw), outcome: 'processed', orderId: ORDER_REF }),
     ]);
-    expect(subscribers).toEqual([expect.objectContaining({ email: 'buyer@example.com', source: 'checkout', locale: 'en' })]);
+    expect(deps.queueReceipt).toHaveBeenCalledWith(ORDER_REF);
     expect(JSON.stringify(res.log)).not.toContain('example.com'); // no PII in logs
   });
 
   it('is idempotent: a redelivered event is a 200 duplicate with no side effects', async () => {
-    const { send, events, subscribers } = setup([pendingOrder()]);
+    const { send, events, deps } = setup([pendingOrder()]);
     const raw = lsPayload();
     await send(raw);
     const again = await send(raw);
     expect(again).toMatchObject({ status: 200, body: { ok: true, duplicate: true } });
     expect(events).toHaveLength(1);
-    expect(subscribers).toHaveLength(1);
+    await send(raw + ' '); // distinct signed payload, same paid order
+    expect(deps.queueReceipt).toHaveBeenCalledTimes(1);
   });
 
   it('creates the order from provider data when order_ref is unknown or missing', async () => {
@@ -122,11 +123,12 @@ describe('handleWebhook — paid orders', () => {
   });
 
   it('records the real payment but flags variant_mismatch for review', async () => {
-    const { send, orders, events } = setup([pendingOrder({ variantId: VARIANT_TR })]);
+    const { send, orders, events, deps } = setup([pendingOrder({ variantId: VARIANT_TR })]);
     const res = await send(lsPayload({ variant: '100002' }));
     expect(res.body.outcome).toBe('failed');
     expect(orders.get(ORDER_REF)).toMatchObject({ status: 'paid', variantId: VARIANT_EN });
     expect(events[0]).toMatchObject({ outcome: 'failed', error: 'variant_mismatch' });
+    expect(deps.queueReceipt).not.toHaveBeenCalled();
   });
 
   it('logs unknown variants as failed without touching orders', async () => {
@@ -151,10 +153,17 @@ describe('handleWebhook — paid orders', () => {
 });
 
 describe('handleWebhook — refunds & state machine', () => {
+  it('keeps the successful webhook response even if scheduling fails', async () => {
+    const { send, deps } = setup([pendingOrder()]);
+    deps.queueReceipt.mockImplementation(() => { throw new Error('unavailable'); });
+    expect(await send(lsPayload())).toMatchObject({ status: 200, body: { ok: true, outcome: 'processed' } });
+  });
+
   it('refunds a paid order', async () => {
-    const { send, orders } = setup([pendingOrder({ status: 'paid', providerOrderId: '9001' })]);
+    const { send, orders, deps } = setup([pendingOrder({ status: 'paid', providerOrderId: '9001' })]);
     const res = await send(lsPayload({ event: 'order_refunded' }));
     expect(res.body.outcome).toBe('processed');
+    expect(deps.queueReceipt).not.toHaveBeenCalled();
     expect(orders.get(ORDER_REF)?.status).toBe('refunded');
   });
 
@@ -205,7 +214,7 @@ describe('handleWebhook — Paddle', () => {
 
   function run(raw: string, headers: Headers, provider = paddle(), initial = [pendingOrder({ provider: 'paddle' })]) {
     const fake = createFakeOrdersRepo(initial);
-    const deps = { orders: fake.repo, products: createFakeProductsRepo(), now: () => NOW, newId: fakeId };
+    const deps = { orders: fake.repo, products: createFakeProductsRepo(), now: () => NOW, newId: fakeId, queueReceipt: vi.fn() };
     return { fake, result: handleWebhook({ provider, raw, headers, deps }) };
   }
 

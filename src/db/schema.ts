@@ -169,6 +169,7 @@ export const orders = sqliteTable(
     lastEventAt: integer('last_event_at', { mode: 'timestamp' }),
     downloadCount: integer('download_count').notNull().default(0),
     maxDownloads: integer('max_downloads').notNull().default(10),
+    libraryRequestedAt: integer('library_requested_at', { mode: 'timestamp' }),
     paidAt: integer('paid_at', { mode: 'timestamp' }),
     refundedAt: integer('refunded_at', { mode: 'timestamp' }),
     createdAt: createdAt(),
@@ -219,6 +220,8 @@ export const subscribers = sqliteTable(
   (t) => [
     index('subscribers_status_locale_idx').on(t.status, t.locale),
     index('subscribers_source_idx').on(t.source),
+    index('subscribers_confirm_hash_idx').on(t.confirmTokenHash),
+    index('subscribers_unsubscribe_hash_idx').on(t.unsubscribeTokenHash),
   ],
 );
 

@@ -59,6 +59,6 @@ describe('robots', () => {
   it('lists the production sitemap and excludes private and reader-specific URLs', () => {
     const result = buildRobots({ ENVIRONMENT: 'production', SITE_URL: siteUrl });
     expect(result.sitemap).toEqual(siteUrl + 'sitemap.xml');
-    expect(result.rules.disallow).toEqual(expect.arrayContaining(['/api', '/admin', '/admin-giris', '/tr/checkout', '/en/ara', '/ar/favoriler']));
+    expect(result.rules.disallow).toEqual(expect.arrayContaining(['/api', '/admin', '/admin-giris', '/tr/checkout', '/en/ara', '/ar/favoriler', '/tr/newsletter', '/en/library']));
   });
 });

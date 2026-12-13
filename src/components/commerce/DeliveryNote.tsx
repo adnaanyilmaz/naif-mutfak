@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-/** Hours the emailed library link stays valid (payments.md › PDF Delivery, `lib` token TTL). */
-const LIBRARY_LINK_HOURS = 72;
+import { LIBRARY_LINK_HOURS } from '@/services/payments/delivery.service';
 
 /** "PDF is emailed after payment" note, always placed right under the buy button (DESIGN.md › E-book Sale Block). */
 export async function DeliveryNote({ className = '' }: { className?: string }) {

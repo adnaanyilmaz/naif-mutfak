@@ -115,6 +115,7 @@ erDiagram
     text last_event_name
     integer last_event_at
     integer download_count
+    integer library_requested_at
     integer max_downloads
     integer paid_at
     integer refunded_at
@@ -339,6 +340,7 @@ export const orders = sqliteTable('orders', {
   status: text('status', { enum: ['pending', 'paid', 'refunded', 'failed'] }).notNull().default('pending'),
   lastEventName: text('last_event_name'),
   lastEventAt: integer('last_event_at', { mode: 'timestamp' }),
+  libraryRequestedAt: integer('library_requested_at', { mode: 'timestamp' }),
   downloadCount: integer('download_count').notNull().default(0),
   maxDownloads: integer('max_downloads').notNull().default(10),
   paidAt: integer('paid_at', { mode: 'timestamp' }),
@@ -382,6 +384,8 @@ export const subscribers = sqliteTable('subscribers', {
 }, (t) => [
   index('subscribers_status_locale_idx').on(t.status, t.locale),
   index('subscribers_source_idx').on(t.source),
+  index('subscribers_confirm_hash_idx').on(t.confirmTokenHash),
+  index('subscribers_unsubscribe_hash_idx').on(t.unsubscribeTokenHash),
 ]);
 
 /* ───────────── Admin ───────────── */
@@ -403,8 +407,10 @@ export const adminAuditLog = sqliteTable('admin_audit_log', {
 - **Slug lookup:** `(locale, slug)` unique index → single indexed read. Alternates for `hreflang` via `post_id`.
 - **Pricing:** locale → currency map (`tr→TRY`, `en→USD`, `ar→SAR`) in `src/i18n/currency.ts`; display price from `product_variants`. The amount actually charged is whatever the MoR reports in the webhook and is stored on `orders` — that is the financial record.
 - **Lemon Squeezy note:** a store has one settlement currency; multi-currency display is handled by LS localization. Our `price_*` columns are catalog/display values and must be kept in sync with provider configuration (Paddle: one price with `unit_price_overrides`).
-- **Idempotency:** insert into `webhook_events` with `onConflictDoNothing()` first; if no row inserted → duplicate, return 200 without side effects. See payments.md.
-- **Subscribers:** upsert by email; re-subscribing an `unsubscribed` address resets to `pending` and requires double opt-in again.
+- **Idempotency.** The order mutation and unique event insert share one D1 batch. An event conflict rolls back the order. A guarded update returning no rows cannot trigger another receipt.
+- **Library.** Migration 0010 adds nullable `orders.library_requested_at`. One guarded UPDATE checks payment, remaining downloads and a five-minute cooldown, returning only the stored recipient and locale to the mail service.
+- **Subscribers.** Checkout has no newsletter consent field. Historical checkout rows stay inactive until explicit signup and confirmation. A normalized email is unique. Only the winning pending upsert sends mail, at most once per five minutes. Each explicit accepted request sets `consent_at`, the start of the seven-day validity window. Confirmation atomically checks pending status, token hash and age, clears the hash and sets `confirmed_at`. Unsubscribe clears any pending confirmation and preserves the first `unsubscribed_at`. Rejoining requires confirmation again.
+- **Token storage.** Migration 0010 indexes both SHA-256 hashes. The confirmation secret is random. The unsubscribe token is hex HMAC-SHA256 of `newsletter:unsubscribe:v1:<subscriber id>` under `DOWNLOAD_SIGNING_SECRET`. This distinct, fixed purpose cannot be confused with signed payment payloads. It is stable across resends and contains no address. Future campaigns must call `prepareUnsubscribeToken` before sending and use `newsletterLinks` for body and headers. This also replaces legacy random hashes and refreshes them after secret rotation. Older links cease to work once a different hash replaces theirs.
 
 ## Migration Workflow
 

@@ -4,6 +4,7 @@ import { subscribeInputSchema } from '@/validators/api';
 import { subscribe } from './subscribe.service';
 
 const input = { email: '  Ada@Example.COM ', locale: 'tr' as const, source: 'footer' as const, referrerPath: '/tr', utm: null };
+const mail = { secret: 's'.repeat(32), siteUrl: 'https://example.org', sendMail: async () => true, defer: vi.fn() };
 const now = () => new Date('2026-11-12T12:00:00Z');
 
 describe('subscribe', () => {
@@ -13,7 +14,7 @@ describe('subscribe', () => {
     const { repo } = createFakeSubscribersRepo();
     const lookup = vi.spyOn(repo, 'findByEmail');
     const allow = vi.fn(async () => false);
-    const result = await subscribe({ subscribers: repo, now, newId: fakeId, limiter: { allow } }, input, 'hashed-ip');
+    const result = await subscribe({ ...mail, subscribers: repo, now, newId: fakeId, limiter: { allow } }, input, 'hashed-ip');
     expect(allow).toHaveBeenCalledWith('hashed-ip');
     expect(lookup).not.toHaveBeenCalled();
     expect(result.outcome).toBe('rate_limited');
@@ -21,22 +22,22 @@ describe('subscribe', () => {
 
   it('creates a pending subscriber with a normalized email and hashed tokens', async () => {
     const fake = createFakeSubscribersRepo();
-    const res = await subscribe({ subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
+    const res = await subscribe({ ...mail, subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
     expect(res.outcome).toBe('created');
     expect(res.confirmToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(fake.rows).toEqual([expect.objectContaining({ email: 'ada@example.com', status: 'pending' })]);
   });
 
-  it('leaves pending/active addresses unchanged', async () => {
+  it('leaves active addresses unchanged', async () => {
     const fake = createFakeSubscribersRepo([{ id: 's1', email: 'ada@example.com', status: 'active' }]);
-    const res = await subscribe({ subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
+    const res = await subscribe({ ...mail, subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
     expect(res).toEqual({ outcome: 'unchanged', confirmToken: null });
     expect(fake.rows[0]?.status).toBe('active');
   });
 
   it('re-subscribes an unsubscribed address back to pending (double opt-in again)', async () => {
     const fake = createFakeSubscribersRepo([{ id: 's1', email: 'ada@example.com', status: 'unsubscribed' }]);
-    const res = await subscribe({ subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
+    const res = await subscribe({ ...mail, subscribers: fake.repo, now, newId: fakeId, limiter }, input, 'key');
     expect(res.outcome).toBe('resubscribed');
     expect(fake.resets).toEqual(['s1']);
   });

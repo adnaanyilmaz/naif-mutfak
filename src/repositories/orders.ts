@@ -1,11 +1,9 @@
 import { and, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
-import type { BatchItem } from 'drizzle-orm/batch';
-import { orders, subscribers, webhookEvents } from '@/db/schema';
+import { orders, webhookEvents } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import type { Currency, Locale } from '@/validators/content';
 import type { PaymentProviderId } from './products';
 import { isUniqueViolation } from './db-errors';
-import { toSubscriberRow, type NewSubscriber } from './subscribers';
 
 export { isUniqueViolation } from './db-errors';
 
@@ -73,7 +71,6 @@ export interface WebhookEventRow {
 export interface ApplyWebhookInput {
   event: WebhookEventRow;
   order: OrderMutation | null;
-  subscriber: NewSubscriber | null;
 }
 
 export interface OrdersRepo {
@@ -81,7 +78,7 @@ export interface OrdersRepo {
   findById(id: string): Promise<OrderRecord | null>;
   findByProviderOrderId(provider: PaymentProviderId, providerOrderId: string): Promise<OrderRecord | null>;
   /** One D1 batch (single transaction). Returns 'duplicate' when the event id was already recorded. */
-  applyWebhook(input: ApplyWebhookInput): Promise<'applied' | 'duplicate'>;
+  applyWebhook(input: ApplyWebhookInput): Promise<'applied' | 'duplicate' | 'unchanged'>;
   /** Atomic entitlement check + counter. Returns the variant id, or null when not entitled. */
   consumeDownload(orderId: string): Promise<string | null>;
 }
@@ -98,10 +95,10 @@ const recordColumns = {
 };
 
 export function createOrdersRepo(db: Db): OrdersRepo {
-  function mutationQuery(m: OrderMutation): BatchItem<'sqlite'> {
+  function mutationQuery(m: OrderMutation) {
     switch (m.kind) {
       case 'insert':
-        return db.insert(orders).values(m.values);
+        return db.insert(orders).values(m.values).returning({ id: orders.id });
       case 'markPaid':
         return db
           .update(orders)
@@ -119,12 +116,12 @@ export function createOrdersRepo(db: Db): OrdersRepo {
             lastEventAt: m.values.occurredAt,
             paidAt: m.values.occurredAt,
           })
-          .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'failed'])));
+          .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'failed']))).returning({ id: orders.id });
       case 'markRefunded':
         return db
           .update(orders)
           .set({ status: 'refunded', lastEventName: m.eventName, lastEventAt: m.occurredAt, refundedAt: m.occurredAt })
-          .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'paid'])));
+          .where(and(eq(orders.id, m.orderId), inArray(orders.status, ['pending', 'paid']))).returning({ id: orders.id });
     }
   }
 
@@ -146,17 +143,16 @@ export function createOrdersRepo(db: Db): OrdersRepo {
       return findOne(and(eq(orders.provider, provider), eq(orders.providerOrderId, providerOrderId)));
     },
 
-    async applyWebhook({ event, order, subscriber }) {
+    async applyWebhook({ event, order }) {
       // Order write first: webhook_events.order_id references orders.id.
       const eventInsert = db.insert(webhookEvents).values(event);
-      const stmts: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] = order
-        ? [mutationQuery(order), eventInsert]
-        : [eventInsert];
-      if (subscriber) {
-        stmts.push(db.insert(subscribers).values(toSubscriberRow(subscriber)).onConflictDoNothing({ target: subscribers.email }));
-      }
       try {
-        await db.batch(stmts);
+        if (order) {
+          const [changed] = await db.batch([mutationQuery(order), eventInsert]);
+          if (changed.length === 0) return 'unchanged';
+        } else {
+          await eventInsert;
+        }
         return 'applied';
       } catch (err) {
         if (isUniqueViolation(err, 'webhook_events')) return 'duplicate';
