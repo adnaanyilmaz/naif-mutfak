@@ -30,9 +30,10 @@ export async function resolvePayment(deps: Deps, admin: AdminIdentity, form: For
   assertOwner(admin);
   const input = decision.parse(Object.fromEntries(form));
   const row = await deps.reviews.find(input.id);
-  if (!row || row.reason !== input.reason) return;
+  if (!row || row.reason !== input.reason) return false;
   const variant = input.action === 'approve' ? await candidate(deps, row) : null;
-  if (input.action === 'approve' && (!variant || input.variant !== variant)) return;
+  if (input.action === 'approve' && (!variant || input.variant !== variant)) return false;
   const won = await deps.reviews.resolve(row, admin.email, variant, deps.now());
   if (won && variant) deps.queueReceipt(row.id);
+  return won;
 }

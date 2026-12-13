@@ -4,6 +4,8 @@ import { AdminCard, AdminPageHeader, StatusBadge } from '@/components/admin/Admi
 import { CopyField } from '@/components/admin/CopyField';
 import { AlertIcon, CheckIcon } from '@/components/admin/icons';
 import { ADMIN_LOCALE } from '@/i18n/config';
+import { formatPrice } from '@/services/catalog/catalog.service';
+import { currencySchema } from '@/validators/content';
 import { getPaymentSettings } from '@/services/admin/payment-settings.service';
 import { decidePayment } from './actions';
 import { paymentReviews } from '@/services/admin/payment-reviews';
@@ -12,8 +14,9 @@ import { requireAdmin } from '../_server/require-admin';
 
 const METHODS = ['card', 'paypal', 'applePay', 'googlePay'] as const;
 
-export default async function AdminPaymentsPage() {
+export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<{ decision?: string | string[] }> }) {
   const admin = await requireAdmin();
+  const rejected = admin.role === 'owner' && (await searchParams).decision === 'rejected';
   const reviews = admin.role === 'owner' ? await paymentReviews(paymentReviewDeps(), admin) : [];
   const [s, t, c, format] = await Promise.all([
     getPaymentSettings(paymentSettingsDeps()),
@@ -21,12 +24,21 @@ export default async function AdminPaymentsPage() {
     getTranslations({ locale: ADMIN_LOCALE, namespace: 'Checkout' }),
     getFormatter({ locale: ADMIN_LOCALE }),
   ]);
+  function chargedAmount(amount: number | null, currency: string | null) {
+    if (amount === null) return '—';
+    const parsed = currencySchema.safeParse(currency);
+    if (parsed.success) return formatPrice(amount, parsed.data, ADMIN_LOCALE);
+    return t('payments.minorUnits', { amount: format.number(amount), currency: currency ?? '' });
+  }
+
   const modeLabel = s.mode === 'test' ? t('payments.modeTest') : s.mode === 'sandbox' ? t('payments.modeSandbox') : t('payments.modeLive');
   const outcome = (o: string) => (o === 'processed' || o === 'ignored' || o === 'failed' ? o : 'failed');
 
   return (
     <div className="mx-auto max-w-wide space-y-6">
       <AdminPageHeader title={t('payments.title')} subtitle={t('payments.subtitle')} />
+
+      {rejected && <p role="alert" className="text-danger">{t('payments.decisionRejected')}</p>}
 
       {reviews.length > 0 && (
         <AdminCard title={t('payments.review')} hint={t('payments.reviewHint')}>
@@ -35,10 +47,10 @@ export default async function AdminPaymentsPage() {
               <input type="hidden" name="id" value={row.id} />
               <input type="hidden" name="reason" value={row.reason ?? ''} />
               <input type="hidden" name="variant" value={row.candidate ?? ''} />
-              <p className="font-bold">{row.reasons.map(reason => t(`payments.${reason}`)).join(' ? ')}</p>
-              <p><bdi>{t(`analytics.providers.${row.provider}`)} ? {row.reference} ? {row.id}</bdi></p>
-              <p>{t('payments.editionId')} <bdi>{row.edition} ? {row.candidate}</bdi></p>
-              <p>{t('payments.minor')} <bdi>{row.currency} {row.amount === null ? '?' : format.number(row.amount)}</bdi></p>
+              <p className="font-bold">{row.reasons.map(reason => t(`payments.${reason}`)).join(' · ')}</p>
+              <p><bdi>{t(`analytics.providers.${row.provider}`)} · {row.reference} · {row.id}</bdi></p>
+              <p>{t('payments.editionId')} <bdi>{row.edition} → {row.candidate}</bdi></p>
+              <p>{t('payments.amount')} <bdi>{chargedAmount(row.amount, row.currency)}</bdi></p>
               <div className="flex flex-wrap gap-4">
                 {row.candidate && <button className="underline" name="action" value="approve">{t('payments.approve')}</button>}
                 <button className="underline" name="action" value="refund">{t('payments.markRefunded')}</button>
