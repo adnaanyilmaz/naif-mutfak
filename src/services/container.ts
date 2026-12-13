@@ -7,7 +7,7 @@ import { verifyTurnstile } from '@/lib/cloudflare/turnstile';
 import { createCommentsRepo } from '@/repositories/comments';
 import { randomToken } from '@/lib/cloudflare/crypto';
 import { sendEmail } from '@/lib/cloudflare/email';
-import { clientKey, getCheckoutLimiter, getCommentLimiter, getDownloadLimiter, getLoginLimiter } from '@/lib/cloudflare/rate-limit';
+import { clientKey, getCheckoutLimiter, getCommentLimiter, getDownloadLimiter, getLoginLimiter, getSubscribeLimiter } from '@/lib/cloudflare/rate-limit';
 import { createAdminAccountsRepo } from '@/repositories/admin-accounts';
 import type { AccountDeps } from './admin/account.service';
 import { getPrivateEbookStore, getPublicMediaObject, getUploadStores } from '@/lib/cloudflare/r2';
@@ -21,6 +21,7 @@ import { createOrdersRepo } from '@/repositories/orders';
 import { createPostsRepo } from '@/repositories/posts';
 import { createProductsRepo } from '@/repositories/products';
 import { createSiteSettingsRepo } from '@/repositories/site-settings';
+import { createSitemapRepo } from '@/repositories/sitemap';
 import { createSubscribersRepo } from '@/repositories/subscribers';
 import type { AdminAuthDeps } from './admin/auth.service';
 import type { OverviewDeps } from './admin/overview.service';
@@ -88,6 +89,14 @@ export function recipePageDeps(): RecipePageDeps {
   return { settings: createSiteSettingsRepo(getDb()) };
 }
 
+export function sitemapDeps() {
+  return { siteUrl: getEnv().SITE_URL, repo: createSitemapRepo(getDb()), ebooksEnabled };
+}
+
+export function robotsDeps() {
+  return getEnv();
+}
+
 export function contentDeps(): ContentDeps {
   const db = getDb();
   const env = getEnv();
@@ -105,7 +114,7 @@ export function socialDeps(): SocialDeps {
 }
 
 export function subscribeDeps(): SubscribeDeps {
-  return { subscribers: createSubscribersRepo(getDb()), now, newId };
+  return { subscribers: createSubscribersRepo(getDb()), limiter: getSubscribeLimiter(), now, newId };
 }
 
 /** Local development without Lemon Squeezy API keys: checkout opens /{locale}/checkout/test instead of the overlay. */

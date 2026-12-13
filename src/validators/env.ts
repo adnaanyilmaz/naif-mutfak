@@ -63,7 +63,7 @@ function optional<T extends z.ZodType>(schema: T) {
   return z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 }
 
-/** Presigned R2 uploads (admin.md §3). Without S3 credentials, development falls back to a local PUT route. */
+/** Presigned R2 uploads (admin.md §3). Without S3 credentials, development and preview use the Worker PUT route. */
 export const uploadEnvSchema = z
   .object({
     ENVIRONMENT: z.enum(['development', 'preview', 'production']),
@@ -77,8 +77,8 @@ export const uploadEnvSchema = z
   })
   .superRefine((v, ctx) => {
     const configured = Boolean(v.R2_ACCOUNT_ID && v.R2_ACCESS_KEY_ID && v.R2_SECRET_ACCESS_KEY);
-    if (v.ENVIRONMENT !== 'development' && !configured) {
-      ctx.addIssue({ code: 'custom', path: ['R2_ACCESS_KEY_ID'], message: 'R2 S3 credentials are required outside development' });
+    if (v.ENVIRONMENT === 'production' && !configured) {
+      ctx.addIssue({ code: 'custom', path: ['R2_ACCESS_KEY_ID'], message: 'R2 S3 credentials are required in production' });
     }
   });
 

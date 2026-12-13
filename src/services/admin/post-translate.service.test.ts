@@ -27,7 +27,6 @@ function record(translations: AdminTranslation[], aiMeta: AdminPostRecord['aiMet
     difficulty: null,
     featuredProductId: null,
     youtubeVideoId: null,
-    videoMode: 'button',
     relatedPostIds: [],
     dietTags: [],
     allergens: [],

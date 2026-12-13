@@ -33,5 +33,5 @@ export default function middleware(req: NextRequest) {
 
 export const config = {
   // Public pages: skip API, admin, Next internals, and files with an extension. Admin: fast gate above.
-  matcher: ['/((?!api|admin|_next|_vercel|media|.*\..*).*)', '/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/admin/:path*', '/api/admin/:path*'],
 };

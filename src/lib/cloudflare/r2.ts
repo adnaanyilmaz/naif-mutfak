@@ -10,7 +10,7 @@ export interface PrivateFileStore {
   get(key: string): Promise<StoredObject | null>;
 }
 
-/** Private e-book bucket. Never listed, never public. */
+/** Private e-book bucket. Only scheduled cleanup lists objects. Never public. */
 export function getPrivateEbookStore(): PrivateFileStore {
   const bucket = getBindings().EBOOKS_PRIVATE;
   return {
@@ -83,4 +83,23 @@ export function getUploadStores(): Record<UploadBucket, UploadObjectStore> {
 export async function getPublicMediaObject(key: string): Promise<{ body: ReadableStream; contentType: string | null; size: number } | null> {
   const obj = await getBindings().MEDIA_PUBLIC.get(key);
   return obj ? { body: obj.body, contentType: obj.httpMetadata?.contentType ?? null, size: obj.size } : null;
+}
+
+export interface CleanupBucket {
+  list(cursor: string | undefined): Promise<{ objects: { key: string; uploaded: Date }[]; cursor: string | undefined }>;
+  delete(keys: string[]): Promise<void>;
+}
+
+function cleanupBucket(bucket: R2Bucket): CleanupBucket {
+  return {
+    async list(cursor) {
+      const page = await bucket.list(cursor ? { cursor } : {});
+      return { objects: page.objects, cursor: page.truncated ? page.cursor : undefined };
+    },
+    delete: (keys) => bucket.delete(keys),
+  };
+}
+
+export function getCleanupBuckets(env: CloudflareEnv): Record<UploadBucket, CleanupBucket> {
+  return { media: cleanupBucket(env.MEDIA_PUBLIC), ebooks: cleanupBucket(env.EBOOKS_PRIVATE) };
 }

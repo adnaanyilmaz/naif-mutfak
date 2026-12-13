@@ -169,7 +169,11 @@ export function createAdminAccountsRepo(db: Db): AdminAccountsRepo {
   };
 }
 
-/** Expired sessions and codes: cleaned opportunistically on sign-in. */
-export async function purgeExpired(db: Db, now: Date): Promise<void> {
-  await db.batch([db.delete(adminSessions).where(lt(adminSessions.expiresAt, now)), db.delete(adminCodes).where(lt(adminCodes.expiresAt, now))]);
+/** Expired sessions and codes: removed by the daily scheduled handler. */
+export async function purgeExpired(db: Db, now: Date): Promise<number> {
+  const [sessions, codes] = await db.batch([
+    db.delete(adminSessions).where(lt(adminSessions.expiresAt, now)),
+    db.delete(adminCodes).where(lt(adminCodes.expiresAt, now)),
+  ]);
+  return sessions.meta.changes + codes.meta.changes;
 }

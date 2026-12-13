@@ -44,7 +44,6 @@ describe('contentHash', () => {
       difficulty: null,
       featuredProductId: null,
       youtubeVideoId: null,
-      videoMode: 'button',
       relatedPostIds: [],
       dietTags: [],
       allergens: [],

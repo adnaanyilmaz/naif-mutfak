@@ -95,7 +95,7 @@ function dedupe(issues: AdminIssue[]): AdminIssue[] {
 
 /** Minimal audit diff: names of changed shared fields and touched locales (never bodies). */
 const SHARED_KEYS = [
-  'status', 'category', 'isRecipe', 'prepMinutes', 'cookMinutes', 'restMinutes', 'baseServings', 'difficulty', 'featuredProductId', 'youtubeVideoId', 'videoMode', 'relatedPostIds', 'dietTags', 'allergens', 'nutrition',
+  'status', 'category', 'isRecipe', 'prepMinutes', 'cookMinutes', 'restMinutes', 'baseServings', 'difficulty', 'featuredProductId', 'youtubeVideoId', 'relatedPostIds', 'dietTags', 'allergens', 'nutrition',
 ] as const satisfies readonly (keyof SavePostInput['post'])[];
 
 const TRANSLATION_KEYS = [

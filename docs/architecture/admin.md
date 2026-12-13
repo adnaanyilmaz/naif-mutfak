@@ -128,6 +128,7 @@ sequenceDiagram
 |---|---|---|---|---|
 | `post_hero`, `step_image` | `MEDIA_PUBLIC` | `posts/{postId}/{uuid}.{ext}` | jpeg, png, webp, avif | 15 MB |
 | `product_cover` | `MEDIA_PUBLIC` | `products/{productId}/{uuid}.{ext}` | jpeg, png, webp | 10 MB |
+| `author_photo` | `MEDIA_PUBLIC` | `site/author/{uuid}.{ext}` | jpeg, png, webp | 5 MB |
 | `ebook_pdf` | `EBOOKS_PRIVATE` | `ebooks/{productId}/{variantId}/{uuid}.pdf` | application/pdf (`%PDF-` magic) | 200 MB |
 
 ```ts
@@ -145,7 +146,9 @@ export async function presignPut(env: R2PresignEnv, bucket: string, key: string,
 
 Rules:
 - Keys are always server-generated (UUID); client filenames are used only for `Content-Disposition` metadata, never in keys.
-- R2 presigned PUT cannot enforce a size cap, so `finalize` enforces it and deletes oversized/mismatched objects. Orphans (intent without finalize) are removed by a daily Cron listing objects newer than 24h that no row references.
+- R2 presigned PUT cannot enforce a size cap, so `finalize` enforces it and deletes oversized/mismatched objects.
+- Production requires all S3 credentials. Without them, development and preview use the admin-protected Worker PUT route `/api/admin/uploads/dev`.
+- At 03:17 UTC the daily Worker job pages through both buckets. Only server-generated keys older than 24 hours and absent from the full D1 reference inventory are eligible for deletion (see database.md). The same job purges expired admin sessions and codes. Each task can fail independently. Logs contain counts only. Preview inherits the trigger and currently shares the same D1 database and R2 buckets. Deploying both Workers schedules two runs against the same data.
 - R2 API token: **Object Read & Write scoped to `MEDIA_PUBLIC` and `EBOOKS_PRIVATE` only**. Secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, var `R2_ACCOUNT_ID`.
 - Bucket CORS: `AllowedOrigins: [https://naifmutfak.com, http://localhost:3000]`, `AllowedMethods: [PUT]`, `AllowedHeaders: [content-type]`, `MaxAgeSeconds: 3600`. Public reads on `MEDIA_PUBLIC` go through its custom domain, not CORS.
 - Replacing a PDF on an active variant keeps old purchasers working: the new key is written atomically, the old object deleted afterwards.

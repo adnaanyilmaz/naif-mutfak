@@ -39,8 +39,7 @@ erDiagram
     integer base_servings
     text difficulty "easy|medium|advanced"
     text featured_product_id FK
-    text youtube_video_id "nullable; recipe popup video"
-    text video_mode "button|auto"
+    text youtube_video_id "nullable; click-to-play video"
     integer published_at "timestamp"
     integer created_at
     integer updated_at
@@ -164,7 +163,13 @@ erDiagram
   }
 ```
 
-`site_settings` holds small admin-edited, site-wide documents (one row per key). `social` = `{ instagram, youtube, tiktok }` canonical https profile URLs or null; read by the locale layout (footer) and home page (`Organization.sameAs`).
+`site_settings` holds small admin-edited, site-wide documents (one row per key). `social` = `{ instagram, youtube, tiktok }` canonical https profile URLs or null; read by the locale layout (footer) and home page (`Organization.sameAs`). The `author` document includes `photoKey`. The `store` document controls storefront and sitemap visibility through `ebooksEnabled`.
+
+### Daily maintenance
+
+The scheduled Worker deletes pending orders older than 48 hours only when `provider_order_id IS NULL` and no `webhook_events.order_id` matches. It also removes expired `admin_sessions` and `admin_codes`.
+
+Before deleting any R2 object, the job scans all statuses and locales for hero keys, instruction step images, post Markdown, cover keys, product description Markdown, variant PDFs, settings JSON, audit diffs, translation reports, comments and subscriber referrer paths. Audit-only keys are retained. A failed read or JSON decode cancels cleanup for both buckets. Extend the inventory in `src/repositories/maintenance.ts` whenever another field can reference uploads.
 
 ## JSON Column Contracts (`src/validators/content.ts`)
 
@@ -242,7 +247,6 @@ export const posts = sqliteTable('posts', {
   difficulty: text('difficulty', { enum: ['easy', 'medium', 'advanced'] }),
   featuredProductId: text('featured_product_id').references(() => products.id, { onDelete: 'set null' }),
   youtubeVideoId: text('youtube_video_id'),
-  videoMode: text('video_mode', { enum: VIDEO_MODES }).notNull().default('button'),
   publishedAt: integer('published_at', { mode: 'timestamp' }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

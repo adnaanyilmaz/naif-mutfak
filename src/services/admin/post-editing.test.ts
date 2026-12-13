@@ -80,7 +80,6 @@ const record: AdminPostRecord = {
   difficulty: 'medium',
   featuredProductId: null,
   youtubeVideoId: null,
-  videoMode: 'button',
   relatedPostIds: [],
   dietTags: [],
   allergens: [],
@@ -133,10 +132,10 @@ describe('post form model', () => {
   });
 
   it('round-trips the recipe video and rejects an unrecognised link with a path', () => {
-    const form = toPostForm({ ...record, youtubeVideoId: 'dQw4w9WgXcQ', videoMode: 'auto' });
+    const form = toPostForm({ ...record, youtubeVideoId: 'dQw4w9WgXcQ' });
     expect(form.shared.youtubeUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     form.shared.youtubeUrl = 'https://youtu.be/dQw4w9WgXcQ?si=x';
-    expect(savePostInputSchema.parse(toSaveInput(form, record.id, 1)).post).toMatchObject({ youtubeVideoId: 'dQw4w9WgXcQ', videoMode: 'auto' });
+    expect(savePostInputSchema.parse(toSaveInput(form, record.id, 1)).post).toMatchObject({ youtubeVideoId: 'dQw4w9WgXcQ' });
 
     form.shared.youtubeUrl = '  ';
     expect(savePostInputSchema.parse(toSaveInput(form, record.id, 1)).post.youtubeVideoId).toBeNull();
@@ -146,12 +145,11 @@ describe('post form model', () => {
     expect(result.error?.issues[0]?.path.join('.')).toBe('post.youtubeVideoId');
   });
 
-  it('restores drafts saved before the video fields existed', () => {
+  it('restores drafts saved before the video field existed', () => {
     const shared: Record<string, unknown> = { ...toPostForm(record).shared };
     delete shared.youtubeUrl;
-    delete shared.videoMode;
     const parsed = postFormSchema.parse({ ...toPostForm(record), shared });
-    expect(parsed.shared).toMatchObject({ youtubeUrl: '', videoMode: 'button' });
+    expect(parsed.shared).toMatchObject({ youtubeUrl: '' });
   });
 
   it('copies structure from TR with blank names but shared ids and quantities', () => {

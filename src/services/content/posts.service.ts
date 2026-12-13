@@ -225,7 +225,6 @@ export function toRecipe(p: PostDetail, mediaBaseUrl: string): RecipeView | null
     ingredients: p.ingredients,
     instructions: p.instructions,
     stepImageUrls: stepImageUrls(p.instructions, mediaBaseUrl),
-    // Video recipes never autoplay (DESIGN.md › Motion); the stored `videoMode` is no longer used on the site.
     video: videoId ? { youtubeId: videoId } : null,
     yieldUnit: p.yieldUnit,
     equipment: p.equipment ?? [],

@@ -6,7 +6,7 @@ import { sharedFromForm } from './post-form';
 const empty = { calories: '', fat: '', saturatedFat: '', carbs: '', sugar: '', fiber: '', protein: '', salt: '' };
 const shared: SharedForm = {
   status: 'draft', category: 'ekmekler', isRecipe: true, prepMinutes: '', cookMinutes: '', restMinutes: '', baseServings: '',
-  difficulty: '', featuredProductId: '', youtubeUrl: '', videoMode: 'button', relatedPostIds: [],
+  difficulty: '', featuredProductId: '', youtubeUrl: '', relatedPostIds: [],
   dietTags: ['vegan', 'vegan'], allergens: ['gluten'],
   nutrition: { ...empty, calories: '250', carbs: '30,5' },
 };

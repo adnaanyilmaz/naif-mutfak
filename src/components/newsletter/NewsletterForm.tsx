@@ -5,7 +5,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { usePathname } from '@/i18n/navigation';
 
 type Source = 'footer' | 'recipe_card' | 'ebook_callout' | 'popup';
-type State = 'idle' | 'submitting' | 'success' | 'error' | 'invalid';
+type State = 'idle' | 'submitting' | 'success' | 'error' | 'invalid' | 'rateLimited';
 
 export function NewsletterForm({ source }: { source: Source }) {
   const t = useTranslations('Newsletter');
@@ -28,7 +28,7 @@ export function NewsletterForm({ source }: { source: Source }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, locale, source, consent: true, referrerPath: `/${locale}${pathname === '/' ? '' : pathname}` }),
       });
-      setState(res.ok ? 'success' : res.status === 400 ? 'invalid' : 'error');
+      setState(res.ok ? 'success' : res.status === 429 ? 'rateLimited' : res.status === 400 ? 'invalid' : 'error');
     } catch {
       setState('error');
     }
@@ -42,7 +42,7 @@ export function NewsletterForm({ source }: { source: Source }) {
     );
   }
 
-  const message = state === 'error' ? t('error') : state === 'invalid' ? t('invalid') : '';
+  const message = state === 'error' || state === 'invalid' || state === 'rateLimited' ? t(state) : '';
   return (
     <form onSubmit={onSubmit} noValidate className="w-full max-w-md" data-source={source}>
       <label htmlFor={`${id}-email`} className="sr-only">

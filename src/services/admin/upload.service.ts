@@ -7,7 +7,7 @@ import type { AuditRepo } from '@/repositories/audit';
 import { mediaUrl } from '@/services/media/image-url';
 import { AUTHOR_ENTITY_ID, type UploadFinalizeInput, type UploadIntentInput, type UploadKind } from '@/validators/admin/upload';
 import type { AdminIdentity } from './auth.service';
-import { allowedType, EXTENSIONS, isKeyForKind, keyPrefix, sniffType, UPLOAD_POLICY } from './upload-policy';
+import { allowedType, EXTENSIONS, isGeneratedKey, isKeyForKind, keyPrefix, sniffType, UPLOAD_POLICY } from './upload-policy';
 
 export interface UploadDeps {
   stores: Record<UploadBucket, UploadObjectStore>;
@@ -129,13 +129,7 @@ export async function finalizeUpload(
   };
 }
 
-/** Local development PUT target: only server-shaped keys for the given bucket are accepted. */
-export function isDevUploadKey(bucket: UploadBucket, key: string): boolean {
-  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-  const media = new RegExp(`^(?:(?:posts|products)/${uuid}|site/author)/${uuid}\\.(jpg|png|webp|avif)$`);
-  const ebooks = new RegExp(`^ebooks/${uuid}/${uuid}/${uuid}\\.pdf$`);
-  return bucket === 'media' ? media.test(key) : ebooks.test(key);
-}
+export { isGeneratedKey as isDevUploadKey } from './upload-policy';
 
 /** Local PUT fallback: writes the body to the binding; finalize then verifies it like any R2 upload. */
 export async function storeDevUpload(
@@ -145,7 +139,7 @@ export async function storeDevUpload(
   body: ArrayBuffer,
   contentType: string,
 ): Promise<boolean> {
-  if (!isDevUploadKey(bucket, key)) return false;
+  if (!isGeneratedKey(bucket, key)) return false;
   await stores[bucket].put(key, body, contentType);
   return true;
 }

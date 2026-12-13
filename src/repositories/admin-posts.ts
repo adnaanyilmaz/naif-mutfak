@@ -4,7 +4,7 @@ import { posts, postTranslations } from '@/db/schema';
 import type { Db } from '@/lib/cloudflare/db';
 import { translationReportSchema, type TranslationReport } from '@/validators/admin/translation';
 import type { Allergen, DietTag, Nutrition } from '@/services/recipe/diet';
-import type { Ingredients, Instructions, Locale, VideoMode } from '@/validators/content';
+import type { Ingredients, Instructions, Locale } from '@/validators/content';
 import { auditInsert, type AuditEntry } from './audit';
 import { isGuardViolation, isUniqueViolation } from './db-errors';
 import { guardUpdatedAt } from './guards';
@@ -32,7 +32,6 @@ export interface AdminPostShared {
   difficulty: Difficulty | null;
   featuredProductId: string | null;
   youtubeVideoId: string | null;
-  videoMode: VideoMode;
   relatedPostIds: string[];
   dietTags: DietTag[];
   allergens: Allergen[];
@@ -124,7 +123,6 @@ const sharedColumns = {
   difficulty: posts.difficulty,
   featuredProductId: posts.featuredProductId,
   youtubeVideoId: posts.youtubeVideoId,
-  videoMode: posts.videoMode,
   relatedPostIds: posts.relatedPostIdsJson,
   dietTags: posts.dietTagsJson,
   allergens: posts.allergensJson,

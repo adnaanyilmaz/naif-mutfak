@@ -29,6 +29,11 @@
     "videoTitle": "Video tarifler",
     "introSkip": "Geç"
   },
+  "PageError": {
+    "title": "Sayfa yüklenemedi",
+    "body": "Lütfen tekrar deneyin veya ana sayfaya dönün.",
+    "retry": "Tekrar dene"
+  },
   "NotFound": {
     "title": "Sayfa bulunamadı",
     "body": "Aradığınız sayfa taşınmış ya da hiç var olmamış olabilir.",
@@ -219,6 +224,7 @@
     "playVideo": "{title} videosunu oynat"
   },
   "Newsletter": {
+    "rateLimited": "Çok fazla deneme yaptınız. Lütfen bir dakika sonra tekrar deneyin.",
     "title": "Yeni tarifler e-postanızda",
     "dek": "Ayda iki kez: mevsimin tarifleri, mutfak notları ve e-kitap duyuruları.",
     "emailLabel": "E-posta adresi",
@@ -651,9 +657,6 @@
       "savedToast": "Değişiklikler kaydedildi",
       "video": "YouTube videosu (isteğe bağlı)",
       "videoInvalid": "Geçerli bir YouTube bağlantısı değil.",
-      "videoMode": "Video açılışı",
-      "videoMode_button": "Butona tıklayınca (sesli)",
-      "videoMode_auto": "Sayfa açılınca (sessiz başlar)",
       "videoHint": "Bağlantı eklenirse tarif sayfasında bir video tarif bloğu görünür. Video yalnızca ziyaretçi oynat düğmesine basınca başlar. Tüm diller için ortaktır; boş bırakılırsa video gösterilmez."
     },
     "issues": {

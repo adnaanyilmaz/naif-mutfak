@@ -155,7 +155,6 @@ export function toPostForm(post: AdminPostRecord): PostForm {
       difficulty: post.difficulty ?? '',
       featuredProductId: post.featuredProductId ?? '',
       youtubeUrl: post.youtubeVideoId ? youTubeWatchUrl(post.youtubeVideoId) : '',
-      videoMode: post.videoMode,
       relatedPostIds: post.relatedPostIds,
       dietTags: post.dietTags,
       allergens: post.allergens,
@@ -178,7 +177,6 @@ export function sharedFromForm(s: SharedForm): PostSharedInput {
     featuredProductId: s.featuredProductId === '' ? null : s.featuredProductId,
     // An unrecognised link is passed through so Zod rejects it with a path instead of silently dropping it.
     youtubeVideoId: s.youtubeUrl.trim() === '' ? null : (parseYouTubeId(s.youtubeUrl) ?? s.youtubeUrl.trim()),
-    videoMode: s.videoMode,
     relatedPostIds: [...new Set(s.relatedPostIds.filter(Boolean))],
     dietTags: [...new Set(s.dietTags)],
     allergens: [...new Set(s.allergens)],

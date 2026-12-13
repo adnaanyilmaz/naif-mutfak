@@ -139,15 +139,18 @@ Bağımlılık yönü tek yönlüdür: `app` → `services` → `repositories` �
    - Yüklemeler: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (yalnızca iki kovaya yetkili token)
 4. Site sahibini canlı veritabanında oluşturun: `npm run admin:password -- --email siz@ornek.com --remote`. Şifre yenileme ve giriş kodları için alan adını Cloudflare Email Sending'e ekleyin ve `wrangler.jsonc` içindeki `EMAIL_FROM` adresini güncelleyin (ücretsiz planda yalnızca doğrulanmış adreslere gönderilir).
 5. R2 kovalarına CORS kuralını ekleyin (`PUT`, site kaynağı; ayrıntılar `docs/architecture/admin.md` §3).
-6. Yayınlayın:
+6. Canlı ortamda `ENVIRONMENT=production` olarak ayarlayın. `SITE_URL` ve `MEDIA_PUBLIC_URL` için canlı adresleri kullanın. Diğer ortamlarda `/robots.txt` tüm taramaları engeller.
+7. Yayınlayın:
    ```bash
    npm run deploy
    ```
 
+## İşletim
+
+- Ödeme sonucu `/{locale}/checkout/success` sayfasında gösterilir. Ödeme ve bülten kaydı için IP özetine, indirme için sipariş kimliğine göre hız sınırı uygulanır. Bülten kaydı dakikada 5 istekle sınırlıdır.
+- `worker.ts` her gün 03:17 UTC’de sahipsiz yüklemeleri, süresi dolmuş yönetici oturumları ile kodlarını ve 48 saati aşmış, sağlayıcı kimliği ve webhook kaydı olmayan bekleyen siparişleri temizler. Yüklemeler için bekleme süresi 24 saattir.
+- `/sitemap.xml` yayındaki çevirileri ve içerik bulunan kategorileri listeler. E-kitaplar yalnızca mağaza açıkken eklenir.
 
 ## Bilinen eksikler
 
 - Bülten onay e-postası ve satın alma makbuzu e-postası gönderilmiyor.
-- Ödeme ve indirme uç noktalarında hız sınırlama yok.
-- `/checkout/success` sayfası yok.
-- Tamamlanmamış yüklemeleri temizleyen günlük Cron görevi yok.

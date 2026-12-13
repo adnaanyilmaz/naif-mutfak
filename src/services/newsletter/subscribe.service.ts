@@ -1,8 +1,10 @@
 import { randomToken, sha256Hex } from '@/lib/cloudflare/crypto';
+import type { Limiter } from '@/lib/cloudflare/rate-limit';
 import type { SubscriberSource, SubscribersRepo } from '@/repositories/subscribers';
 import type { Locale, Utm } from '@/validators/content';
 
 export interface SubscribeDeps {
+  limiter: Limiter;
   subscribers: SubscribersRepo;
   now: () => Date;
   newId: () => string;
@@ -23,13 +25,14 @@ export interface SubscribeInput {
  */
 export type SubscribeResult =
   | { outcome: 'created' | 'resubscribed'; confirmToken: string }
-  | { outcome: 'unchanged'; confirmToken: null };
+  | { outcome: 'unchanged' | 'rate_limited'; confirmToken: null };
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function subscribe(deps: SubscribeDeps, input: SubscribeInput): Promise<SubscribeResult> {
+export async function subscribe(deps: SubscribeDeps, input: SubscribeInput, clientKey: string): Promise<SubscribeResult> {
+  if (!(await deps.limiter.allow(clientKey))) return { outcome: 'rate_limited', confirmToken: null };
   const email = normalizeEmail(input.email);
   const existing = await deps.subscribers.findByEmail(email);
   if (existing && existing.status !== 'unsubscribed') return { outcome: 'unchanged', confirmToken: null };

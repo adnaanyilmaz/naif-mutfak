@@ -1,4 +1,4 @@
-import { subscribeDeps } from '@/services/container';
+import { requestClientKey, subscribeDeps } from '@/services/container';
 import { subscribe } from '@/services/newsletter/subscribe.service';
 import { subscribeInputSchema } from '@/validators/api';
 
@@ -11,6 +11,9 @@ export async function POST(req: Request): Promise<Response> {
   }
   const { consent: _consent, ...input } = parsed.data;
   // Confirmation email (double opt-in) is sent in a later sprint; the response never reveals whether the address existed.
-  await subscribe(subscribeDeps(), input);
+  const result = await subscribe(subscribeDeps(), input, await requestClientKey(req.headers));
+  if (result.outcome === 'rate_limited') {
+    return Response.json({ ok: false, error: result.outcome }, { status: 429, headers: { 'Retry-After': '60' } });
+  }
   return Response.json({ ok: true }, { status: 202, headers: { 'Cache-Control': 'no-store' } });
 }

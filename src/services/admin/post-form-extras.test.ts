@@ -12,7 +12,7 @@ describe('recipe extras in the editor form', () => {
   it('removes empty and repeated related picks', () => {
     const shared: SharedForm = {
       status: 'draft', category: 'ekmekler', isRecipe: true, prepMinutes: '', cookMinutes: '', restMinutes: '', baseServings: '',
-      difficulty: '', featuredProductId: '', youtubeUrl: '', videoMode: 'button', dietTags: [], allergens: [],
+      difficulty: '', featuredProductId: '', youtubeUrl: '', dietTags: [], allergens: [],
       nutrition: { calories: '', fat: '', saturatedFat: '', carbs: '', sugar: '', fiber: '', protein: '', salt: '' },
       relatedPostIds: ['a', '', 'a', 'b'],
     };

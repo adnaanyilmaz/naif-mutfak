@@ -108,14 +108,13 @@ describe('toRecipe', () => {
     baseServings: 4,
     featuredProductId: null,
     youtubeVideoId: null,
-    videoMode: 'button',
     updatedAt: new Date('2026-01-02T00:00:00Z'),
   };
 
-  it('exposes the video only when a valid id is set, ignoring the stored autoplay mode', () => {
+  it('exposes the video only when a valid id is set', () => {
     expect(toRecipe(detail, 'https://media.example')?.video).toBeNull();
     expect(toRecipe({ ...detail, youtubeVideoId: 'not-an-id' }, 'https://media.example')?.video).toBeNull();
-    expect(toRecipe({ ...detail, youtubeVideoId: 'dQw4w9WgXcQ', videoMode: 'auto' }, 'https://media.example')?.video).toEqual({
+    expect(toRecipe({ ...detail, youtubeVideoId: 'dQw4w9WgXcQ' }, 'https://media.example')?.video).toEqual({
       youtubeId: 'dQw4w9WgXcQ',
     });
   });

@@ -52,8 +52,36 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 /** Server-generated keys only: `{prefix}{uuid}.{ext}` with an extension allowed for the kind. */
 export function isKeyForKind(kind: UploadKind, key: string, prefix: string): boolean {
   if (!key.startsWith(prefix)) return false;
-  const exts = UPLOAD_POLICY[kind].types.map((t) => EXTENSIONS[t]).join('|');
+  const exts = extensions(kind);
   return new RegExp(`^${UUID}\\.(?:${exts})$`).test(key.slice(prefix.length));
+}
+
+// Keep deletion and the Worker PUT fallback restricted to complete, server-shaped keys.
+function extensions(kind: UploadKind): string {
+  return UPLOAD_POLICY[kind].types.map((type) => EXTENSIONS[type]).join('|');
+}
+
+const uploadPaths = {
+  media: `(?:posts/${UUID}/${UUID}\\.(?:${extensions('post_hero')})|products/${UUID}/${UUID}\\.(?:${extensions('product_cover')})|site/author/${UUID}\\.(?:${extensions('author_photo')}))`,
+  ebooks: `ebooks/${UUID}/${UUID}/${UUID}\\.pdf`,
+};
+
+const generated = {
+  media: new RegExp(`^${uploadPaths.media}$`),
+  ebooks: new RegExp(`^${uploadPaths.ebooks}$`),
+};
+const embedded = new RegExp(`${uploadPaths.media}|${uploadPaths.ebooks}`, 'g');
+
+export function isGeneratedKey(bucket: KindPolicy['bucket'], key: string): boolean {
+  return generated[bucket].test(key);
+}
+
+// Match absolute URLs, transformed image paths, Markdown and nested JSON too.
+// Over-retention is safer than losing a reference from a draft or an old media domain.
+export function* referencedKeys(source: string): Generator<string> {
+  const decoded = source.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\([./-])/g, '$1');
+  for (const match of decoded.matchAll(embedded)) yield match[0];
 }
 
 const startsWith = (b: Uint8Array, sig: readonly number[], offset = 0) => sig.every((v, i) => b[offset + i] === v);

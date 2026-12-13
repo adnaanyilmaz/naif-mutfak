@@ -4,7 +4,7 @@ import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqli
 import type { Allergen, DietTag, Nutrition } from '../services/recipe/diet';
 import type { TranslationReport } from '../validators/admin/translation';
 import { COMMENT_STATUSES } from '../validators/comments';
-import { CURRENCIES, LOCALES, VIDEO_MODES, type Ingredients, type Instructions, type Utm } from '../validators/content';
+import { CURRENCIES, LOCALES, type Ingredients, type Instructions, type Utm } from '../validators/content';
 
 const PROVIDERS = ['lemonsqueezy', 'paddle'] as const;
 
@@ -32,10 +32,8 @@ export const posts = sqliteTable(
     baseServings: integer('base_servings'),
     difficulty: text('difficulty', { enum: ['easy', 'medium', 'advanced'] }),
     featuredProductId: text('featured_product_id').references(() => products.id, { onDelete: 'set null' }),
-    /** Optional recipe video, shown in a popup; null = no video. */
+    /** Optional recipe video, played on click; null = no video. */
     youtubeVideoId: text('youtube_video_id'),
-    /** `button`: opens on click (with sound). `auto`: opens on page load (muted, per browser autoplay rules). */
-    videoMode: text('video_mode', { enum: VIDEO_MODES }).notNull().default('button'),
     publishedAt: integer('published_at', { mode: 'timestamp' }),
     /** Hand-picked related posts; empty = chosen automatically. */
     relatedPostIdsJson: text('related_post_ids_json', { mode: 'json' }).$type<string[]>(),

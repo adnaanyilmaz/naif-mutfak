@@ -36,7 +36,6 @@ sequenceDiagram
   participant D as D1
   participant M as MoR (LS / Paddle)
   participant R as R2 EBOOKS_PRIVATE
-  participant E as Email
 
   U->>W: POST /api/checkout {variantId, locale}
   W->>W: Zod validate, rate limit, load active variant
@@ -52,7 +51,7 @@ sequenceDiagram
   end
   U->>M: Pays (card / wallet / local methods; MoR handles tax)
   M-->>U: Overlay success event → client routes to /{locale}/checkout/success
-  M->>W: POST /api/webhooks/{provider} (raw body + signature header)
+  M->>W: POST /api/webhooks/payment (raw body + signature header)
   W->>W: crypto.subtle.verify(HMAC-SHA256) on raw bytes → 401 if invalid
   W->>W: JSON.parse → Zod → normalized OrderEvent
   W->>D: db.batch([INSERT webhook_events, UPSERT orders → paid])  (atomic)
@@ -61,17 +60,16 @@ sequenceDiagram
     W-->>M: 200 {duplicate:true}
   else New event
     W-->>M: 200
-    W-)E: ctx.waitUntil(send receipt with 72h library link)
   end
-  loop until paid (max ~30s, backoff)
+  loop until paid (max ~45s, backoff)
     U->>W: GET /api/orders/status (cookie nm_ord)
     W->>D: SELECT status FROM orders WHERE id = order_ref
     W-->>U: {status}
   end
-  U->>W: POST /api/downloads/token (cookie nm_ord)
+  U->>W: POST /api/download/token (cookie nm_ord)
   W->>W: mint dl token {o, v, exp=now+15m} signed HMAC
-  W-->>U: /api/downloads/{token}
-  U->>W: GET /api/downloads/{token}
+  W-->>U: /api/download/{token}
+  U->>W: GET /api/download/{token}
   W->>W: verify token sig + exp
   W->>D: UPDATE orders SET download_count+1 WHERE id=? AND status='paid' AND download_count<max_downloads RETURNING variant_id
   W->>R: EBOOKS_PRIVATE.get(pdf_r2_key)
@@ -89,7 +87,7 @@ sequenceDiagram
 - Provider specifics:
   - **Lemon Squeezy:** server `POST https://api.lemonsqueezy.com/v1/checkouts` with `checkout_data.custom.order_ref`, `checkout_options.embed=true`, `product_options.redirect_url=/{locale}/checkout/success`. Client opens with `lemon.js` → `LemonSqueezy.Url.Open(url)`.
   - **Paddle:** no server call needed. Client calls `Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }], customData: { order_ref }, settings: { displayMode: 'overlay', locale } })`. Paddle.js is loaded only on pages with a buy CTA.
-- Pending orders older than 48h are purged by a Cron Trigger (`status='pending' AND provider_order_id IS NULL`).
+- Pending orders older than 48h are purged by a Cron Trigger (`status='pending' AND provider_order_id IS NULL` and no matching `webhook_events.order_id`).
 
 ## 2. Webhook Verification (Web Crypto only)
 
@@ -124,14 +122,14 @@ export async function sha256Hex(input: string): Promise<string> {
 }
 ```
 
-Route handler contract (`src/app/api/webhooks/[provider]/route.ts`):
+Route handler contract (`src/app/api/webhooks/payment/route.ts`):
 
 ```ts
-export async function POST(req: Request, { params }: { params: Promise<{ provider: string }> }) {
-  const provider = providerParamSchema.parse((await params).provider);
+export async function POST(req: Request) {
+  const provider = paymentProvider(); // PAYMENT_PROVIDER
   const raw = await req.text();                            // raw body BEFORE any parsing
-  const result = await handleWebhook({ provider, raw, headers: req.headers, deps: await getDeps() });
-  return Response.json(result.body, { status: result.status });
+  const result = await handleWebhook({ provider, raw, headers: req.headers, deps: webhookDeps() });
+  return Response.json(result.body, { status: result.status, headers: { 'Cache-Control': 'no-store' } });
 }
 ```
 
@@ -159,29 +157,28 @@ Apply rules (`webhook.service.ts`):
 3. **Monotonic state machine:** `pending → paid → refunded`; `failed` only from `pending`. Never move backwards. If a refund arrives before the paid event, create the row as `refunded` from the refund data; the later paid event becomes a no-op.
 4. **Amounts** are stored exactly as reported by the MoR (minor units, string → int via Zod `z.coerce.number().int()`).
 5. **Response codes:** `401` invalid signature/stale timestamp · `400` schema failure (logged, not retried usefully) · `200` processed/ignored/duplicate · `500` only for transient infrastructure errors so the MoR retries.
-6. **Side effects** (receipt email, analytics) run in `ctx.waitUntil()` after the batch commits; failures there never affect the webhook response.
+6. Receipt emails are not yet sent.
 
 ## 4. PDF Delivery
 
-Primary: **Worker stream** from the private R2 binding (no public URL ever exists). Fallback for very large files only: S3-API presigned GET (`aws4fetch`, TTL ≤ 5 min) issued under the same entitlement checks.
+The Worker streams PDFs from the private R2 binding. No public URL is issued.
 
 **Token format** (`signToken` / `verifyToken`): `base64url(JSON payload) + '.' + base64url(HMAC-SHA256(DOWNLOAD_SIGNING_SECRET, payload))`.
 
 | Token `typ` | Payload | TTL | Issued by |
 |---|---|---|---|
-| `ord` (cookie) | `{ typ, o }` | 24 h | `POST /api/checkout` |
-| `lib` (email link) | `{ typ, o, exp }` | 72 h | Receipt email → `/{locale}/library/{token}` page |
-| `dl` | `{ typ, o, v, exp }` | 15 min | `POST /api/downloads/token` (requires valid `ord` cookie or `lib` token) |
+| `ord` (cookie) | `{ typ, o, exp }` | 24 h | `POST /api/checkout` |
+| `dl` | `{ typ, o, v, exp }` | 15 min | `POST /api/download/token` (requires a valid `ord` cookie and a paid order) |
 
-`GET /api/downloads/{token}` (`delivery.service.ts`):
+`GET /api/download/{token}` (`delivery.service.ts`):
 
 1. Verify signature (`crypto.subtle.verify`) and `exp`; `typ` must be `dl`.
-2. Atomic entitlement + counter in one statement:
+2. Apply `DOWNLOAD_LIMITER` by order id before incrementing the download counter.
+3. Atomic entitlement + counter in one statement:
    `UPDATE orders SET download_count = download_count + 1 WHERE id = ? AND status = 'paid' AND download_count < max_downloads RETURNING variant_id` → no row = 403 (refunded, unpaid, or limit reached).
-3. Load `pdf_r2_key` for `v`; `EBOOKS_PRIVATE.get(key)` → 404 if missing (alert).
-4. Respond with `obj.body` stream and headers:
-   `Content-Type: application/pdf` · `Content-Disposition: attachment; filename*=UTF-8''<localized-title>.pdf` · `Content-Length` · `Cache-Control: private, no-store` · `X-Robots-Tag: noindex` · `Referrer-Policy: no-referrer`.
-5. Rate limited (`DOWNLOAD_LIMITER`, key = order id).
+4. Load `pdf_r2_key` for the returned variant; `EBOOKS_PRIVATE.get(key)` → 404 if missing.
+5. Respond with `obj.body` stream and headers:
+   `Content-Type: application/pdf` · `Content-Disposition: attachment; filename*=UTF-8''<product-slug>-<content-locale>.pdf` · `Content-Length` · `Cache-Control: private, no-store` · `X-Robots-Tag: noindex` · `Referrer-Policy: no-referrer`.
 
 Refunds revoke access immediately because every download re-checks `status = 'paid'`.
 

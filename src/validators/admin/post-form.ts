@@ -1,7 +1,7 @@
 // Editor form model: every field explicit and string-typed for inputs. Also parses localStorage drafts.
 import { z } from 'zod';
 import { CATEGORY_KEYS } from '@/services/content/category';
-import { localeSchema, VIDEO_MODES } from '@/validators/content';
+import { localeSchema } from '@/validators/content';
 import { ALLERGENS, DIET_TAGS, NUTRIENTS } from '@/services/recipe/diet';
 import { DIFFICULTIES, POST_STATUSES } from './post';
 
@@ -69,9 +69,8 @@ export const sharedFormSchema = z.object({
   baseServings: z.string(),
   difficulty: z.enum(['', ...DIFFICULTIES]),
   featuredProductId: z.string(),
-  // Defaults keep localStorage drafts saved before the video fields existed restorable.
+  // The default keeps localStorage drafts saved before the video field existed restorable.
   youtubeUrl: z.string().default(''),
-  videoMode: z.enum(VIDEO_MODES).default('button'),
   relatedPostIds: z.array(z.string()).default([]),
   dietTags: z.array(z.enum(DIET_TAGS)).default([]),
   allergens: z.array(z.enum(ALLERGENS)).default([]),

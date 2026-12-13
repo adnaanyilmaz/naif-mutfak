@@ -29,6 +29,11 @@
     "videoTitle": "Video recipes",
     "introSkip": "Skip"
   },
+  "PageError": {
+    "title": "This page couldn’t load",
+    "body": "Please try again or return to the home page.",
+    "retry": "Try again"
+  },
   "NotFound": {
     "title": "Page not found",
     "body": "The page you are looking for may have moved or never existed.",
@@ -219,6 +224,7 @@
     "playVideo": "Play the {title} video"
   },
   "Newsletter": {
+    "rateLimited": "Too many attempts. Please try again in a minute.",
     "title": "New recipes in your inbox",
     "dek": "Twice a month: seasonal recipes, kitchen notes and e-book news.",
     "emailLabel": "Email address",
@@ -651,9 +657,6 @@
       "savedToast": "Changes saved",
       "video": "YouTube video (optional)",
       "videoInvalid": "Not a valid YouTube link.",
-      "videoMode": "Video opening",
-      "videoMode_button": "On button click (with sound)",
-      "videoMode_auto": "On page load (starts muted)",
       "videoHint": "When a link is set, the recipe page shows a video recipe block. The video only starts when the visitor presses play. Shared across languages; leave empty for no video."
     },
     "issues": {

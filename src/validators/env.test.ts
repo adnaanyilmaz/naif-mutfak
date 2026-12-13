@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvValidationError, parseAiEnv, parseEnv } from './env';
+import { EnvValidationError, parseAiEnv, parseEnv, parseUploadEnv } from './env';
 
 const valid = {
   ENVIRONMENT: 'development',
@@ -24,6 +24,24 @@ describe('parseEnv', () => {
       run();
     } catch (e) {
       expect(e instanceof EnvValidationError && e.issues.length).toBe(2);
+    }
+  });
+});
+
+describe('parseUploadEnv', () => {
+  const buckets = { ...valid, R2_MEDIA_BUCKET: 'media', R2_EBOOKS_BUCKET: 'ebooks' };
+  const credentials = { R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'b'.repeat(16), R2_SECRET_ACCESS_KEY: 'c'.repeat(32) };
+
+  it.each(['development', 'preview'])('allows Worker uploads without credentials in %s', (ENVIRONMENT) => {
+    expect(parseUploadEnv({ ...buckets, ENVIRONMENT, R2_ACCOUNT_ID: '' }).R2_ACCOUNT_ID).toBeUndefined();
+    expect(parseUploadEnv({ ...buckets, ENVIRONMENT, ...credentials })).toMatchObject(credentials);
+  });
+
+  it('requires all three credentials in production', () => {
+    const env = { ...buckets, ENVIRONMENT: 'production', ...credentials };
+    expect(parseUploadEnv(env)).toMatchObject(credentials);
+    for (const key of Object.keys(credentials)) {
+      expect(() => parseUploadEnv({ ...env, [key]: '' })).toThrow(EnvValidationError);
     }
   });
 });

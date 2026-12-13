@@ -875,4 +875,3 @@ Kırılım noktaları Tailwind'in varsayılan değerleriyle aynıdır. Bileşenl
 - **Arapça başlık ölçeği:** IBM Plex Sans Arabic ile `display-xl` satır yüksekliği (1.3) gerçek içerikle doğrulanmalı.
 - **Video bloğundaki malzeme özeti:** "en fazla 4 öne çıkan malzeme" satırı henüz uygulanmadı; blok şimdilik özet, süre ve zorluk gösteriyor.
 - **Koyu tema seçici:** koyu tema yalnızca işletim sistemi tercihini izliyor (`data-theme="auto"`); kullanıcının elle seçebileceği bir düğme yok.
-- **Veritabanındaki `video_mode` sütunu:** artık kullanılmıyor (admin'den de kaldırıldı); ileride bir migration ile silinebilir.
