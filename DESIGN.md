@@ -579,7 +579,7 @@ Hareket bilgi verir, gösteri yapmaz. Bütün animasyonlar şu kurallara uyar:
 5. **İçerik JS'siz de görünür olmalıdır.** Giriş animasyonları başlangıçta gizli durumu yalnızca `<html class="js">` varken uygular; JS çalışmazsa kartlar doğrudan görünür.
 6. **İstisna — ana sayfa açılışı:** ilk ziyarette oynayan buğdaydan ekmeğe giriş animasyonu (`HomeIntro`) toplamda en fazla 6 saniye sürer; tek tek her tween 1 saniyenin altında, ease-out/sine eğrili ve yalnızca transform/opacity'dir. "Geç" düğmesi ve Esc ile atlanır; reduced-motion'da yalnız son kare görünür ve 150ms opacity ile kapanır.
 
-7. **İstisna — ana sayfa yemek sahnesi** Buğday girişi kapanınca `HomeHero` yaklaşık 2,5 saniyede yufkaları serer, peyniri serpiştirir ve üstüne sos sürer. Kısa bir fırın ışığıyla börek kızarır ve metin belirir. Sonraki iki ekran boyunca doğal kaydırma önce açmaların burulmasını, kabarmasını ve pişmesini, ardından baklavanın katlarını, cevizini, kesimini, pişmesini ve şerbetini yönetir. Yalnızca `transform` ve `opacity` değişir. Hareket azaltıldığında, ekran kısa olduğunda veya JavaScript çalışmadığında üç yemek de son hâli ve metniyle alt alta görünür.
+7. **İstisna — ana sayfa yemek sahnesi** Buğday girişi kapanınca `HomeHero` yaklaşık 2,5 saniyede yufkaları serer, peyniri serpiştirir ve üstüne sos sürer. Kısa bir fırın ışığıyla börek kızarır ve metin belirir. Kaydırma animasyonu etkilemez. Yalnızca `transform` ve `opacity` değişir. Hareket azaltıldığında, ekran kısa olduğunda veya JavaScript çalışmadığında pişmiş börek ve tüm metin baştan görünür. Bu durumda hazırlık görselleri indirilmez.
 
 ### Tokens
 
@@ -626,7 +626,7 @@ YouTube oynatıcısı **otomatik başlamaz ve kendiliğinden ses çıkarmaz**: s
 
 ### Ana sayfa yemek sahnesi
 
-`HomeHero` her iki temada da ekranı kaplayan ahşap masa üzerinde yer alır. Metnin altındaki koyu örtü en az 4,5:1 kontrast sağlar. Metin satır başında, tepsi satır sonundadır. Arapçada düzen aynalanır, fotoğrafların ışık yönü korunur. Telefonda tepsi metnin üstündedir. Menü görünür kalır. İlk sahnede sayfanın tek H1’i, tarif bağlantısı, mağaza açıksa e-kitap bağlantısı ve küçük bir satırda peynirli tepsi böreği yer alır. Börek, tereyağlı açma ve cevizli ev baklavası sırasıyla Börek ve Katmer, Ekmekler ve Tatlılar kategorilerine bağlanır. Alt şeritte en az 44 × 44 piksellik üç yemek düğmesi, etkin seçim göstergesi ve kaydırma ipucu bulunur. Öne çıkan tarif ayrı bir karttır.
+`HomeHero` her iki temada da ekranı kaplayan ahşap masa üzerinde yer alır. Metnin altındaki koyu örtü en az 4,5:1 kontrast sağlar. Metin satır başında, tepsi satır sonundadır. Arapçada düzen aynalanır, fotoğrafların ışık yönü korunur. Telefonda tepsi metnin üstündedir. Menü görünür kalır. Sayfanın tek H1’i, giriş metni, tariflere ve mağaza açıksa e-kitaplara giden bağlantılar bu bölümde yer alır. Hemen altındaki küçük satırda peynirli tepsi böreğinin adı ve Börek ve Katmer kategorisine bağlantı bulunur. Bölüm, menünün altında kalan ekran yüksekliğini doldurur ve gerektiğinde içeriğe göre uzar. Sayfa kaydırıldığında doğrudan öne çıkan tarif kartına geçilir.
 
 Sunucu, katmanları kırpılmış fotoğrafların oranlarına göre 1000 × 900 birimlik ortak bir alana yerleştirir. `HeroStage` yalnızca hareket açıkken ve yeterli alan varsa sahneyi başlığın altında sabitler. Kaydırma ya da yemek seçimi ilk animasyonun bitmesini beklemez.
 

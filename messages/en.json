@@ -29,16 +29,8 @@
     "videoTitle": "Video recipes",
     "introSkip": "Skip",
     "hero": {
-      "nav": "Choose a dish",
-      "hint": "Scroll down",
       "borek": "Cheese börek",
-      "borekCta": "Börek and katmer recipes",
-      "acma": "Buttery açma",
-      "acmaDek": "Let’s fold butter into the dough, then twist it into rings.",
-      "acmaCta": "Bread recipes",
-      "baklava": "Homemade walnut baklava",
-      "baklavaDek": "Let’s scatter chopped walnuts between thin sheets of hand-rolled pastry.",
-      "baklavaCta": "Dessert recipes"
+      "borekCta": "Börek and katmer recipes"
     }
   },
   "PageError": {

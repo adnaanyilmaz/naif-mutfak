@@ -2,7 +2,6 @@
   /* SiteHeader includes a second navigation row on narrow screens. */
   --header: 77px;
   --screen: calc(100svh - var(--header));
-  --rail: clamp(4rem, 11svh, 6.5rem);
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   position: relative;
   isolation: isolate;
@@ -28,8 +27,6 @@
   pointer-events: none;
   background-size: contain;
   background-repeat: no-repeat;
-}
-.viewport::before {
   inset-inline-end: 0;
   inline-size: min(13vw, 16svh);
   aspect-ratio: 210 / 240;
@@ -49,7 +46,7 @@
   max-inline-size: 88rem;
   min-block-size: var(--screen);
   padding-inline: var(--gutter);
-  padding-block: 2rem var(--rail);
+  padding-block: 2rem;
   scroll-margin-block-start: var(--header);
 }
 
@@ -80,7 +77,7 @@
 }
 .layer[data-raw], .glow { opacity: 0; }
 .mix { isolation: isolate; }
-/* Complementary alpha sums to one, including at the rim and in ring holes. */
+/* Complementary alpha sums to one, including at the rim. */
 .mix > * { mix-blend-mode: plus-lighter; }
 .glow {
   background: radial-gradient(ellipse closest-side at 50% 54%, #ffd79388, #ffad4840 70%, transparent);
@@ -102,11 +99,11 @@
   text-wrap: balance;
 }
 
-.copy :is(h1, h2) {
+.copy h1 {
   font-size: clamp(2.4rem, min(5.35vw, 10svh), 5rem);
   line-height: 1.08;
 }
-.copy:dir(rtl) :is(h1, h2) { line-height: 1.25; }
+.copy:dir(rtl) h1 { line-height: 1.25; }
 
 .eyebrow {
   display: flex;
@@ -159,56 +156,9 @@
 .actions a + a:hover { background: #fff8ed1a; }
 .stage :focus-visible { outline-color: #ffb16a; }
 
-.controls {
-  display: none;
-  position: absolute;
-  z-index: 1;
-  inset-inline: 0;
-  inset-block-end: 0;
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-  max-inline-size: 88rem;
-  block-size: var(--rail);
-  align-items: center;
-  color: #d5c6b7;
-}
-.controls button {
-  display: grid;
-  place-items: center;
-  inline-size: max(44px, 3rem);
-  block-size: max(44px, 2.75rem);
-  position: relative;
-  cursor: pointer;
-}
-.controls button:hover, .controls [aria-current] { color: #ffb16a; }
-.controls [aria-current]::after {
-  content: '';
-  position: absolute;
-  inset-block-end: 0;
-  inline-size: 1.5rem;
-  block-size: 2px;
-  background: currentColor;
-}
-.hint {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  flex: 1;
-  font-size: 0.8125rem;
-}
-.hint::before {
-  content: '';
-  flex: 1;
-  margin-inline: 1rem;
-  block-size: 1px;
-  background: #fff8ed33;
-}
-.hint span { font-size: 1.25rem; }
-
 @media (width < 48rem) {
   .stage {
     --header: 134px;
-    --rail: clamp(3.5rem, 8svh, 5rem);
     --gutter: 1rem;
   }
   .viewport {
@@ -224,12 +174,12 @@
   .scene {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(10rem, 1fr) auto;
-    padding-block: 0 var(--rail);
+    padding-block: 0 2rem;
     text-align: center;
   }
   .art { grid-area: 1 / 1; }
   .copy { grid-area: 2 / 1; }
-  .copy :is(h1, h2) { font-size: clamp(1.75rem, min(9vw, 5svh), 3rem); }
+  .copy h1 { font-size: clamp(1.75rem, min(9vw, 5svh), 3rem); }
   .eyebrow, .actions { justify-content: center; }
   .eyebrow { margin-block-end: 0.6rem; }
   .eyebrow::before { display: none; }
@@ -245,24 +195,10 @@
     padding-inline: 0.875rem;
     min-block-size: 2.75rem;
   }
-  .hint::before { margin-inline: 0.5rem; }
 }
 
-.stage[data-mode] {
-  block-size: calc(var(--screen) + 200svh);
-}
-.stage[data-mode] .viewport {
-  position: sticky;
-  inset-block-start: var(--header);
-  block-size: var(--screen);
-}
-.stage[data-mode] .scene {
-  position: absolute;
-  inset: 0;
-}
 .stage[data-mode='pending'] .scene {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
 }
-.stage[data-mode='ready'] .controls { display: flex; }

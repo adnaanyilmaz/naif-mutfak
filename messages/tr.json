@@ -29,16 +29,8 @@
     "videoTitle": "Video tarifler",
     "introSkip": "Geç",
     "hero": {
-      "nav": "Yemek seçin",
-      "hint": "Aşağı kaydırın",
       "borek": "Peynirli tepsi böreği",
-      "borekCta": "Börek ve katmer tarifleri",
-      "acma": "Tereyağlı açma",
-      "acmaDek": "Hamuru tereyağıyla katlayıp burarak halka yapalım.",
-      "acmaCta": "Ekmek tarifleri",
-      "baklava": "Cevizli ev baklavası",
-      "baklavaDek": "İncecik açtığımız yufkaların arasına ceviz serpelim.",
-      "baklavaCta": "Tatlı tarifleri"
+      "borekCta": "Börek ve katmer tarifleri"
     }
   },
   "PageError": {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { playStage } from './motion';
+import { playOpening } from './motion';
 import styles from './hero.module.css';
 
 // Short landscape screens and high zoom need space for the copy to grow naturally.
@@ -10,7 +10,7 @@ const QUERY = '(prefers-reduced-motion: no-preference) and (min-width: 350px) an
 const TIMEOUT = 4000;
 
 // Scope the pre-paint gate to this instance, including during streamed navigation.
-// The timer also restores all three sections if React never hydrates.
+// The timer also restores the hero if React never hydrates.
 const SCRIPT = `(function(){
 var el=document.currentScript.parentElement;
 if(!matchMedia('${QUERY}').matches)return;
@@ -24,28 +24,25 @@ el.removeAttribute('data-mode');el.dataset.expired='true';
 
 // Intermediate images have no URL in static markup. Keep decoded sources alive
 // until the stage is disposed, including repeated leaves sharing one URL.
-async function decodeScenes(scenes: HTMLElement[], sources: Map<string, HTMLImageElement>) {
-  await Promise.all(scenes.map(async scene => {
-    const raw = Array.from(scene.querySelectorAll<HTMLElement>('[data-raw]'));
-    const images = Array.from(scene.querySelectorAll('img'));
-    for (const layer of raw) {
-      const url = `/images/hero/${layer.dataset.layer}.webp`;
-      let source = sources.get(url);
-      if (!source) {
-        source = new Image();
-        source.src = url;
-        sources.set(url, source);
-        images.push(source);
-      }
-      layer.style.backgroundImage = `url("${url}")`;
+async function decodeLayers(root: HTMLElement, sources: Map<string, HTMLImageElement>) {
+  const raw = Array.from(root.querySelectorAll<HTMLElement>('[data-raw]'));
+  const images = Array.from(root.querySelectorAll('img'));
+  for (const layer of raw) {
+    const url = `/images/hero/${layer.dataset.layer}.webp`;
+    let source = sources.get(url);
+    if (!source) {
+      source = new Image();
+      source.src = url;
+      sources.set(url, source);
+      images.push(source);
     }
-    await Promise.all(images.map(image => image.decode()));
-  }));
+    layer.style.backgroundImage = `url("${url}")`;
+  }
+  await Promise.all(images.map(image => image.decode()));
 }
 
 function enhance(root: HTMLElement) {
   root.dataset.mode = 'pending';
-  const [first, ...rest] = root.querySelectorAll<HTMLElement>('[data-dish]');
   const sources = new Map<string, HTMLImageElement>();
   let disposed = false;
   let context: gsap.Context | undefined;
@@ -60,13 +57,12 @@ function enhance(root: HTMLElement) {
   }
   const timer = window.setTimeout(dispose, TIMEOUT);
 
-  void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), decodeScenes(first ? [first] : [], sources)]).then(([{ gsap }, { ScrollTrigger }]) => {
+  void Promise.all([import('gsap'), decodeLayers(root, sources)]).then(([{ gsap }]) => {
     if (disposed) return;
-    const decoded = decodeScenes(rest, sources).then(() => window.clearTimeout(timer));
-    gsap.registerPlugin(ScrollTrigger);
     context = gsap.context(() => {}, root);
-    context.add(() => playStage(root, gsap, ScrollTrigger, decoded, dispose));
+    context.add(() => playOpening(root, gsap));
     root.dataset.mode = 'ready';
+    window.clearTimeout(timer);
   }).catch(dispose);
 
   return dispose;
@@ -97,7 +93,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
   return (
     <div ref={stage} className={styles.stage} suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: SCRIPT }} />
-      <div className={styles.viewport} data-viewport="">{children}</div>
+      <div className={styles.viewport}>{children}</div>
     </div>
   );
 }
