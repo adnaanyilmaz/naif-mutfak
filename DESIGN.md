@@ -579,6 +579,8 @@ Hareket bilgi verir, gösteri yapmaz. Bütün animasyonlar şu kurallara uyar:
 5. **İçerik JS'siz de görünür olmalıdır.** Giriş animasyonları başlangıçta gizli durumu yalnızca `<html class="js">` varken uygular; JS çalışmazsa kartlar doğrudan görünür.
 6. **İstisna — ana sayfa açılışı:** ilk ziyarette oynayan buğdaydan ekmeğe giriş animasyonu (`HomeIntro`) toplamda en fazla 6 saniye sürer; tek tek her tween 1 saniyenin altında, ease-out/sine eğrili ve yalnızca transform/opacity'dir. "Geç" düğmesi ve Esc ile atlanır; reduced-motion'da yalnız son kare görünür ve 150ms opacity ile kapanır.
 
+7. **İstisna — ana sayfa yemek sahnesi:** `HomeHero` açılış kapanınca yaklaşık 2,5 saniyede hamburgeri oluşturur. Malzemeler düşerken üç eksende döner, temas anında hafifçe sıkışır. Tek bir kor parlamasından sonra metin görünür. Pizza ve pasta yaklaşık iki ekranlık doğal kaydırmaya bağlıdır. Yalnızca `transform` ve `opacity` değişir. Hareket azaltıldığında veya JavaScript çalışmadığında üç yemek de tamamlanmış hâliyle alt alta gösterilir, sahne sabitlenmez.
+
 ### Tokens
 
 | Token | Değer | Kullanım |
@@ -621,6 +623,12 @@ Hareket bilgi verir, gösteri yapmaz. Bütün animasyonlar şu kurallara uyar:
 YouTube oynatıcısı **otomatik başlamaz ve kendiliğinden ses çıkarmaz**: sayfa açılışında da, kaydırınca da, görünür alana girince de oynamaz. Oynatma yalnızca kullanıcının oynat düğmesine tıklamasıyla başlar (bkz. Video Recipe Block).
 
 ## Components
+
+### Ana sayfa yemek sahnesi
+
+`HomeHero` her iki temada da koyu, sıcak ışıklı bir zemin kullanır. Başlık, kısa açıklama ve bağlantılar satır başında, yemek satır sonunda yer alır. Arapçada düzen aynalanır. Telefonda yemek metnin üstünde ortalanır. Menü başlığı görünür kalır. İlk sahnede sayfanın tek H1’i ve mağaza açıksa e-kitap bağlantısı vardır. Pizza ve pasta kendi kategorilerine bağlanır. Alt şeritte en az 44 × 44 piksel boyutunda üç yemek düğmesi, etkin seçim göstergesi ve kaydırma ipucu bulunur. Öne çıkan tarif sahnenin hemen altında ayrı bir karttır.
+
+Sunucu, katmanları kırpılmış fotoğrafların oranlarına göre 1000 × 900 birimlik ortak bir alana yerleştirir. `HeroStage` yalnızca hareket açıkken ve yeterli alan varsa sahneyi başlığın altında sabitler. Kaydırma ya da yemek seçimi ilk animasyonun bitmesini beklemez.
 
 ### Buttons
 

@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { StoryCard } from '@/components/blog/StoryCard';
 import { EbookCallout } from '@/components/commerce/EbookCallout';
+import { HomeHero } from '@/components/hero/HomeHero';
 import { HomeIntro } from '@/components/intro/HomeIntro';
 import { IntroScript } from '@/components/intro/IntroScript';
 import { VideoRecipeBlock } from '@/components/recipe/VideoRecipeBlock';
@@ -54,40 +55,16 @@ export default async function HomePage({ params }: HomePageProps) {
       <JsonLd json={organizationJsonLd} />
       <IntroScript />
       <HomeIntro skipLabel={t('introSkip')} />
-      {/* Hero */}
-      <section className="mx-auto grid max-w-page items-center gap-10 px-4 pt-10 pb-16 sm:px-6 md:pt-16 lg:grid-cols-12 lg:gap-14 lg:pb-24">
-        <div className="lg:col-span-6">
-          <p className="inline-flex items-center gap-2 rounded-pill bg-terracotta-tint px-3 py-1.5 text-[0.8125rem] font-semibold text-terracotta-deep">
-            <span aria-hidden className="size-1.5 rounded-full bg-terracotta" />
-            {t('eyebrow')}
+      <HomeHero locale={locale} ebooksOpen={ebooksOpen} />
+
+      {lead && (
+        <section aria-labelledby="featured-title" className="mx-auto max-w-wide px-4 py-16 sm:px-6 md:py-24">
+          <p id="featured-title" className="mb-3 text-eyebrow font-semibold text-muted uppercase arabic:normal-case">
+            {t('featured')}
           </p>
-          <h1 className="mt-6 font-display text-display font-extrabold">{t('title')}</h1>
-          <p className="mt-6 max-w-xl text-dek text-stone">{t('dek')}</p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/blog"
-              className="group inline-flex min-h-12 items-center gap-2 rounded-pill bg-terracotta px-6 text-ui font-semibold text-on-accent transition-colors duration-200 hover:bg-terracotta-deep"
-            >
-              {t('cta')}
-              <Arrow />
-            </Link>
-            {ebooksOpen && (
-              <Link
-                href="/ebooks"
-                className="inline-flex min-h-12 items-center rounded-pill border border-edge bg-paper px-6 text-ui font-semibold transition-colors duration-200 hover:border-charcoal"
-              >
-                {t('ctaSecondary')}
-              </Link>
-            )}
-          </div>
-        </div>
-        {lead && (
-          <div className="lg:col-span-6">
-            <p className="mb-3 text-eyebrow font-semibold text-muted uppercase arabic:normal-case">{t('featured')}</p>
-            <StoryCard post={lead} size="feature" />
-          </div>
-        )}
-      </section>
+          <StoryCard post={lead} size="feature" />
+        </section>
+      )}
 
       {/* Latest */}
       {latest.length > 0 && (

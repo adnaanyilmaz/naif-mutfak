@@ -27,7 +27,18 @@
     "featured": "Öne çıkan tarif",
     "readRecipe": "Tarifi oku",
     "videoTitle": "Video tarifler",
-    "introSkip": "Geç"
+    "introSkip": "Geç",
+    "hero": {
+      "nav": "Yemek seçin",
+      "hint": "Aşağı kaydırın",
+      "burger": "Cheddarlı burger",
+      "pizza": "Margherita pizza",
+      "pizzaDek": "İnce hamur, taze mozzarella ve fesleğen.",
+      "pizzaCta": "Pizza tariflerine göz atın",
+      "cake": "Orman meyveli pasta",
+      "cakeDek": "Kakaolu kek katları arasında hafif krema, üzerinde taze meyveler.",
+      "cakeCta": "Kek tariflerine göz atın"
+    }
   },
   "PageError": {
     "title": "Sayfa yüklenemedi",

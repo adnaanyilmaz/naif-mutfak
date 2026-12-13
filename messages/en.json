@@ -27,7 +27,18 @@
     "featured": "Featured recipe",
     "readRecipe": "Read the recipe",
     "videoTitle": "Video recipes",
-    "introSkip": "Skip"
+    "introSkip": "Skip",
+    "hero": {
+      "nav": "Choose a dish",
+      "hint": "Scroll down",
+      "burger": "Cheeseburger",
+      "pizza": "Margherita pizza",
+      "pizzaDek": "A thin crust topped with fresh mozzarella and basil.",
+      "pizzaCta": "Browse pizza recipes",
+      "cake": "Berry layer cake",
+      "cakeDek": "Cocoa sponge and whipped cream crowned with fresh berries.",
+      "cakeCta": "Browse cake recipes"
+    }
   },
   "PageError": {
     "title": "This page couldn’t load",

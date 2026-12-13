@@ -92,6 +92,7 @@ export function HomeIntro({ skipLabel }: { skipLabel: string }) {
       return;
     }
     html.setAttribute(INTRO_ATTR, mode);
+    html.setAttribute('data-intro-mounted', '');
 
     let disposed = false;
     let stopAnimation: () => void = () => undefined;
@@ -99,6 +100,7 @@ export function HomeIntro({ skipLabel }: { skipLabel: string }) {
       disposed = true;
       stopAnimation();
       html.removeAttribute(INTRO_ATTR);
+      html.removeAttribute('data-intro-mounted');
     };
     // Seen is recorded only when the intro ends or is skipped (keeps dev StrictMode's double effect from eating it).
     const finish = () => {
@@ -124,13 +126,16 @@ export function HomeIntro({ skipLabel }: { skipLabel: string }) {
         fade?.cancel();
       };
     } else {
+      const timeout = window.setTimeout(finish, 4000);
+      stopAnimation = () => window.clearTimeout(timeout);
       void import('gsap').then(({ gsap }) => {
         if (disposed) return;
+        window.clearTimeout(timeout);
         const ctx = gsap.context(() => {
           buildTimeline(gsap, root, finish);
         }, root);
         stopAnimation = () => ctx.revert();
-      });
+      }).catch(finish);
     }
 
     return () => {

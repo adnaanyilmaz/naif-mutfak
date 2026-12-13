@@ -20,10 +20,10 @@ export async function StoryCard({ post, size = 'default', priority = false }: St
   const category = label(post.category);
 
   if (size === 'feature') {
-    // Full-bleed image card with the title over a gradient (home hero).
+    // Full-bleed image card with the title over a gradient.
     return (
       <article className="group relative">
-        <EditorialImage src={post.imageUrl} alt={post.imageAlt} aspect="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5]" category={post.category} priority zoom radius="rounded-[2rem]" />
+        <EditorialImage src={post.imageUrl} alt={post.imageAlt} aspect="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[2/1]" category={post.category} priority={priority} zoom radius="rounded-[2rem]" />
         <div className="pointer-events-none absolute inset-0 rounded-[2rem] bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-6 md:p-8">
           {category && <span className="inline-flex rounded-pill bg-paper/90 px-3 py-1 text-[0.75rem] font-semibold text-charcoal backdrop-blur">{category}</span>}
