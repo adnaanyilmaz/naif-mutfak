@@ -31,13 +31,14 @@
     "hero": {
       "nav": "Yemek seçin",
       "hint": "Aşağı kaydırın",
-      "burger": "Cheddarlı burger",
-      "pizza": "Margherita pizza",
-      "pizzaDek": "İnce hamur, taze mozzarella ve fesleğen.",
-      "pizzaCta": "Pizza tariflerine göz atın",
-      "cake": "Orman meyveli pasta",
-      "cakeDek": "Kakaolu kek katları arasında hafif krema, üzerinde taze meyveler.",
-      "cakeCta": "Kek tariflerine göz atın"
+      "borek": "Peynirli tepsi böreği",
+      "borekCta": "Börek ve katmer tarifleri",
+      "acma": "Tereyağlı açma",
+      "acmaDek": "Hamuru tereyağıyla katlayıp burarak halka yapalım.",
+      "acmaCta": "Ekmek tarifleri",
+      "baklava": "Cevizli ev baklavası",
+      "baklavaDek": "İncecik açtığımız yufkaların arasına ceviz serpelim.",
+      "baklavaCta": "Tatlı tarifleri"
     }
   },
   "PageError": {

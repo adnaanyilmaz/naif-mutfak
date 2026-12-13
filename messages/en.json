@@ -31,13 +31,14 @@
     "hero": {
       "nav": "Choose a dish",
       "hint": "Scroll down",
-      "burger": "Cheeseburger",
-      "pizza": "Margherita pizza",
-      "pizzaDek": "A thin crust topped with fresh mozzarella and basil.",
-      "pizzaCta": "Browse pizza recipes",
-      "cake": "Berry layer cake",
-      "cakeDek": "Cocoa sponge and whipped cream crowned with fresh berries.",
-      "cakeCta": "Browse cake recipes"
+      "borek": "Cheese börek",
+      "borekCta": "Börek and katmer recipes",
+      "acma": "Buttery açma",
+      "acmaDek": "Let’s fold butter into the dough, then twist it into rings.",
+      "acmaCta": "Bread recipes",
+      "baklava": "Homemade walnut baklava",
+      "baklavaDek": "Let’s scatter chopped walnuts between thin sheets of hand-rolled pastry.",
+      "baklavaCta": "Dessert recipes"
     }
   },
   "PageError": {

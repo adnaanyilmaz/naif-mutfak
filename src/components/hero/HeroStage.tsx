@@ -5,7 +5,8 @@ import { playStage } from './motion';
 import styles from './hero.module.css';
 
 // Short landscape screens and high zoom need space for the copy to grow naturally.
-const QUERY = '(prefers-reduced-motion: no-preference) and (min-height: 590px) and (min-width: 350px)';
+const QUERY = '(prefers-reduced-motion: no-preference) and (min-width: 350px) and ' +
+  '((min-height: 720px) or ((min-width: 48rem) and (min-height: 640px)))';
 const TIMEOUT = 4000;
 
 // Scope the pre-paint gate to this instance, including during streamed navigation.
@@ -21,8 +22,31 @@ el.removeAttribute('data-mode');el.dataset.expired='true';
 },${TIMEOUT});
 })();`;
 
+// Intermediate images have no URL in static markup. Keep decoded sources alive
+// until the stage is disposed, including repeated leaves sharing one URL.
+async function decodeScenes(scenes: HTMLElement[], sources: Map<string, HTMLImageElement>) {
+  await Promise.all(scenes.map(async scene => {
+    const raw = Array.from(scene.querySelectorAll<HTMLElement>('[data-raw]'));
+    const images = Array.from(scene.querySelectorAll('img'));
+    for (const layer of raw) {
+      const url = `/images/hero/${layer.dataset.layer}.webp`;
+      let source = sources.get(url);
+      if (!source) {
+        source = new Image();
+        source.src = url;
+        sources.set(url, source);
+        images.push(source);
+      }
+      layer.style.backgroundImage = `url("${url}")`;
+    }
+    await Promise.all(images.map(image => image.decode()));
+  }));
+}
+
 function enhance(root: HTMLElement) {
   root.dataset.mode = 'pending';
+  const [first, ...rest] = root.querySelectorAll<HTMLElement>('[data-dish]');
+  const sources = new Map<string, HTMLImageElement>();
   let disposed = false;
   let context: gsap.Context | undefined;
   function dispose() {
@@ -30,16 +54,18 @@ function enhance(root: HTMLElement) {
     disposed = true;
     window.clearTimeout(timer);
     context?.revert();
+    sources.clear();
+    root.querySelectorAll<HTMLElement>('[data-raw]').forEach(layer => layer.style.removeProperty('background-image'));
     delete root.dataset.mode;
   }
   const timer = window.setTimeout(dispose, TIMEOUT);
 
-  void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(([{ gsap }, { ScrollTrigger }]) => {
+  void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), decodeScenes(first ? [first] : [], sources)]).then(([{ gsap }, { ScrollTrigger }]) => {
     if (disposed) return;
-    window.clearTimeout(timer);
+    const decoded = decodeScenes(rest, sources).then(() => window.clearTimeout(timer));
     gsap.registerPlugin(ScrollTrigger);
     context = gsap.context(() => {}, root);
-    context.add(() => playStage(root, gsap, ScrollTrigger));
+    context.add(() => playStage(root, gsap, ScrollTrigger, decoded, dispose));
     root.dataset.mode = 'ready';
   }).catch(dispose);
 

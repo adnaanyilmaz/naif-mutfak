@@ -13,7 +13,32 @@
 .viewport {
   overflow: clip;
   position: relative;
-  background: radial-gradient(ellipse at 0 10%, #44281766, transparent 55%);
+  --angle: 90deg;
+  background:
+    linear-gradient(0deg, #150a04cc, transparent 24%),
+    linear-gradient(var(--angle), #180d08ed, #180d08cc 49%, #180d0833 75%),
+    url('/images/hero/wood.webp') center / cover;
+}
+.viewport:dir(rtl) { --angle: 270deg; }
+
+.viewport::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  pointer-events: none;
+  background-size: contain;
+  background-repeat: no-repeat;
+}
+.viewport::before {
+  inset-inline-end: 0;
+  inline-size: min(13vw, 16svh);
+  aspect-ratio: 210 / 240;
+  background-image: url('/images/hero/cup.webp');
+}
+.viewport:dir(rtl)::before {
+  inline-size: min(22vw, 27svh);
+  aspect-ratio: 420 / 270;
+  background-image: url('/images/hero/pot.webp');
 }
 
 .scene {
@@ -38,60 +63,37 @@
   position: relative;
 }
 
-/* Warm light on the same side as the highlights in the photography. */
-.art::before {
-  content: '';
-  position: absolute;
-  inset: -25% -30%;
-  background: radial-gradient(ellipse closest-side at 46% 46%, #80411f99, #552d1955 57%, transparent);
-}
-
 .dish {
   position: relative;
   inline-size: min(100cqi, 111cqb);
   aspect-ratio: 10 / 9;
-  perspective: 1000px;
-  container-type: inline-size;
+  overflow: clip;
 }
 
-.layer {
+.layer, .mix, .rawTray, .glow {
   position: absolute;
-  transform-origin: 50% 85%;
-}
-
-.layer img {
-  inline-size: 100%;
-  block-size: 100%;
-  filter: drop-shadow(0.5cqi 0.9cqi 1cqi #0f0501b3);
-}
-
-.layer:first-child img {
-  filter: drop-shadow(0.5cqi 1.5cqi 1.7cqi #0f0501cc);
-}
-
-.scene[data-dish='pizza'] .layer:not(:first-child) img {
-  filter: drop-shadow(0.5cqi 0.45cqi 0.5cqi #0f0501b3);
-}
-
-.flare {
-  position: absolute;
-  inset: -110% 0 20%;
-}
-.flare span, .flare i {
-  position: absolute;
-  opacity: 0;
-}
-.flare span {
   inset: 0;
-  background: radial-gradient(ellipse closest-side at 22% 60%, #ffd06e, #fa6204a6 48%, transparent),
-    radial-gradient(ellipse closest-side at 80% 60%, #ffc354, #fa6204a6 48%, transparent);
 }
-.flare i {
-  inline-size: 0.7cqi;
-  block-size: 1.9cqi;
-  border-radius: 80% 20%;
-  background: #ffe293;
-  box-shadow: 0 0 1cqi #ff7100, 0 0 2cqi #ff5300;
+.layer {
+  background-size: 100% 100%;
+  transform-origin: 50% 89%;
+}
+.layer[data-raw], .glow { opacity: 0; }
+.mix { isolation: isolate; }
+/* Complementary alpha sums to one, including at the rim and in ring holes. */
+.mix > * { mix-blend-mode: plus-lighter; }
+.glow {
+  background: radial-gradient(ellipse closest-side at 50% 54%, #ffd79388, #ffad4840 70%, transparent);
+}
+
+.caption {
+  margin-block-start: 1rem;
+  font-size: 0.875rem;
+  color: #f5ddc6;
+}
+.caption a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
 }
 
 .copy {
@@ -115,7 +117,7 @@
   letter-spacing: var(--text-eyebrow--letter-spacing);
   font-weight: 600;
   text-transform: uppercase;
-  color: #ffb16a;
+  color: #ffbb7d;
 }
 .eyebrow::before {
   content: '';
@@ -173,8 +175,8 @@
 .controls button {
   display: grid;
   place-items: center;
-  inline-size: 3rem;
-  block-size: 2.75rem;
+  inline-size: max(44px, 3rem);
+  block-size: max(44px, 2.75rem);
   position: relative;
   cursor: pointer;
 }
@@ -209,6 +211,16 @@
     --rail: clamp(3.5rem, 8svh, 5rem);
     --gutter: 1rem;
   }
+  .viewport {
+    background:
+      linear-gradient(#180d0873, #180d08cf 38%, #180d08ed),
+      url('/images/hero/wood.webp') center / cover;
+  }
+  .viewport::before, .viewport:dir(rtl)::before { inline-size: min(15vw, 9svh); }
+  .stage:not([data-mode]) .viewport {
+    background: linear-gradient(#180d08bf, #180d08cf), url('/images/hero/wood.webp') center / cover;
+  }
+  .caption { margin-block-start: 0.65rem; font-size: 0.8125rem; }
   .scene {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(10rem, 1fr) auto;
@@ -248,7 +260,7 @@
   position: absolute;
   inset: 0;
 }
-.stage[data-mode='pending'] :is(.scene:not([data-dish='burger']), .layer:not(:first-child), .copy) {
+.stage[data-mode='pending'] .scene {
   opacity: 0;
   pointer-events: none;
   visibility: hidden;
