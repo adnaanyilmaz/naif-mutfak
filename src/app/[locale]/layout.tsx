@@ -23,10 +23,6 @@ interface LocaleLayoutProps {
 // The footer reads admin-managed social links from D1 on every request.
 export const dynamic = 'force-dynamic';
 
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
-
 export async function generateMetadata({ params }: Omit<LocaleLayoutProps, 'children'>): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};

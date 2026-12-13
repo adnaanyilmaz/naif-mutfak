@@ -1,3 +1,4 @@
+import { publicContentDeps } from '../_server/store';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -6,10 +7,7 @@ import { EbookCover } from '@/components/commerce/EbookCover';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listEbooks } from '@/services/catalog/catalog.service';
-import { contentDeps } from '@/services/container';
 import { loadEbookStoreOpen } from '../_server/store';
-
-export const dynamic = 'force-dynamic';
 
 interface EbooksPageProps {
   params: Promise<{ locale: string }>;
@@ -32,7 +30,7 @@ export default async function EbooksPage({ params }: EbooksPageProps) {
   setRequestLocale(locale);
   if (!(await loadEbookStoreOpen())) notFound();
   const t = await getTranslations({ locale, namespace: 'Ebooks' });
-  const ebooks = await listEbooks(contentDeps(), locale);
+  const ebooks = await listEbooks(publicContentDeps(), locale);
 
   return (
     <div className="mx-auto max-w-page px-4 pt-10 pb-16 sm:px-6 md:pt-16 md:pb-24">

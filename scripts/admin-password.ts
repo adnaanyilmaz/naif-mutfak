@@ -1,4 +1,4 @@
-// Creates the site owner or sets their password: `npm run admin:password -- --email you@example.com [--remote]`.
+// Creates the site owner or sets their password: `npm run admin:password -- --email you@example.com [--remote --env preview|production]`.
 // The password is asked without echo (or read from ADMIN_PASSWORD for automation); only its hash leaves this machine.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -36,8 +36,10 @@ const sql = (s: string) => `'${s.replace(/'/g, "''")}'`;
 async function main() {
   const email = arg('email')?.trim().toLowerCase();
   const remote = process.argv.includes('--remote');
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    console.error('Kullanım: npm run admin:password -- --email siz@ornek.com [--remote]');
+  const target = arg('env');
+  const validTarget = target === 'preview' || target === 'production';
+  if (remote !== validTarget || (!remote && target !== undefined) || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    console.error('Kullanım: npm run admin:password -- --email siz@ornek.com [--remote --env preview|production]');
     process.exit(1);
   }
 
@@ -67,7 +69,7 @@ async function main() {
   const file = join(dir, `admin-password-${Date.now()}.sql`);
   writeFileSync(file, statements.join('\n'));
   try {
-    execFileSync('npx', ['wrangler', 'd1', 'execute', DB_NAME, remote ? '--remote' : '--local', '--file', file], {
+    execFileSync('npx', ['wrangler', 'd1', 'execute', ...(remote && target ? ['DB', '--env', target, '--remote'] : [DB_NAME, '--local']), '--file', file], {
       stdio: ['ignore', 'ignore', 'inherit'],
       shell: process.platform === 'win32',
     });

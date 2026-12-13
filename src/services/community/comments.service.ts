@@ -55,8 +55,8 @@ export interface CommentsView {
   summary: { average: number; count: number };
 }
 
-export async function getCommentsView(deps: { comments: Pick<CommentsRepo, 'listApproved' | 'ratingSummary'> }, postId: string, locale: Locale): Promise<CommentsView> {
-  const [rows, summary] = await Promise.all([deps.comments.listApproved(postId, locale, COMMENTS_SHOWN), deps.comments.ratingSummary(postId)]);
+export async function getCommentsView(deps: { comments: Pick<CommentsRepo, 'listApproved'> }, postId: string, locale: Locale, summary: CommentsView['summary']): Promise<CommentsView> {
+  const rows = await deps.comments.listApproved(postId, locale, COMMENTS_SHOWN);
   return {
     comments: rows.map((r) => ({ id: r.id, name: r.authorName, body: r.body, rating: r.rating, createdAt: r.createdAt.toISOString() })),
     summary: { average: Math.round(summary.average * 10) / 10, count: summary.count },

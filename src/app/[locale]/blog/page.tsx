@@ -10,8 +10,6 @@ import { contentDeps } from '@/services/container';
 import { listCategoryTiles } from '@/services/content/posts.service';
 import { loadRecipePageSettings } from '../_server/recipe-page';
 
-export const dynamic = 'force-dynamic';
-
 interface BlogPageProps {
   params: Promise<{ locale: string }>;
 }

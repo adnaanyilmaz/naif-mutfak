@@ -1,6 +1,6 @@
 import type { Element, ElementContent, RootContent } from 'hast';
 import { describe, expect, it } from 'vitest';
-import { ebookSlugs, isSafeUrl, parseMarkdown } from './markdown';
+import { ebookSlugs, isSafeUrl, parseMarkdown, publishedMarkdown } from './markdown';
 
 function elements(nodes: (RootContent | ElementContent)[]): Element[] {
   return nodes.flatMap((n) => (n.type === 'element' ? [n, ...elements(n.children)] : []));
@@ -92,4 +92,12 @@ describe('parseMarkdown — safety (Workers, no eval)', () => {
     const tags = elements(parseMarkdown('## Title\n\n- a\n- b\n\n> quote').tree.children).map((e) => e.tagName);
     expect(tags).toEqual(expect.arrayContaining(['h2', 'ul', 'li', 'blockquote']));
   });
+});
+
+it('reuses only identical published Markdown and evicts old entries', () => {
+  const first = publishedMarkdown('original');
+  expect(publishedMarkdown('original')).toBe(first);
+  expect(publishedMarkdown('edited')).not.toBe(first);
+  for (let i = 0; i < 16; i++) publishedMarkdown(String(i));
+  expect(publishedMarkdown('original')).not.toBe(first);
 });

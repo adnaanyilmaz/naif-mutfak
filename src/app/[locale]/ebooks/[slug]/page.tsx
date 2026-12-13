@@ -1,3 +1,4 @@
+import { publicContentDeps } from '../../_server/store';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -13,15 +14,12 @@ import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/config';
 import { routing } from '@/i18n/routing';
 import { getEbook } from '@/services/catalog/catalog.service';
-import { contentDeps } from '@/services/container';
-
-export const dynamic = 'force-dynamic';
 
 interface EbookPageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
-const loadEbook = cache((locale: Locale, slug: string) => getEbook(contentDeps(), locale, slug));
+const loadEbook = cache((locale: Locale, slug: string) => getEbook(publicContentDeps(), locale, slug));
 
 export async function generateMetadata({ params }: EbookPageProps): Promise<Metadata> {
   const { locale, slug } = await params;

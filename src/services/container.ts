@@ -125,7 +125,7 @@ function mailDeps(): MailDeps {
   const env = getEnv();
   return {
     siteUrl: env.SITE_URL, sendMail: sendEmail, defer: waitUntil,
-    ...(env.ENVIRONMENT === 'development' ? { devLog: (link: string) => console.info('[dev]', link) } : {}),
+    ...(process.env.NODE_ENV !== 'production' && env.ENVIRONMENT === 'development' ? { devLog: (link: string) => console.info('[dev]', link) } : {}),
   };
 }
 
@@ -143,7 +143,7 @@ export function libraryMailDeps(): LibraryMailDeps {
 
 /** Local development without Lemon Squeezy API keys: checkout opens /{locale}/checkout/test instead of the overlay. */
 export function testCheckoutEnabled(): boolean {
-  if (getEnv().ENVIRONMENT !== 'development') return false;
+  if (process.env.NODE_ENV === 'production' || getEnv().ENVIRONMENT !== 'development') return false;
   const env = getPaymentEnv();
   return (
     env.ENVIRONMENT === 'development' &&
@@ -255,7 +255,7 @@ export function accountDeps(): AccountDeps {
     newId,
     randomToken: () => randomToken(32),
     randomCode,
-    ...(env.ENVIRONMENT === 'development' ? { devLog: (line: string) => console.info(line) } : {}),
+    ...(process.env.NODE_ENV !== 'production' && env.ENVIRONMENT === 'development' ? { devLog: (line: string) => console.info(line) } : {}),
   };
 }
 
@@ -358,7 +358,7 @@ export function paymentSettingsDeps(): PaymentSettingsDeps {
     environment: env.ENVIRONMENT,
     paddleEnv,
     siteUrl: env.SITE_URL,
-    testCheckout: env.ENVIRONMENT === 'development' && env.PAYMENT_PROVIDER === 'lemonsqueezy' && !(isConfigured('LEMONSQUEEZY_API_KEY') && isConfigured('LEMONSQUEEZY_STORE_ID')) && isConfigured('LEMONSQUEEZY_WEBHOOK_SECRET'),
+    testCheckout: process.env.NODE_ENV !== 'production' && env.ENVIRONMENT === 'development' && env.PAYMENT_PROVIDER === 'lemonsqueezy' && !(isConfigured('LEMONSQUEEZY_API_KEY') && isConfigured('LEMONSQUEEZY_STORE_ID')) && isConfigured('LEMONSQUEEZY_WEBHOOK_SECRET'),
     isConfigured,
     listProducts: () => createAdminProductsRepo(db).list(),
     webhookOutcomes: (since) => createAnalyticsRepo(db).webhookOutcomes(since),

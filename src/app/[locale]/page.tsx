@@ -11,13 +11,10 @@ import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { listEbooks } from '@/services/catalog/catalog.service';
 import { JsonLd } from '@/components/seo/JsonLd';
-import { contentDeps } from '@/services/container';
 import { getPublishedRecipe, listPosts } from '@/services/content/posts.service';
 import { buildOrganizationJsonLd } from '@/services/seo/organization-jsonld';
 import { loadSocialLinks } from './_server/social';
-import { loadEbookStoreOpen } from './_server/store';
-
-export const dynamic = 'force-dynamic';
+import { loadEbookStoreOpen, publicContentDeps } from './_server/store';
 
 interface HomePageProps {
   params: Promise<{ locale: string }>;
@@ -37,7 +34,7 @@ export default async function HomePage({ params }: HomePageProps) {
   setRequestLocale(locale);
   const [t, m] = await Promise.all([getTranslations({ locale, namespace: 'Home' }), getTranslations({ locale, namespace: 'Metadata' })]);
 
-  const deps = contentDeps();
+  const deps = publicContentDeps();
   const [posts, ebooks, social, ebooksOpen] = await Promise.all([
     listPosts(deps, locale, { limit: 9 }),
     listEbooks(deps, locale),

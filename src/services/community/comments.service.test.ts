@@ -71,7 +71,9 @@ describe('submitComment', () => {
 
 describe('getCommentsView', () => {
   it('returns approved comments and a rounded summary', async () => {
-    const view = await getCommentsView({ comments: repo() }, POST, 'tr');
+    const comments = repo();
+    const view = await getCommentsView({ comments }, POST, 'tr', { average: 4.32, count: 4 });
+    expect(comments.ratingSummary).not.toHaveBeenCalled();
     expect(view.summary).toEqual({ average: 4.3, count: 4 });
     expect(view.comments[0]).toEqual({ id: 'c1', name: 'Ayşe', body: 'Harika', rating: 5, createdAt: NOW.toISOString() });
   });

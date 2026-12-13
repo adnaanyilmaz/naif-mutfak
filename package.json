@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --env preview",
+    "deploy": "node scripts/check-production.ts && opennextjs-cloudflare build && opennextjs-cloudflare deploy --env production",
     "deploy:preview": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:generate": "drizzle-kit generate",

@@ -1,3 +1,4 @@
+import { publicContentDeps } from '../../_server/store';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
@@ -20,7 +21,7 @@ import { routing } from '@/i18n/routing';
 import { AuthorBox } from '@/components/community/AuthorBox';
 import { CommentsSection } from '@/components/community/CommentsSection';
 import { Stars } from '@/components/community/Stars';
-import { authorDeps, commentsDeps, contentDeps, turnstileSiteKey } from '@/services/container';
+import { authorDeps, commentsDeps, turnstileSiteKey } from '@/services/container';
 import { getCommentsView } from '@/services/community/comments.service';
 import { authorView, getAuthor } from '@/services/settings/author.service';
 import { loadRecipePageSettings } from '../../_server/recipe-page';
@@ -29,8 +30,6 @@ import { blogPath, categoryPath, getArticle, listRelatedPosts } from '@/services
 import { buildShareLinks } from '@/services/content/share';
 import { buildBreadcrumbJsonLd } from '@/services/seo/breadcrumb-jsonld';
 import { serializeJsonLd } from '@/services/seo/jsonld';
-
-export const dynamic = 'force-dynamic';
 
 interface ArticlePageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -47,7 +46,7 @@ const loadArticle = cache(async (locale: Locale, slug: string) => {
     loadAuthor(),
   ]);
   const { comments } = commentsDeps();
-  const deps = show.comments && show.ratings ? { ...contentDeps(), ratingSummary: (id: string) => comments.ratingSummary(id) } : contentDeps();
+  const deps = show.comments && show.ratings ? { ...publicContentDeps(), ratingSummary: (id: string) => comments.ratingSummary(id) } : publicContentDeps();
   return getArticle(deps, locale, slug, {
     authorName: author.name || a('author'),
     categoryLabel: c,
@@ -101,11 +100,11 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const category = findCategory(post.category);
   const categoryLabel = c(post.category);
   const [commentsView, author] = await Promise.all([
-    show.comments ? getCommentsView(commentsDeps(), post.id, locale) : Promise.resolve(null),
+    show.comments ? getCommentsView(commentsDeps(), post.id, locale, article.rating ?? { average: 0, count: 0 }) : Promise.resolve(null),
     loadAuthor(),
   ]);
-  const authorBox = show.author ? authorView(author, locale, contentDeps().mediaBaseUrl) : null;
-  const related = show.related ? await listRelatedPosts(contentDeps(), locale, post) : [];
+  const authorBox = show.author ? authorView(author, locale, publicContentDeps().mediaBaseUrl) : null;
+  const related = show.related ? await listRelatedPosts(publicContentDeps(), locale, post) : [];
   const share = buildShareLinks({ url: article.canonicalUrl, title: post.title, imageUrl: post.imageUrl });
   const origin = new URL(article.canonicalUrl).origin;
   const crumbs = [

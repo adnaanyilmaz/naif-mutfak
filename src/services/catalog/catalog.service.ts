@@ -1,6 +1,6 @@
 import { getCurrency, LOCALE_META } from '@/i18n/config';
 import type { ProductRecord, ProductsRepo, VariantRecord } from '@/repositories/products';
-import { parseMarkdown, type ParsedMarkdown } from '@/services/content/markdown';
+import { publishedMarkdown, type ParsedMarkdown } from '@/services/content/markdown';
 import { mediaUrl } from '@/services/media/image-url';
 import type { Currency, Locale } from '@/validators/content';
 
@@ -64,7 +64,7 @@ export function toEbookView(p: ProductRecord, locale: Locale, mediaBaseUrl: stri
     slug: p.slug,
     title: translation.title,
     subtitle: translation.subtitle,
-    description: parseMarkdown(translation.descriptionMd),
+    description: publishedMarkdown(translation.descriptionMd),
     coverAlt: translation.coverAlt ?? translation.title,
     coverUrl: p.coverImageKey ? mediaUrl(mediaBaseUrl, p.coverImageKey, 768) : null,
     pageCount: p.pageCount,

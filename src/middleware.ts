@@ -13,9 +13,15 @@ function isAdminPath(pathname: string): boolean {
 // requireAdmin() (session lookup in D1) in the admin layout, every Server Action and /api/admin handler.
 const SESSION_COOKIE = 'nm_admin';
 
+function adminPage(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  headers.set('x-nm-admin-page', '1');
+  return NextResponse.next({ request: { headers } });
+}
+
 function adminGate(req: NextRequest): NextResponse {
   if (req.cookies.has(SESSION_COOKIE)) {
-    const res = NextResponse.next();
+    const res = adminPage(req);
     res.headers.set('x-robots-tag', 'noindex, nofollow');
     return res;
   }
@@ -28,7 +34,9 @@ function adminGate(req: NextRequest): NextResponse {
 }
 
 export default function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname === '/admin-giris' || req.nextUrl.pathname.startsWith('/admin-giris/')) return adminPage(req);
   if (isAdminPath(req.nextUrl.pathname)) return adminGate(req);
+  req.headers.delete('x-nm-admin-page');
   const response = intl(req);
   if (/^\/(tr|en|ar)\/(library|newsletter)\//.test(req.nextUrl.pathname)) {
     response.headers.delete('link');
@@ -41,5 +49,5 @@ export default function middleware(req: NextRequest) {
 
 export const config = {
   // Public pages: skip API, admin, Next internals, and files with an extension. Admin: fast gate above.
-  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/:locale(tr|en|ar)/library/:path*', '/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/((?!api|admin|_next|_vercel|media|.*\\..*).*)', '/:locale(tr|en|ar)/library/:path*', '/admin/:path*', '/admin-giris/:path*', '/api/admin/:path*'],
 };

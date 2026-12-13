@@ -69,6 +69,7 @@ Yerelde en az şunlar gerekir:
 
 ```bash
 npm run admin:password -- --email siz@ornek.com
+# Önizleme sitesinin hesabı: npm run admin:password -- --email siz@ornek.com --remote --env preview
 ```
 
 Veritabanını oluşturup örnek içerik yükleyin (2 tarif × 3 dil, 1 e-kitap × 3 baskı):
@@ -101,7 +102,8 @@ Yerelde R2 S3 kimlik bilgileri tanımlı değilse yüklemeler geliştirmeye öze
 | `npm run db:migrate:local` | Migration'ları yerel D1'e uygular |
 | `npm run db:seed` | Yerel D1/R2'ye örnek veri yükler (tekrar çalıştırılabilir) |
 | `npm run cf-typegen` | `wrangler.jsonc` değişince `CloudflareEnv` tiplerini yeniden üretir |
-| `npm run deploy` | Derleyip Cloudflare'e yayınlar |
+| `npm run deploy:preview` | Mevcut önizleme ortamına yayınlar |
+| `npm run deploy` | Üretim ayarlarını doğrular, ardından yalnızca `production` ortamına yayınlar |
 
 ## Proje yapısı
 
@@ -134,24 +136,38 @@ Bağımlılık yönü tek yönlüdür: `app` → `services` → `repositories` �
 
 ## Yayına alma
 
-1. D1 veritabanını oluşturun ve `wrangler.jsonc` içindeki `database_id` değerini güncelleyin:
+Üst düzey Wrangler ayarları yerel geliştirme içindir. Yerel giriş kodları ve test ödemesi için `npm run dev` kullanın. `npm run preview` yerel Worker'ı önizleme ayarlarıyla çalıştırır. `npm run deploy:preview` mevcut `env.preview` kaynaklarını kullanır. Bu bölümdeki D1 ve R2 değerlerini değiştirmeyin. Üretim alan adı ve ayrı kaynaklar hazır olana kadar `npm run deploy` derlemeden önce durur.
+
+### Site sahibinin üretim adımları
+
+1. Önizleme D1 verisini ve iki kovadaki dosyaları yedekleyin. Doğru Cloudflare hesabında yeni kaynakları oluşturun. Aşağıdaki kova adları öneridir. Dolu bir kova varsa farklı ve boş bir kova oluşturun.
+
    ```bash
-   npx wrangler d1 create naif-mutfak-db
+   npx wrangler d1 create naif-mutfak-production-db
+   npx wrangler r2 bucket create naif-mutfak-production-media
+   npx wrangler r2 bucket create naif-mutfak-production-ebooks
    ```
-2. Migration'ları uzak veritabanına uygulayın (önce yerelde doğrulayın):
+
+2. `wrangler.jsonc` içinde yalnızca `env.production` bölümünü düzenleyin. D1 çıktısındaki UUID'yi `d1_databases[0].database_id` alanına yazın. `r2_buckets` altında `MEDIA_PUBLIC` ve `EBOOKS_PRIVATE` için gerçek kova adlarını girin. Aynı adları sırasıyla `vars.R2_MEDIA_BUCKET` ve `vars.R2_EBOOKS_BUCKET` alanlarına yazın.
+3. Alan adını Cloudflare'e ekleyin. `vars.SITE_URL` için sitenin HTTPS kök adresini girin. Yalnızca görsel kovasına özel alan adı bağlayın ve Image Transformations'ı açın. `vars.MEDIA_PUBLIC_URL` için bu HTTPS adresini girin. Kitap kovasını özel tutun. İki kovada da yalnızca site kaynağına PUT için CORS tanımlayın (admin.md §3). Email Sending alan adını doğrulayıp `vars.EMAIL_FROM` adresini güncelleyin. `ENVIRONMENT` değeri `production` kalmalıdır.
+4. Kontrolü ve yerel migration'ları çalıştırın. Bunlar geçtikten sonra yalnızca üretim DB bağlantısına migration uygulayın.
+
    ```bash
-   npx wrangler d1 migrations apply naif-mutfak-db --remote
+   node scripts/check-production.ts
+   npm run cf-typegen
+   npm run db:migrate:local
+   npx wrangler d1 migrations apply DB --env production --remote
+   npm run admin:password -- --email siz@ornek.com --remote --env production
    ```
-3. Gizli değişkenleri tanımlayın (`npx wrangler secret put <AD>`):
-   - Ödeme: `DOWNLOAD_SIGNING_SECRET`, aktif sağlayıcının webhook/API anahtarları
-   - Yüklemeler: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (yalnızca iki kovaya yetkili token)
-4. Site sahibini canlı veritabanında oluşturun: `npm run admin:password -- --email siz@ornek.com --remote`. Şifre yenileme ve giriş kodları için alan adını Cloudflare Email Sending'e ekleyin ve `wrangler.jsonc` içindeki `EMAIL_FROM` adresini güncelleyin (ücretsiz planda yalnızca doğrulanmış adreslere gönderilir).
-5. R2 kovalarına CORS kuralını ekleyin (`PUT`, site kaynağı; ayrıntılar `docs/architecture/admin.md` §3).
-6. Canlı ortamda `ENVIRONMENT=production` olarak ayarlayın. `SITE_URL` ve `MEDIA_PUBLIC_URL` için canlı adresleri kullanın. Diğer ortamlarda `/robots.txt` tüm taramaları engeller.
-7. Yayınlayın:
-   ```bash
-   npm run deploy
-   ```
+
+5. Her gizli değer için ayrı ayrı `npx wrangler secret put AD --env production` çalıştırın. AD yerine `DOWNLOAD_SIGNING_SECRET` (yeni, en az 32 karakter), `LEMONSQUEEZY_API_KEY`, `LEMONSQUEEZY_STORE_ID`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` ve `R2_SECRET_ACCESS_KEY` kullanın. Canlı ödeme bilgilerini ve yalnızca iki üretim kovasına yetkili R2 anahtarını kullanın. İlk komutta gerekirse boş üretim Worker'ının oluşturulmasını onaylayın.
+6. Yalnızca onaylı içerik ve ilişkili dosyaları aktarın. Önizleme oturumlarını, hesaplarını ve siparişlerini taşımayın. `npm run deploy` çalıştırın. Cloudflare panelinde naif-mutfak Worker'ının Settings → Domains & Routes → Add → Custom Domain bölümünde site alan adını bağlayın. Denetim yerel ayarları karşılaştırır. Uzak kaynakların varlığını ve yetkileri ayrıca doğrulayın.
+
+### Herkese açık sayfalarda CPU ve güncellik
+
+Next 16.4.6 ve OpenNext Cloudflare 1.20.17 ile yanıt önbelleği kapalıdır. Yayın, yayından kaldırma ve yorum onayı her yeni sunucu isteğinde D1'den okunur (ek sunucu önbelleği süresi 0 saniye). Açık sekmeyi yenilemek gerekir. Aynı Markdown metninin ayrıştırılmış ağacı Worker belleğinde en fazla 16 girdiyle paylaşılır. Yönetim, kişisel sayfalar, bağlantı belirteçleri, ödeme ve API yanıtları saklanmaz.
+
+Sonraki önizlemede aynı 20 adresi soğuk ve sıcak isteklerle karşılaştırın. Workers ölçümlerinde CPU ve 503 sayısını, D1'de sorgu sayısını izleyin. Kalıcı ISR gerekirse her ortam için ayrı özel bir kova oluşturun (örneğin `npx wrangler r2 bucket create naif-mutfak-preview-isr` ve `npx wrangler r2 bucket create naif-mutfak-production-isr`). Bu adım tek başına ISR açmaz. Önce dağıtım denetimini üçüncü kovayı da ayıracak şekilde genişletin. Her ortama kendi `NEXT_INC_CACHE_R2_BUCKET` bağlantısını ekleyin ve `npm run cf-typegen` çalıştırın. `open-next.config.ts` içinde `@opennextjs/cloudflare/overrides/incremental-cache/r2-incremental-cache` varsayılan dışa aktarımını `defineCloudflareConfig({ incrementalCache })` ile bağlayın. Yalnızca anonim içerik rotalarını ayrı bir düzende statik üretime uygun hale getirin. İstek başlıklarına bağımlılığı kaldırıp yayın ve moderasyon işlemlerinde ilgili yolların yenilendiğini önizlemede doğrulamadan ISR'ı canlıya açmayın.
 
 ## İşletim
 

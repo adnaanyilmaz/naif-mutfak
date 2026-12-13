@@ -9,8 +9,6 @@ import { contentDeps } from '@/services/container';
 import { findCategory } from '@/services/content/category';
 import { categoryPath, listActiveCategories, listPosts } from '@/services/content/posts.service';
 
-export const dynamic = 'force-dynamic';
-
 interface CategoryPageProps {
   params: Promise<{ locale: string; category: string }>;
 }

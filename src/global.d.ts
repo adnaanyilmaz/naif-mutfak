@@ -1,9 +1,11 @@
 import type { routing } from '@/i18n/routing';
 import type messages from '../messages/tr.json';
 
+import type admin from '../messages/admin/tr.json';
+
 declare module 'next-intl' {
   interface AppConfig {
     Locale: (typeof routing.locales)[number];
-    Messages: typeof messages;
+    Messages: typeof messages & typeof admin;
   }
 }

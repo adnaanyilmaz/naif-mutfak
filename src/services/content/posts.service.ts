@@ -6,7 +6,7 @@ import { serializeJsonLd } from '@/services/seo/jsonld';
 import { buildRecipeJsonLd } from '@/services/seo/recipe-jsonld';
 import type { Ingredients, Instructions, Locale } from '@/validators/content';
 import { categoriesWithPosts, findCategory, type CategoryKey } from './category';
-import { ebookSlugs, parseMarkdown, type ParsedMarkdown } from './markdown';
+import { ebookSlugs, publishedMarkdown, type ParsedMarkdown } from './markdown';
 import { readingMinutes } from './reading-time';
 import { ALLERGENS, DIET_TAGS, NUTRIENTS, type Allergen, type DietTag, type Nutrition } from '@/services/recipe/diet';
 
@@ -59,6 +59,7 @@ export interface RecipeView {
 }
 
 export interface ArticleView {
+  rating: { average: number; count: number } | null;
   post: PostCardView & { seoTitle: string | null; seoDescription: string | null; updatedAt: string; relatedPostIds: string[] };
   canonicalUrl: string;
   alternates: PostAlternate[];
@@ -259,7 +260,7 @@ export async function getArticle(
   const post = await deps.posts.findPublishedBySlug(locale, slug);
   if (!post) return null;
 
-  const body = parseMarkdown(post.bodyMd);
+  const body = publishedMarkdown(post.bodyMd);
   const [alternates, ebooks, rating] = await Promise.all([
     deps.posts.listPublishedAlternates(post.id),
     getEbooksBySlugs(deps, locale, ebookSlugs(body)),
@@ -312,6 +313,7 @@ export async function getArticle(
     canonicalUrl,
     alternates,
     body,
+    rating,
     readingMinutes: readingMinutes(post.bodyMd),
     ebooks,
     recipe,

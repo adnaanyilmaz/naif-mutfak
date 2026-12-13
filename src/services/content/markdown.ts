@@ -111,3 +111,17 @@ export function parseMarkdown(markdown: string): ParsedMarkdown {
 export function ebookSlugs(parsed: ParsedMarkdown): string[] {
   return [...new Set(parsed.ebooks.map((e) => e.product))];
 }
+
+// Per isolate, published content only. The exact source is the key, so edits miss immediately.
+// Cap both entry count and input length to bound retained syntax trees.
+const published = new Map<string, ParsedMarkdown>();
+export function publishedMarkdown(source: string): ParsedMarkdown {
+  if (source.length > 16_384) return parseMarkdown(source);
+  const hit = published.get(source);
+  if (hit) return hit;
+  const parsed = parseMarkdown(source);
+  const first = published.keys().next();
+  if (published.size >= 16 && !first.done) published.delete(first.value);
+  published.set(source, parsed);
+  return parsed;
+}
